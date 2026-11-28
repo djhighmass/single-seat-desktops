@@ -1,0 +1,96 @@
+# Plan
+
+## Objective
+
+A fresh Linux Terminal VM becomes a usable desktop quickly from this repo's
+install and app scripts, with one Google sign-in (also used for Anthropic and
+GitHub). A backup, if there is one, restores personal choices. The desktop is
+replaceable: labwc now (expected for about a year), wayfire kept, room for a
+third.
+
+## Constraints
+
+- The target features are what the repo already provides, including weather,
+  extra clocks and panel volume.
+- Desktops needn't match. Shared choices reach each one through its adapter,
+  which does only what its desktop supports (wobbly windows: wayfire yes,
+  labwc no).
+- Debian packages, simple design, never destroy existing data.
+- No foot.
+- Testing is in Docker, with no real logins. The phone is a daily device:
+  don't disrupt it, and set up remote access only when needed.
+
+## Milestones
+
+Aim: one a day, in order. Each is its own pull request and leaves `main`
+working.
+
+| # | Milestone | Status |
+|---|---|---|
+| 1 | App cleanup | In progress |
+| 2 | Desktop adapter and usability tests | Not started |
+| 3 | labwc and quick setup | Not started |
+
+### 1. App cleanup
+
+- The installer stops installing foot and grim; grim is for tests only.
+  Packages already on a machine are not removed.
+- Terminator joins `apps/`, set up so that Ctrl+C copies a selection
+  and otherwise interrupts, it asks before closing, and keeps 10000 lines of
+  scrollback. LXTerminal stays as an alternative.
+- The installer adds Terminator only if no terminal is registered.
+- `apps/` adds an updater (Package Updater and a panel icon that opens it). The
+  desktop runs standard startup files, so it needs no desktop-specific setup.
+  The panel's update count stays. Synaptic is dropped.
+- "Terminal at startup" and Customize Desktop use `x-terminal-emulator`.
+  Startup is on or off; the foot size choices go. A saved on/off choice keeps
+  working.
+
+Done when: tests pass in Docker; the desktop installer adds neither foot, grim
+nor Synaptic; the startup terminal and Customize Desktop work with Terminator
+and its settings; the updater's panel icon opens Package Updater.
+
+### 2. Desktop adapter and usability tests
+
+- First, usability tests against the current wayfire desktop.
+- Then wayfire moves behind an adapter: packages, initial setup, applying
+  choices, starting the session.
+- Choices move to a desktop-neutral settings file; existing ones carry over.
+
+Usability tests cover: panel widgets (local and extra clocks, weather from fake
+data, memory, updates, volume), menu and launchers, move, resize, minimize,
+maximize, restore, close, typing, background, startup terminal, the updater
+icon, and Chrome showing a local page.
+
+Done when: the usability tests pass on wayfire before and after the move;
+existing choices carry over; re-applying and restoring them leaves unrelated
+settings alone; all tests pass.
+
+### 3. labwc and quick setup
+
+- labwc adapter (xfce4-panel); labwc becomes the default.
+- Separate commits: wayfire full repaint (`-R`, from branch
+  `wayfire-full-repaint`); `gh` in `apps/`; a short setup and sign-in guide.
+
+Done when: the usability tests pass on labwc and still pass on wayfire; one
+settings file drives both; a new container follows the guide with no manual
+file edits.
+
+## Phone acceptance (after milestone 3)
+
+Docker has no real system or login services, so these are checked on the phone,
+with a recovery path agreed first:
+
+- Switching works, and a failed start returns to weston.
+- Installing updates asks for a password; audio and volume work.
+- The app menu launches apps (a failure was seen on the phone but not in
+  Docker).
+- A work session on the hub has acceptable typing and lag, with no lost keys
+  or redrawing text.
+
+The full from-scratch route is checked at the next Terminal app reset, not by
+wiping the phone.
+
+## Not in scope
+
+GPU acceleration, building desktops from source, Claude Desktop.

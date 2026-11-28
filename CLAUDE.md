@@ -26,6 +26,8 @@ and a per-user defaults script. Third-party repositories come from Debian's `ext
 written for a fresh machine (guards: "Scope" in `apps/README.md`). The desktop
 installer does not need it.
 
+`PLAN.md` has the objective, current milestones and when each is done.
+
 ## Commands
 
 No build step. There is no repo-wide linter configured; `bash -n
