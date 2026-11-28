@@ -32,15 +32,13 @@ cp ../../files/owf-weather.service "$SUPPORT/"
 cp ../../files/owf-weather.timer "$SUPPORT/"
 
 cat > "$HOME/.config/wayfire-customize.conf" <<'EOF'
-WANT_FOOT=n
-FOOT_SIZE=quarter
+WANT_TERMINAL=n
 WANT_WEATHER=y
 WEATHER_LOC='Testville'
 WEATHER_LAT='10.0'
 WEATHER_LON='20.0'
 WANT_CLOCK=n
 CLOCK_SPEC=''
-WANT_SYNAPTIC=n
 EOF
 
 # systemctl --user calls in apply_wfshell_ini will fail in this scratch

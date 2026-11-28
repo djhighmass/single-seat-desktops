@@ -26,15 +26,13 @@ setup_customized_home() {
   echo "[panel]" > "$home/.config/wf-shell.ini"
   echo "Australia/Brisbane" > "$home/.config/timezone"
   cat > "$home/.config/wayfire-customize.conf" <<'EOF'
-WANT_FOOT=y
-FOOT_SIZE=quarter
+WANT_TERMINAL=y
 WANT_WEATHER=y
 WEATHER_LOC='Testville'
 WEATHER_LAT='10.0'
 WEATHER_LON='20.0'
-WANT_CLOCK=n
-CLOCK_SPEC=''
-WANT_SYNAPTIC=y
+WANT_CLOCK=y
+CLOCK_SPEC='LON:Europe/London'
 EOF
   # A tiny fake PNG -- content doesn't matter, only that it round-trips.
   printf '\x89PNG\r\n\x1a\nfaketestimage' > "$home/.config/background.png"
@@ -83,10 +81,10 @@ assert_eq "the restored timezone matches the backup" \
   "$(cat "$DST_HOME/.config/timezone")" "Australia/Brisbane"
 assert_eq "the restored conf file matches the backup" \
   "$(cat "$DST_HOME/.config/wayfire-customize.conf")" "$(cat "$SRC_HOME/.config/wayfire-customize.conf")"
-assert_contains "restoring re-applied the customization (foot autostart present)" \
+assert_contains "restoring re-applied the customization (terminal autostart present)" \
   "$(cat "$DST_HOME/.config/wayfire.ini")" "term1 = "
-assert_contains "restoring re-applied the customization (synaptic launcher present)" \
-  "$(cat "$DST_HOME/.config/wf-shell.ini")" "launcher_cmd_synaptic"
+assert_contains "restoring re-applied the customization (extra clock present)" \
+  "$(cat "$DST_HOME/.config/wf-shell.ini")" "command_output_extraclock"
 assert_eq "restoring re-applied the background image" \
   "$(cat "$DST_HOME/.config/background.png")" "$(cat "$SRC_HOME/.config/background.png")"
 

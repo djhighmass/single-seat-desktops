@@ -21,15 +21,13 @@ cp ../../files/wayfire.ini.tmpl "$HOME/.config/wayfire.ini"
 echo "[panel]" > "$HOME/.config/wf-shell.ini"
 
 cat > "$HOME/.config/wayfire-customize.conf" <<'EOF'
-WANT_FOOT=n
-FOOT_SIZE=quarter
+WANT_TERMINAL=n
 WANT_WEATHER=n
 WEATHER_LOC=''
 WEATHER_LAT=''
 WEATHER_LON=''
 WANT_CLOCK=y
 CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
-WANT_SYNAPTIC=n
 EOF
 
 bash ../../files/wayfire-customize.sh --apply >/dev/null 2>/dev/null

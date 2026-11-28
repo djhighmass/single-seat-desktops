@@ -1,7 +1,7 @@
 #!/bin/bash
 # FUNCTIONAL TEST -- apps/install.sh and apps/defaults.sh through their real
 # CLIs. apt-get, dpkg-query and extrepo are stubs and install.sh gets a scratch
-# /etc, so the machine isn't changed. Installer checks past argument handling,
+# /etc and /usr, so the machine isn't changed. Installer checks past argument handling,
 # and "defaults refuse root", need root or passwordless sudo; "the installer
 # needs root" and the other defaults checks need a non-root user, and the one
 # that another user can't read Claude's settings also needs passwordless sudo.
@@ -66,10 +66,11 @@ ETC="$SCRATCH/etc"
 as_root() { if [ "$EUID" -eq 0 ]; then env "$@"; else sudo -n env "$@"; fi; }
 as_root true 2>/dev/null && have_root=y || have_root=n
 # another_can_read <file under $SCRATCH>: can "nobody" read it? Lets others
-# through the directories down to it first, so they don't decide the answer.
+# through our own directories down to it first, so they don't decide the answer
+# (ones created by a root run keep the modes it gave them).
 another_can_read() {
   local d="$1"
-  while [ "$d" != "$SCRATCH" ]; do d="$(dirname "$d")"; chmod o+x "$d" || return 1; done
+  while [ "$d" != "$SCRATCH" ]; do d="$(dirname "$d")"; [ ! -O "$d" ] || chmod o+x "$d" || return 1; done
   as_root setpriv --reuid=nobody --regid=nogroup --clear-groups cat "$1" >/dev/null 2>&1
 }
 # Root-run install.sh creates things under $ETC that this user may not be able to remove.
@@ -145,6 +146,7 @@ else
   run_ok "terminator installs" install_apps terminator
   assert_contains "...from apt" "$(calls)" "install -y terminator"
 
+  fresh_etc
   fresh_etc
   run_ok "lxterminal installs" install_apps lxterminal
   assert_success "...after refreshing the package lists" in_order "apt-get update" "install -y lxterminal"

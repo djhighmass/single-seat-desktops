@@ -1,7 +1,6 @@
 #!/bin/bash
 # run.sh -- test suite dispatcher.
 #
-#   ./run.sh unit          pure functions, no sudo, no system access
 #   ./run.sh functional    real scripts via real CLI entry points, mostly
 #                          no sudo (a couple need it; each skips itself
 #                          cleanly if sudo isn't available); also runs the
@@ -10,7 +9,7 @@
 #                          them -- see disruptive/*.sh, run those
 #                          yourself, deliberately, from the host's own
 #                          terminal
-#   ./run.sh all           unit + functional (never disruptive)
+#   ./run.sh all           the same as functional (never disruptive)
 #
 # With no argument, runs `all`.
 #
@@ -19,7 +18,7 @@
 # dispatcher reads via `rc=$?` to build its own pass/fail tally, not
 # an error to escalate. -e would abort run.sh itself at the first
 # failing test file instead of running the rest and printing the
-# summaries (one per tier, naming its directories).
+# summary.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -43,18 +42,11 @@ run_dir() {  # run_dir <dir>... -- one summary for all of them
 FUNCTIONAL=(functional ../../apps/tests)
 
 case "${1:-all}" in
-  unit) run_dir unit ;;
-  functional) run_dir "${FUNCTIONAL[@]}" ;;
   disruptive)
     echo "Disruptive tests are never run by this dispatcher -- see disruptive/*.sh"
     echo "and run one directly, deliberately, from the host account's own terminal:"
     ls disruptive/*.sh
     ;;
-  all)
-    ok=y
-    run_dir unit || ok=n
-    run_dir "${FUNCTIONAL[@]}" || ok=n
-    [ "$ok" = y ]
-    ;;
-  *) echo "usage: run.sh [unit|functional|disruptive|all]" >&2; exit 1 ;;
+  all|functional) run_dir "${FUNCTIONAL[@]}" ;;
+  *) echo "usage: run.sh [functional|disruptive|all]" >&2; exit 1 ;;
 esac

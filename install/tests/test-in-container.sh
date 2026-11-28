@@ -3,7 +3,7 @@
 # container (podman or docker), so it works on any dev machine and never
 # touches the host's real accounts or /etc.
 #
-#   ./test-in-container.sh [unit|functional|all]   (default: all)
+#   ./test-in-container.sh [functional|all]   (default: all)
 #   ./test-in-container.sh --rebuild [mode]        force an image rebuild
 #   ./test-in-container.sh --shell                 drop into a shell in the container
 #
@@ -25,7 +25,7 @@ for arg in "$@"; do
   case "$arg" in
     --rebuild) rebuild=y ;;
     --shell) shell=y ;;
-    unit|functional|all|disruptive) mode="$arg" ;;
+    functional|all|disruptive) mode="$arg" ;;
     -h|--help) sed -n '2,/^set /p' "${BASH_SOURCE[0]}" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown argument: $arg (see --help)" >&2; exit 2 ;;
   esac

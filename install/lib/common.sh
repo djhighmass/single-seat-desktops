@@ -41,6 +41,19 @@ backup_file() {
 user_home() { getent passwd "$1" | cut -d: -f6; }
 user_uid()  { id -u "$1"; }
 
+ensure_terminal() {
+  # The desktop needs a terminal (Customize Desktop opens in one). Any
+  # registered x-terminal-emulator will do; without one, add Terminator.
+  command -v x-terminal-emulator >/dev/null && return 0
+  pkg_ensure terminator
+  if ! command -v x-terminal-emulator >/dev/null; then
+    warn "still no terminal is registered -- try: sudo apt-get install --reinstall terminator"
+    return 0
+  fi
+  log "added Terminator, as no terminal was registered. Its settings are per user:"
+  log "apps/defaults.sh terminator"
+}
+
 ensure_user_dirs() {
   # ensure_user_dirs <user> <home> <relpath>... -- creates each <home>/<relpath>
   # with every component owned by <user> (`install -d -o` owns only the

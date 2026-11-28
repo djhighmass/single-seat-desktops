@@ -1,7 +1,8 @@
 # apps/ -- optional applications
 
 Each app is optional. Default settings are a separate per-user step. The
-desktop installer (`install/`) doesn't need any of this.
+desktop installer (`install/`) doesn't use these scripts; if no terminal is
+registered it installs the `terminator` package itself, without its defaults.
 
 ```sh
 apps/install.sh --list                                      # needs no root
@@ -13,7 +14,7 @@ Each account needs a readable copy of `apps/`.
 
 | App | Source |
 |---|---|
-| `terminator` | Debian package `terminator` |
+| `terminator` | Debian package `terminator`, which the desktop installer adds if no terminal is registered |
 | `lxterminal` | Debian package `lxterminal`, an alternative |
 | `claude-code` | Anthropic's apt repository (stable channel), through `extrepo` |
 | `google-chrome` | Google's apt repository, through `extrepo` |
@@ -79,7 +80,7 @@ Each app is a folder; both runners list the folders themselves.
 
 - `<app>/install.sh` (required): calls helpers from `lib.sh`, such as
   `apt_install` or `from_extrepo`, and `log`/`warn`/`die` from
-  `install/lib/common.sh`. A step that fails must stop the run: those two
+  `install/lib/common.sh`. A step that fails must stop the run: the `lib.sh`
   helpers do; otherwise add `|| die`.
 - `<app>/defaults.sh` (optional): calls `new_default`, from `defaults.sh`.
 

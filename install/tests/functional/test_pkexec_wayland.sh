@@ -4,27 +4,18 @@
 # WAYLAND_DISPLAY passed as arguments (not inherited environment -- that
 # part is what plain pkexec strips), a process running as root can
 # actually connect to the caller's live compositor and not just start.
-# Uses a real, short-lived `foot` against WHICHEVER compositor actually
-# owns the display right now -- droid's weston if nobody's switched away
-# from it, or an onboarded user's live wayfire-*.service otherwise. Not
-# hardcoded to weston: only one compositor is ever live at a time on this
-# box by design, and it's entirely legitimate for that to be someone's
-# desktop mid-session rather than the idle host -- this doesn't disrupt
-# whichever one it finds, it only launches a short-lived foot into it.
-# foot reports a distinct, unambiguous error to stderr when it can't
-# reach a compositor at all, which is what actually distinguishes "the
-# env got through" from "it didn't", not just whether the process
-# happened to exit 0.
+# Runs a real client (wlr-randr, which only lists outputs) against WHICHEVER
+# compositor actually owns the display right now -- droid's weston if nobody's
+# switched away from it, or an onboarded user's live wayfire-*.service
+# otherwise: only one compositor is ever live at a time on this box, and it can
+# legitimately be someone's desktop mid-session. It reports "failed to connect"
+# when it can't reach one, which is what distinguishes "the env got through"
+# from "it didn't", not just whether it happened to exit 0.
 #
 # Stops short of the interactive polkit password dialog itself, which
 # can't be scripted without hardcoding a password.
 #
-# No -e: `[ -n "$new_pids" ] && sudo -n kill -9 $new_pids` below is a
-# bare && with no || fallback, and it's entirely normal for it to have
-# found no new foot pid to clean up (e.g. the helper never got that
-# far) -- -e would abort on that alone, before either
-# assert_not_contains/assert_contains call or summarize_and_exit ever
-# runs.
+# No -e: assert_* tallies each result and lets the later checks still run.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 source ../lib/testlib.sh
@@ -64,26 +55,18 @@ if [ -z "$SOCKET" ]; then
   exit 0
 fi
 
-NO_COMPOSITOR='failed to connect to wayland'
+NO_COMPOSITOR='failed to connect'
 
-# --- with the env correctly re-exported, foot should actually connect ---
-#
-# Cleanup targets only the foot instance this test itself just spawned
-# (a before/after pgrep diff), never a blanket `pkill -x foot` -- the
-# live compositor this test deliberately targets may belong to a real,
-# already-running session with its own real foot window, and killing
-# every foot process system-wide would take that down too.
-before_pids="$(pgrep -x foot || true)"
-out="$(sudo -n timeout 3 /usr/local/bin/pkexec-wayland-helper "/run/user/$HOST_UID" "$SOCKET" foot 2>&1)"
-after_pids="$(pgrep -x foot || true)"
-new_pids="$(comm -13 <(sort <<<"$before_pids") <(sort <<<"$after_pids"))"
-[ -n "$new_pids" ] && sudo -n kill -9 $new_pids 2>/dev/null
-assert_not_contains "given the caller's real Wayland env, foot actually connects" \
+# --- with the env correctly re-exported, a Wayland client should connect ---
+# wlr-randr with no arguments only lists the outputs, so nothing on that
+# (possibly someone's live) desktop changes.
+out="$(sudo -n timeout 3 /usr/local/bin/pkexec-wayland-helper "/run/user/$HOST_UID" "$SOCKET" wlr-randr 2>&1)"
+assert_not_contains "given the caller's real Wayland env, the client actually connects" \
   "$out" "$NO_COMPOSITOR"
 
 # --- sanity check: the same command with an empty display should fail the same way plain pkexec does ---
-out="$(sudo -n timeout 3 /usr/local/bin/pkexec-wayland-helper "/run/user/$HOST_UID" "" foot 2>&1)"
-assert_contains "without a display at all, foot fails the same way plain pkexec would" \
+out="$(sudo -n timeout 3 /usr/local/bin/pkexec-wayland-helper "/run/user/$HOST_UID" "" wlr-randr 2>&1)"
+assert_contains "without a display at all, it fails the same way plain pkexec would" \
   "$out" "$NO_COMPOSITOR"
 
 summarize_and_exit
