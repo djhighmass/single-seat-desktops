@@ -55,6 +55,9 @@ disruptive/               real switch-desktop.sh calls -- never auto-run
   checking that it starts and where its real stdout/stderr landed. Also that
   older saved choices (`WANT_FOOT`) still apply, and that only the
   interactive run waits for Enter at the end.
+- **functional/test_customize_panel_restart.sh** -- `wayfire-customize.sh
+  --apply` leaves exactly one panel, with and without the real supervisor
+  (stand-in `wf-panel`; skips if a real one is running).
 - **functional/test_customize_weather.sh** -- generates the per-user
   weather fetcher, then runs *that* generated script for real against a
   stub `curl`. Covers both the happy path and the jq-null-handling

@@ -182,8 +182,13 @@ command_output_icon_position_extraclock = left
 
 restart_panel_if_running() {
   if [ -n "${WAYLAND_DISPLAY:-}" ] && pgrep -x wf-panel >/dev/null 2>&1; then
+    # wf-shell-supervisor.sh restarts its own panel; starting one here too
+    # would leave two. Checked before the kill, while the parent is known.
+    local supervisor supervised=n
+    supervisor="$(pgrep -d, -f 'wf-shell-supervisor\.sh')"
+    pgrep -P "${supervisor:-0}" -x wf-panel >/dev/null && supervised=y
     pkill -x wf-panel
-    ( wf-panel & disown ) 2>/dev/null
+    [ "$supervised" = y ] || ( wf-panel & disown ) 2>/dev/null
   else
     echo "(wf-panel isn't running in this session, or WAYLAND_DISPLAY isn't set -- restart it yourself, or just switch desktops, to see panel changes.)"
   fi
