@@ -18,7 +18,7 @@ ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 # dbus + xkb-data + fonts/icons for wf-panel and the terminal to render,
 # xauth-less (auth is staged by the host script).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      wayfire wf-shell terminator seatd grim jq curl yad lxpolkit \
+      wayfire wf-shell terminator seatd grim jq curl yad dex lxpolkit \
       polkitd pkexec wlr-randr inotify-tools \
       sudo adduser git ca-certificates procps psmisc util-linux rsync \
       dbus dbus-bin dbus-daemon xkb-data \

@@ -158,7 +158,7 @@ fi
 # next thing to check here.
 log "installing shared prerequisites"
 # inotify-tools: wayland-share-check.sh waits for weston.socket with inotifywait.
-pkg_ensure wayfire wf-shell seatd jq curl yad lxpolkit polkitd pkexec wlr-randr inotify-tools
+pkg_ensure wayfire wf-shell seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools
 ensure_terminal
 
 command -v curl >/dev/null || die "curl failed to install -- check apt/network and re-run"

@@ -5,11 +5,29 @@ source "$(dirname "${BASH_SOURCE[0]}")/../install/lib/common.sh" || { echo "!! c
 
 # Where the files these helpers look at live; overridable for tests only.
 APPS_ETC="${APPS_ETC:-/etc}"
+APPS_USR="${APPS_USR:-/usr}"
 EXTREPO_CONFIG="$APPS_ETC/extrepo/config.yaml"
 
 apt_install() { DEBIAN_FRONTEND=noninteractive apt-get install -y "$@" || die "could not install: $*"; }
 pkg_status() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null; }
 taken() { [ -e "$1" ] || [ -L "$1" ]; }   # anything there, even a dangling symlink
+
+# new_file <path> <content>: creates a system file, readable by all. Anything
+# already there is left alone.
+new_file() {
+  local tmp= rc
+  if taken "$1"; then
+    [ "$(cat "$1" 2>/dev/null)" = "$2" ] || warn "$1 already exists and differs -- left as it is"
+    return 0
+  fi
+  # Written beside it, then hard-linked into place: no partial file is ever
+  # there, and ln fails rather than replace anything.
+  mkdir -p "$(dirname "$1")" && tmp="$(mktemp "$(dirname "$1")/.new.XXXXXX")" \
+    && printf '%s\n' "$2" > "$tmp" && chmod 644 "$tmp" && ln -T "$tmp" "$1"
+  rc=$?
+  [ -z "$tmp" ] || rm -f "$tmp"
+  [ "$rc" -eq 0 ] || die "could not write $1"
+}
 
 # Files this run created for the current app's repository. Removed on exit only
 # if dpkg shows its package as absent (nothing, not-installed, config-files);

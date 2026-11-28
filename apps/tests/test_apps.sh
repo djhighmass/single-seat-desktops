@@ -12,7 +12,7 @@ set -uo pipefail
 umask 022   # the scratch files, stubs included: usable by us, writable by no one else
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 source ../install/tests/lib/testlib.sh || exit 1   # SCRATCH must be its own, not the caller's
-unset BASH_ENV APPS NAMES XG CC DPKG_INSTALLED DPKG_STATUS $(compgen -A variable FAIL_)   # none inherited from the caller's shell
+unset BASH_ENV APPS NAMES XG CC PERIODIC DPKG_INSTALLED DPKG_STATUS $(compgen -A variable FAIL_)   # none inherited from the caller's shell
 echo "test_apps:"
 
 # Stubs. apt-get and extrepo log what they were asked to do into $SCRATCH/calls.
@@ -56,13 +56,25 @@ echo "Signed-By: /var/lib/extrepo/keys/$2.asc" > "$APPS_ETC/apt/sources.list.d/e
 [ "$2" != google_chrome ] || echo 'repo_add_once="false"' > "$APPS_ETC/default/google-chrome"
 [ -z "$FAIL_EXTREPO" ] || exit 1
 STUB_END
+cat > "$STUB/glib-compile-schemas" <<'STUB_END'
+#!/bin/sh
+echo "glib-compile-schemas $*" >> "$SCRATCH/calls"
+[ -z "$FAIL_COMPILE" ] || exit 1
+STUB_END
+cat > "$STUB/apt-config" <<'STUB_END'
+#!/bin/sh
+[ "$*" = "dump --format %v APT::Periodic::Update-Package-Lists" ] || exit 1
+[ -z "$FAIL_APT_CONFIG" ] || exit 1
+printf '%s' "$PERIODIC"
+STUB_END
 chmod +x "$STUB"/*
 # If a stub can't run (say /tmp is noexec), the real command would, maybe as root.
-for c in apt-get dpkg-query extrepo; do
+for c in apt-get dpkg-query extrepo glib-compile-schemas apt-config; do
   [ "$(PATH="$STUB:$PATH"; command -v "$c")" = "$STUB/$c" ] || { echo "  NOT OK - the $c stub can't run; stopping" >&2; exit 1; }
 done
 
 ETC="$SCRATCH/etc"
+USR="$SCRATCH/usr"
 as_root() { if [ "$EUID" -eq 0 ]; then env "$@"; else sudo -n env "$@"; fi; }
 as_root true 2>/dev/null && have_root=y || have_root=n
 # another_can_read <file under $SCRATCH>: can "nobody" read it? Lets others
@@ -86,11 +98,11 @@ repo_files() { find "$ETC/apt" "$ETC/default" ! -type d | wc -l; }
 # It runs with no DEBIAN_FRONTEND and under a hostile umask (077).
 install_apps() {
   local v fwd=()
-  for v in DPKG_INSTALLED DPKG_STATUS $(compgen -A variable FAIL_); do
+  for v in PERIODIC DPKG_INSTALLED DPKG_STATUS $(compgen -A variable FAIL_); do
     [ -z "${!v:-}" ] || fwd+=("$v=${!v}")
   done
   : > "$SCRATCH/calls"; as_root rm -f "$SCRATCH"/installed-*
-  as_root -u DEBIAN_FRONTEND SCRATCH="$SCRATCH" PATH="$STUB:$PATH" APPS_ETC="$ETC" "${fwd[@]}" \
+  as_root -u DEBIAN_FRONTEND SCRATCH="$SCRATCH" PATH="$STUB:$PATH" APPS_ETC="$ETC" APPS_USR="$USR" "${fwd[@]}" \
     sh -c 'umask 077; exec bash install.sh "$@"' sh "$@" 2>&1
 }
 calls() { cat "$SCRATCH/calls"; }
@@ -106,7 +118,7 @@ run_fail() { local d="$1"; shift; out="$("$@" 2>&1)"; rc=$?; assert_eq "$d" "$rc
 bare_install() { env SCRATCH="$SCRATCH" PATH="$STUB:$PATH" APPS_ETC="$SCRATCH/no-etc" bash install.sh "$@"; }
 : > "$SCRATCH/calls"
 run_ok "--list succeeds without root" bare_install --list
-for app in terminator lxterminal claude-code google-chrome; do assert_contains "...naming $app" "$out" "$app"; done
+for app in updater terminator lxterminal claude-code google-chrome; do assert_contains "...naming $app" "$out" "$app"; done
 run_fail "no apps named is refused" bare_install;                 assert_contains "...with the usage" "$out" "usage:"
 run_fail "an unknown app is refused" bare_install nonesuch;       assert_contains "...saying so" "$out" "no such app"
 run_fail "an unknown option is refused" bare_install --channel=latest claude-code; assert_contains "...saying so" "$out" "unknown option"
@@ -147,6 +159,43 @@ else
   assert_contains "...from apt" "$(calls)" "install -y terminator"
 
   fresh_etc
+  OVR="$USR/share/glib-2.0/schemas/50_single-seat-window-buttons.gschema.override"
+  as_root rm -rf "$USR"; fresh_etc
+  run_ok "updater installs" install_apps updater
+  assert_contains "...its packages" "$(calls)" "install -y gnome-package-updater package-update-indicator adwaita-icon-theme-legacy"
+  assert_eq "...asking for minimize and maximize buttons" "$(cat "$OVR")" $'[org.gnome.desktop.wm.preferences]\nbutton-layout=\':minimize,maximize,close\''
+  assert_success "...then compiling the settings" in_order "install -y gnome-package-updater" "glib-compile-schemas $USR/share/glib-2.0/schemas"
+  if [ "$EUID" -ne 0 ] && [ "$have_root" = y ]; then
+    assert_success "...in a file another user can read, despite a strict root umask" another_can_read "$OVR"
+  else
+    echo "  skip - that another user can read it needs a non-root user with passwordless sudo"
+  fi
+  IND="$USR/share/glib-2.0/schemas/50_single-seat-update-indicator.gschema.override"
+  assert_eq "...and an indicator that never refreshes the lists itself" "$(cat "$IND")" $'[org.guido-berhoerster.code.package-update-indicator]\nrefresh-interval=uint32 4294967295'
+  assert_eq "...leaving no temporary file" "$(ls -A "$(dirname "$OVR")")" "$(basename "$IND")"$'\n'"$(basename "$OVR")"
+  LISTS="$ETC/apt/apt.conf.d/50single-seat-update-lists"
+  assert_eq "...turning on apt's daily list refresh, which was unset" "$(cat "$LISTS")" 'APT::Periodic::Update-Package-Lists "1";'
+  for set in 1 0; do
+    fresh_etc; PERIODIC=$set run_ok "with apt's daily refresh already set to $set it succeeds" install_apps updater
+    assert_failure "...leaving apt's settings alone" test -e "$LISTS"
+    if [ $set = 0 ]; then assert_contains "...and warns the icon won't hear of new updates" "$out" "daily list refresh is turned off"
+    else assert_not_contains "...without a warning" "$out" "turned off"; fi
+  done
+  fresh_etc; FAIL_APT_CONFIG=1 run_fail "apt settings that can't be read are a failure" install_apps updater
+  fresh_etc
+  run_ok "a second run succeeds" install_apps updater
+  assert_not_contains "...without complaint" "$out" "already exists"
+  as_root sh -c 'echo theirs > "$1"' sh "$OVR"
+  run_ok "a different file already there is not an error" install_apps updater
+  assert_eq "...and is left alone" "$(cat "$OVR")" "theirs"
+  assert_contains "...saying so" "$out" "left as it is"
+  as_root rm -rf "$USR"; mkdir -p "$(dirname "$OVR")"; ln -s "$SCRATCH/nowhere" "$OVR"
+  run_ok "a dangling link there is not an error" install_apps updater
+  assert_eq "...and is kept" "$(readlink "$OVR")" "$SCRATCH/nowhere"
+  assert_failure "...with nothing written where it points" test -e "$SCRATCH/nowhere"
+  as_root rm -rf "$USR"
+  FAIL_COMPILE=1 run_fail "settings that can't be compiled are a failure" install_apps updater
+
   fresh_etc
   run_ok "lxterminal installs" install_apps lxterminal
   assert_success "...after refreshing the package lists" in_order "apt-get update" "install -y lxterminal"

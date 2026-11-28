@@ -41,6 +41,7 @@ working.
 - The installer adds Terminator only if no terminal is registered.
 - `apps/` adds an updater (Package Updater and a panel icon that opens it). The
   desktop runs standard startup files, so it needs no desktop-specific setup.
+  apt's daily job refreshes the package lists; the icon doesn't.
   The panel's update count stays. Synaptic is dropped.
 - "Terminal at startup" and Customize Desktop use `x-terminal-emulator`.
   Startup is on or off; the foot size choices go. A saved on/off choice keeps

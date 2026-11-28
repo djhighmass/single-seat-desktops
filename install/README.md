@@ -60,7 +60,7 @@ their own app menu to pick whichever of those they personally want,
 whenever they want (see below). Concretely, the core installer will:
 
 1. Install prerequisites (`wayfire`, `wf-shell`, `seatd`,
-   `jq`, `curl`, `wlr-randr`, `inotify-tools`, plus what the shared tools
+   `jq`, `curl`, `dex`, `wlr-randr`, `inotify-tools`, plus what the shared tools
    below need — `yad`, `lxpolkit`, `polkitd`, `pkexec`, and Terminator if no
    terminal is registered — installed for everyone up front) and start `seatd`,
    auto-detecting which group it actually runs as rather than assuming
@@ -148,7 +148,7 @@ sudo ./05-restore-homes.sh
 sudo ./10-install-wayfire-desktops.sh --host=droid --users=alice,bob
 
 # 4. apps
-sudo ../apps/install.sh terminator
+sudo ../apps/install.sh terminator updater
 
 # 5. in each user's own login, from a copy of the repo they can read
 apps/defaults.sh terminator     # Terminator's settings
@@ -291,6 +291,10 @@ parent project for the full history):
   manager lacks `WAYLAND_DISPLAY`/`DISPLAY`; `xdg-desktop-portal-gtk`
   then fails and every GTK app waits out a 25s D-Bus timeout at startup.
   The supervisor publishes them first (panel start: ~25s → ~0.4s).
+- **Standard startup files run through `dex`.** wayfire doesn't read
+  `/etc/xdg/autostart` itself; `dex --autostart` in `wayfire.ini` does, so an
+  app that ships an entry there needs no desktop-specific setup. `lxpolkit` is
+  started this way too.
 - **The window list needs `foreign-toplevel`.** Without it the panel's
   window-list widget disables itself, leaving no way to switch windows
   (Super doesn't reach the guest, and no switcher plugin is loaded).

@@ -104,6 +104,8 @@ PERL
 CORE_PLUGIN_ADD=foreign-toplevel
 CORE_SHELL_CMD=/usr/local/bin/wf-shell-supervisor.sh
 CORE_DECORATION_MODE=server
+# Runs the standard /etc/xdg/autostart entries (lxpolkit among them).
+CORE_XDG_CMD="dex --autostart --environment wayfire"
 
 ensure_core_wayfire_ini() {
   # ensure_core_wayfire_ini <user> <path> -- adds the settings above to an
@@ -112,10 +114,12 @@ ensure_core_wayfire_ini() {
   local u="$1" ini="$2" tmp
   [ -f "$ini" ] || return 0
   tmp="$(mktemp)"
-  awk -v plugin="$CORE_PLUGIN_ADD" -v shell_cmd="$CORE_SHELL_CMD" -v deco="$CORE_DECORATION_MODE" '
+  awk -v plugin="$CORE_PLUGIN_ADD" -v shell_cmd="$CORE_SHELL_CMD" -v deco="$CORE_DECORATION_MODE" \
+    -v xdg_cmd="$CORE_XDG_CMD" '
     function emit_autostart() {
       print "autostart_wf_shell = false"
       print "shell = " shell_cmd
+      print "xdg_autostart = " xdg_cmd
     }
     # Matching is on the line as wayfire reads it: comment and surrounding
     # whitespace stripped. Lines are printed as written.
@@ -138,7 +142,9 @@ ensure_core_wayfire_ini() {
         else $0 = $0 " " plugin
       }
     }
-    section == "[autostart]" && line ~ /^(autostart_wf_shell|shell)[ \t]*=/ { next }
+    section == "[autostart]" && line ~ /^(autostart_wf_shell|shell|xdg_autostart)[ \t]*=/ { next }
+    # Our earlier line: lxpolkit would otherwise be started twice.
+    section == "[autostart]" && line ~ /^polkit_agent[ \t]*=[ \t]*lxpolkit$/ { next }
     { print }
     line == "[core]" && !seen_core++ && !has_deco { print "preferred_decoration_mode = " deco }
     line == "[autostart]" && !seen_autostart { emit_autostart(); seen_autostart = 1 }
@@ -154,7 +160,7 @@ ensure_core_wayfire_ini() {
   backup_file "$ini"
   write_owned_file "$u" "$ini" 644 < "$tmp"
   rm -f "$tmp"
-  log "$u: updated core wayfire.ini settings (panel supervision, window list, title bars) -- previous copy backed up"
+  log "$u: updated core wayfire.ini settings (panel supervision, window list, title bars, startup files) -- previous copy backed up"
 }
 
 write_owned_file() {
