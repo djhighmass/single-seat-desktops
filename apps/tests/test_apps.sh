@@ -105,7 +105,7 @@ run_fail() { local d="$1"; shift; out="$("$@" 2>&1)"; rc=$?; assert_eq "$d" "$rc
 bare_install() { env SCRATCH="$SCRATCH" PATH="$STUB:$PATH" APPS_ETC="$SCRATCH/no-etc" bash install.sh "$@"; }
 : > "$SCRATCH/calls"
 run_ok "--list succeeds without root" bare_install --list
-for app in lxterminal claude-code google-chrome; do assert_contains "...naming $app" "$out" "$app"; done
+for app in terminator lxterminal claude-code google-chrome; do assert_contains "...naming $app" "$out" "$app"; done
 run_fail "no apps named is refused" bare_install;                 assert_contains "...with the usage" "$out" "usage:"
 run_fail "an unknown app is refused" bare_install nonesuch;       assert_contains "...saying so" "$out" "no such app"
 run_fail "an unknown option is refused" bare_install --channel=latest claude-code; assert_contains "...saying so" "$out" "unknown option"
@@ -142,6 +142,10 @@ else
   run_fail "an app file that fails stops the run" copy_install broken demo
   assert_contains "...saying which" "$out" "could not install broken"
   assert_not_contains "...before the next app" "$(calls)" "demo-package"
+  run_ok "terminator installs" install_apps terminator
+  assert_contains "...from apt" "$(calls)" "install -y terminator"
+
+  fresh_etc
   run_ok "lxterminal installs" install_apps lxterminal
   assert_success "...after refreshing the package lists" in_order "apt-get update" "install -y lxterminal"
   assert_contains "...non-interactively" "$(calls)" "frontend: noninteractive"
@@ -270,7 +274,7 @@ bin() {
   local d="$SCRATCH/$1" c; shift; mkdir -p "$d"
   for c; do
     case "$c" in
-      lxterminal|claude) : > "$d/$c"; chmod +x "$d/$c" ;;
+      terminator|lxterminal|claude) : > "$d/$c"; chmod +x "$d/$c" ;;
       *) ln -sf "$(command -v "$c")" "$d/$c" ;;
     esac
   done
@@ -350,6 +354,16 @@ else
   assert_contains "...says they were left alone" "$out" "left alone: $L"
   assert_contains "...and what to add for Claude Code" "$out" 'add "tui": "default"'
   assert_contains "...and for LXTerminal" "$out" "make [general] read scrollback=10000"
+
+  new_home tm; bin tm terminator $TOOLS
+  TC="$H/.config/terminator/config"
+  APPS=tm NAMES=terminator run_ok "Terminator is configured" defaults
+  for line in 'clear_select_on_copy = True' 'ask_before_closing = always' 'copy = <Primary>c' 'scrollback_lines = 10000'; do
+    assert_contains "...with $line" "$(cat "$TC")" "$line"
+  done
+  echo mine > "$TC"; APPS=tm NAMES=terminator run_ok "a second run succeeds" defaults
+  assert_eq "...and keeps the file" "$(cat "$TC")" "mine"
+  assert_contains "...saying what to set" "$out" "clear_select_on_copy = True"
 
   new_home links; mkdir -p "$(dirname "$S")" "$(dirname "$L")"
   ln -s "$H/missing-settings" "$S"; ln -s "$H/missing-conf" "$L"

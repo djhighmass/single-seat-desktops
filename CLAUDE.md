@@ -21,7 +21,7 @@ most non-obvious decisions in this codebase are the product of real,
 documented debugging, not arbitrary choices.
 
 `apps/` is a separate, optional layer for applications that are a choice
-(LXTerminal, Claude Code, Chrome): a folder per app, run by a root installer
+(terminals, Claude Code, Chrome): a folder per app, run by a root installer
 and a per-user defaults script. Third-party repositories come from Debian's `extrepo`. It is
 written for a fresh machine (guards: "Scope" in `apps/README.md`). The desktop
 installer does not need it.

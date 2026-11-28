@@ -5,15 +5,16 @@ desktop installer (`install/`) doesn't need any of this.
 
 ```sh
 apps/install.sh --list                                      # needs no root
-sudo apps/install.sh lxterminal claude-code google-chrome   # name the ones you want
-apps/defaults.sh lxterminal claude-code                     # as each user, before first opening LXTerminal
+sudo apps/install.sh terminator claude-code google-chrome   # name the ones you want
+apps/defaults.sh terminator claude-code                     # as each user
 ```
 
 Each account needs a readable copy of `apps/`.
 
 | App | Source |
 |---|---|
-| `lxterminal` | Debian package `lxterminal` |
+| `terminator` | Debian package `terminator` |
+| `lxterminal` | Debian package `lxterminal`, an alternative |
 | `claude-code` | Anthropic's apt repository (stable channel), through `extrepo` |
 | `google-chrome` | Google's apt repository, through `extrepo` |
 
@@ -57,6 +58,12 @@ scripts do.
 `apps/defaults.sh` runs as the user it configures, never root. It configures
 the apps you name, skipping any not found on `PATH`:
 
+- **Terminator** gets Ctrl+C to copy selected text. With nothing selected,
+  Ctrl+C interrupts as usual; copying clears the selection. Paste stays
+  Ctrl+Shift+V. It also asks before closing, and keeps 10000 lines of
+  scrollback. Apply these before saving any Terminator preferences: an
+  existing config is left alone. If Terminator is open, close all its windows
+  and reopen it.
 - **LXTerminal** gets 10000 lines of scrollback. It creates its own config on
   first start; once that exists, change it by hand.
 - **Claude Code** gets the classic renderer (`"tui": "default"`), so the
