@@ -98,6 +98,11 @@ prompt_answers() {
     while true; do
       read -rp "  > " label tzname
       [ -z "$label" ] && break
+      # date silently shows UTC for a zone it doesn't have.
+      if [ ! -f "/usr/share/zoneinfo/$tzname" ]; then
+        echo "  unknown time zone '$tzname' -- try again (e.g. Asia/Bangkok)"
+        continue
+      fi
       entries+=("${label}:${tzname}")
     done
     if [ "${#entries[@]}" -gt 0 ]; then

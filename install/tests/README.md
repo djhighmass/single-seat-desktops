@@ -66,7 +66,8 @@ disruptive/               real switch-desktop.sh calls -- never auto-run
 - **functional/test_customize_clock.sh** -- generates the extra-clock
   script, runs it for real under a forced TZ, checks output against
   `date` itself rather than a hand-computed string. Also covers turning
-  clocks back off (script and wf-shell.ini entry both actually removed).
+  clocks back off (script and wf-shell.ini entry both actually removed),
+  and that the prompts ask again for a time zone the system doesn't have.
 - **functional/test_customize_idempotent_block.sh** -- re-applies with
   different combinations of extras repeatedly; checks the real
   `wf-shell.ini` never ends up with a duplicated or stale managed block.

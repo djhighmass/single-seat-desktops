@@ -54,4 +54,17 @@ assert_file_absent "disabling clocks removes the generated script" "$HOME/.local
 assert_not_contains "disabling clocks removes it from wf-shell.ini too" \
   "$(cat "$HOME/.config/wf-shell.ini")" "command_output_extraclock"
 
+# --- at the prompts, a zone the system doesn't have is asked for again ---
+
+# no terminal, no weather, clocks: one good entry, a misspelling, a line
+# with no zone, a zone directory, then the corrected entry.
+out="$(printf '%s\n' n n y 'UTC Etc/UTC' 'BKK Ais/Bangkok' 'YVR' 'ASIA Asia' 'BKK Asia/Bangkok' '' |
+  bash ../../files/wayfire-customize.sh 2>&1)"
+saved="$(cat "$HOME/.config/wayfire-customize.conf")"
+assert_contains "a misspelled zone is reported" "$out" "unknown time zone 'Ais/Bangkok'"
+assert_contains "...so is a missing one" "$out" "unknown time zone ''"
+assert_contains "...and a folder of zones" "$out" "unknown time zone 'Asia'"
+assert_contains "the entry before it is kept, and so is the correction" "$saved" 'CLOCK_SPEC=UTC:Etc/UTC\;BKK:Asia/Bangkok'
+assert_not_contains "no rejected entry is saved" "$saved" "Ais/"
+
 summarize_and_exit
