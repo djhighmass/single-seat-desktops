@@ -9,7 +9,8 @@
 # a weather widget, extra clocks) and remembers
 # your answers in ~/.config/wayfire-customize.conf, so running it again
 # re-applies (or lets you change) the same setup -- handy for rebuilding
-# your environment from scratch on a fresh account.
+# your environment from scratch on a fresh account. Each part shows its
+# current setting, and Enter keeps it.
 #
 #   wayfire-customize.sh          interactive prompts, then applies them
 #   wayfire-customize.sh --apply  re-applies saved answers, no prompts
@@ -54,7 +55,12 @@ load_defaults() {
   # shellcheck disable=SC1090
   [ -f "$CONF" ] && source "$CONF"
   # Older saved files call this WANT_FOOT (their FOOT_SIZE is ignored).
-  WANT_TERMINAL="${WANT_TERMINAL:-${WANT_FOOT:-y}}"
+  WANT_TERMINAL="${WANT_TERMINAL:-$WANT_FOOT}"
+  # With neither saved, it is whatever the desktop does now.
+  if [ -z "$WANT_TERMINAL" ]; then
+    WANT_TERMINAL=n
+    grep -q '^term1 = ' "$WAYFIRE_INI" 2>/dev/null && WANT_TERMINAL=y
+  fi
 }
 
 save_conf() {
@@ -69,9 +75,14 @@ save_conf() {
   } > "$CONF"
 }
 
-prompt_answers() {
-  confirm "Open a terminal when your desktop starts?" "$WANT_TERMINAL" && WANT_TERMINAL=y || WANT_TERMINAL=n
+# wants_change <current setting> [question] -- true only on an explicit yes
+wants_change() {
+  echo
+  echo "$1"
+  confirm "${2:-Change it?}" n
+}
 
+prompt_weather() {
   confirm "Weather widget on the panel?" "$WANT_WEATHER" && WANT_WEATHER=y || WANT_WEATHER=n
   if [ "$WANT_WEATHER" = y ]; then
     read -rp "Location name (e.g. 'Surfers Paradise, QLD') [${WEATHER_LOC}]: " loc
@@ -90,7 +101,9 @@ prompt_answers() {
     WEATHER_LAT="$lat"
     WEATHER_LON="$lon"
   fi
+}
 
+prompt_clocks() {
   confirm "Extra clock widget(s) for other timezones?" "$WANT_CLOCK" && WANT_CLOCK=y || WANT_CLOCK=n
   if [ "$WANT_CLOCK" = y ]; then
     echo "Entries as 'LABEL TZ' (e.g. 'BKK Asia/Bangkok'), one per line, blank to finish:"
@@ -109,7 +122,27 @@ prompt_answers() {
       CLOCK_SPEC="$(IFS=';'; echo "${entries[*]}")"
     fi
   fi
+}
 
+prompt_answers() {
+  local now
+  now=off; [ "$WANT_TERMINAL" = y ] && now=on
+  if wants_change "Startup terminal: $now"; then
+    confirm "Open a terminal when your desktop starts?" "$WANT_TERMINAL" && WANT_TERMINAL=y || WANT_TERMINAL=n
+  fi
+
+  now=off; [ "$WANT_WEATHER" = y ] && now="$WEATHER_LOC"
+  if wants_change "Weather: $now"; then
+    prompt_weather
+  fi
+
+  now=off
+  if [ "$WANT_CLOCK" = y ] && [ -n "$CLOCK_SPEC" ]; then
+    now="${CLOCK_SPEC//;/, }"; now="${now//:/ }"
+  fi
+  if wants_change "Extra clocks: $now" "Change them?"; then
+    prompt_clocks
+  fi
 }
 
 apply_wayfire_ini() {

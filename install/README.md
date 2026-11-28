@@ -89,6 +89,8 @@ directly from a terminal) to pick:
 - extra clock widget(s) (repeatable `LABEL TZ` entries — one
   second-timezone clock, or a whole world clock row)
 
+Each part shows its current setting; Enter keeps it.
+
 Their answers are saved to `~/.config/wayfire-customize.conf`, so running
 it again re-applies (or lets them change) the same setup — handy for
 rebuilding a personal environment from scratch after
