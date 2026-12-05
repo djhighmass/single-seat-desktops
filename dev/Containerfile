@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       sudo adduser git ca-certificates procps psmisc util-linux rsync \
       dbus dbus-bin dbus-daemon xkb-data \
       adwaita-icon-theme fonts-dejavu-core fonts-noto-color-emoji \
-      less nano python3 librsvg2-common \
+      less nano python3 librsvg2-common tesseract-ocr python3-pywayland python3-cffi-backend pkgconf libwayland-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # No systemd in a container. The installer and wayfire-customize.sh call

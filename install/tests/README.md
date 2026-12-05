@@ -44,8 +44,19 @@ lib/testlib.sh           shared assert helpers + scratch-dir setup
 functional/               real scripts, real execution, mostly no sudo
 ../../apps/tests/         the optional apps layer's test; run.sh runs it with functional/
 disruptive/               real switch-desktop.sh calls -- never auto-run
+usability/                a real wayfire desktop in a container, driven with a pointer and keyboard
 .personal_pattern         gitignored -- see test_repo_hygiene.sh
 ```
+
+## Usability tests
+
+`usability/run.sh` (not part of `run.sh`; needs a container runtime and `/dev/dri`) runs
+the real installer, starts headless wayfire with its panel, and drives it:
+`inputd.py` holds a virtual keyboard and pointer open (wlrctl and wtype cannot:
+their devices vanish, so a headless desktop never gives windows keyboard focus),
+`grim` takes screenshots, `tesseract` reads the panel and menu, and wayfire's IPC
+reports window state. `SHOTS_DIR=dir` keeps the screenshots. A `known problem`
+line is behaviour that is wrong today; it does not fail the run.
 
 ## Implemented
 

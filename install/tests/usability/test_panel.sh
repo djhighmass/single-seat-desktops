@@ -1,0 +1,36 @@
+#!/bin/bash
+# The panel: free space, update status, clock, then weather and extra clocks.
+source "$(dirname "$0")/lib.sh"
+source ../lib/testlib.sh
+test_begin
+
+text="$(panel_text)"; echo "  panel reads: $text"
+assert_contains "the panel shows free space" "$text" "free"
+assert_contains "...and the update status" "$text" "up to date"
+now="$(date '+%H:%M')"; before="$(date -d '1 minute ago' '+%H:%M')"
+case "$text" in *"$now"*|*"$before"*) pass "...and the local time" ;; *) fail "...and the local time (wanted $now in: $text)" ;; esac
+
+# --- weather (from fake data) and extra clocks, set up the way a user would: the saved choices, applied ---
+as_ut bash -c 'cat > ~/.config/wayfire-customize.conf' <<'CONF'
+WANT_TERMINAL=n
+WANT_WEATHER=y
+WEATHER_LOC='Testville'
+WEATHER_LAT='10.0'
+WEATHER_LON='20.0'
+WANT_CLOCK=y
+CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
+CONF
+as_ut /usr/local/bin/wayfire-customize.sh --apply >/dev/null 2>&1
+mkdir -p "$SCRATCH/bin"
+printf '#!/bin/bash\necho '"'"'{"current_weather":{"temperature":21.4,"weathercode":1,"is_day":1}}'"'"'\n' > "$SCRATCH/bin/curl"
+chmod 755 "$SCRATCH/bin" "$SCRATCH/bin/curl"
+as_ut env PATH="$SCRATCH/bin:$PATH" bash "$UT_HOME/.local/bin/owf-update-weather.sh"
+# the widgets refresh every few seconds
+wait_for 30 'text="$(panel_text)"; case "$text" in *21*TOK*) true ;; *) sleep 1; false ;; esac'
+echo "  panel reads: $text"
+shot panel-widgets
+assert_contains "the weather widget shows the fake temperature" "$text" "21"
+assert_contains "the first extra clock is labelled" "$text" "UTC"
+assert_contains "the second extra clock is labelled" "$text" "TOK"
+assert_contains "the local clock is still there" "$text" "$(date +%A)"
+summarize_and_exit
