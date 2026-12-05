@@ -33,7 +33,8 @@ working.
 
 ### 1. App cleanup
 
-- The installer stops installing foot and grim; grim is for tests only.
+- The installer stops installing foot and grim; grim stays in the development
+  image, for screenshots.
   Packages already on a machine are not removed.
 - Terminator joins `apps/`, set up so that Ctrl+C copies a selection
   and otherwise interrupts, it asks before closing, and keeps 10000 lines of
