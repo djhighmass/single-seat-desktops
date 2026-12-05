@@ -63,6 +63,7 @@ NO_COMPOSITOR='failed to connect'
 out="$(sudo -n timeout 3 /usr/local/bin/pkexec-wayland-helper "/run/user/$HOST_UID" "$SOCKET" wlr-randr 2>&1)"
 assert_not_contains "given the caller's real Wayland env, the client actually connects" \
   "$out" "$NO_COMPOSITOR"
+assert_eq "...and it printed something, so it did not just time out" "$([ -n "$out" ] && echo yes)" "yes"
 
 # --- sanity check: the same command with an empty display should fail the same way plain pkexec does ---
 out="$(sudo -n timeout 3 /usr/local/bin/pkexec-wayland-helper "/run/user/$HOST_UID" "" wlr-randr 2>&1)"
