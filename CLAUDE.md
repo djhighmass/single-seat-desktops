@@ -21,10 +21,12 @@ most non-obvious decisions in this codebase are the product of real,
 documented debugging, not arbitrary choices.
 
 `apps/` is a separate, optional layer for applications that are a choice
-(LXTerminal, Claude Code, Chrome): a folder per app, run by a root installer
+(terminals, an updater, Claude Code, Chrome): a folder per app, run by a root installer
 and a per-user defaults script. Third-party repositories come from Debian's `extrepo`. It is
 written for a fresh machine (guards: "Scope" in `apps/README.md`). The desktop
 installer does not need it.
+
+`PLAN.md` has the objective, current milestones and when each is done.
 
 ## Commands
 
@@ -33,13 +35,12 @@ No build step. There is no repo-wide linter configured; `bash -n
 `test_repo_hygiene.sh`, see below).
 
 ```sh
-# Run the safe part of the suite (unit + functional; never disruptive)
+# Run the safe part of the suite (never disruptive)
 bash install/tests/run.sh
-bash install/tests/run.sh unit
 bash install/tests/run.sh functional   # also runs apps/tests (the optional apps layer)
 
 # Run a single test file directly
-bash install/tests/functional/test_customize_foot.sh
+bash install/tests/functional/test_customize_terminal.sh
 
 # The one test gated behind an env var (draws from every real account on
 # the box; keep off on a shared machine unless you've verified the logic)
@@ -53,7 +54,7 @@ bash install/tests/run.sh disruptive
 tooling for developing off-device (a regular Linux laptop, X11 or Wayland):
 
 ```sh
-# unit+functional suite in a Debian trixie container -- no systemd,
+# the same suite in a Debian trixie container -- no systemd,
 # seatd, or real accounts needed on the host
 install/tests/test-in-container.sh
 
@@ -84,8 +85,8 @@ it as visibly disruptive to whatever is currently on the real display.
 
 **Core vs. personal customization are deliberately separate scripts, run
 by different people/privilege levels.** `10-install-wayfire-desktops.sh`
-(root, run once per account) installs every package any personal
-customization could possibly need up front, then generates only a
+(root, run once per account) installs the desktop's packages (applications
+are in `apps/`; it adds Terminator only if no terminal is registered), then generates only a
 minimal `wayfire.ini`/`wf-shell.ini` — no terminal, weather, clocks, or
 launchers. `wayfire-customize.sh` (no root, run by the account itself,
 any time) layers those personal choices on top: it rewrites a single
@@ -122,27 +123,26 @@ obvious error. `pkexec-wayland` (caller-side) +
 `pkexec-wayland-helper` (root-side, re-exports the env) +
 `local.pkexec-wayland.policy` thread those two values through as plain
 arguments instead (pkexec strips environment, not argv). This is generic
-— reuse it for any future root-needing GUI launcher, not just Synaptic.
+— reuse it for any root-needing GUI launcher.
 
 **Testability is threaded through specific env-var overrides, not
 general mocking.** `wayfire-customize.sh` and `00-create-users.sh` each
 have a `main()` guarded by `if [ "${BASH_SOURCE[0]}" = "$0" ]; then main
 "$@"; fi` so they can be sourced without executing. `wayfire-customize.sh`
-also reads `WAYFIRE_INI`/`WFSHELL_INI`/`CONF`/`SUPPORT`/`DRM_SYS_PATH`
+also reads `WAYFIRE_INI`/`WFSHELL_INI`/`CONF`/`SUPPORT`
 from the environment with real-path defaults — tests set these to point
-at scratch files and a fake sysfs tree; production code never sets them.
+at scratch files; production code never sets them.
 
 ## Testing philosophy (see `install/tests/README.md` for full detail)
 
 Tests run the *real* script through its *real* CLI entry point, with
-real subprocess execution (a stub `foot`/`curl` placed first in `PATH`)
+real subprocess execution (a stub terminal or `curl` placed first in `PATH`)
 and real filesystem state checked afterward — not string-diffs against
 source text, and not assertions about implementation details like an
 exact file mode. Where a permission genuinely matters, the test checks
 the reason it has to be that way (can another onboarded user actually
-read this file?), not the literal numeric mode. Unit tests are kept to a
-deliberate minimum (currently one: `resolve_foot_args`'s arithmetic) —
-add one only for a genuinely pure, stable computation that would need
+read this file?), not the literal numeric mode. There are no unit tests at
+present; add one only for a genuinely pure, stable computation that would need
 disproportionate scaffolding to reach through the real CLI.
 
 `install/tests/.personal_pattern` (gitignored) holds the actual regex of
@@ -151,7 +151,7 @@ personal identifiers to scrub before this repo is public;
 cleanly if the file is absent. That pattern must never be hardcoded into
 a committed file — doing so would defeat the entire point of the check.
 
-Three test tiers by risk: `unit/` and `functional/` need no live wayfire
+Two test tiers by risk: `functional/` needs no live wayfire
 session and mostly no sudo (a couple do, and skip cleanly if it's
 unavailable); `disruptive/` actually calls `switch-desktop.sh` and
 visibly takes over the real display — see the invocation-constraint

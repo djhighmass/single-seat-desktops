@@ -1,8 +1,7 @@
 # Test suite
 
 ```
-./run.sh              runs unit + functional (never disruptive)
-./run.sh unit
+./run.sh              the same as functional (never disruptive)
 ./run.sh functional   (also runs ../../apps/tests, the optional apps layer's test)
 ./run.sh disruptive   lists the disruptive tests -- run one yourself
 ```
@@ -13,22 +12,18 @@ Tests are purpose-driven: does X actually fulfill Y by doing Z. Almost
 everything here runs the *real* script through its *real* CLI entry
 point (`wayfire-customize.sh --apply`, `00-create-users.sh`,
 `10-install-wayfire-desktops.sh`), with real subprocess execution (a
-stub `foot`/`curl` to observe real behavior) and real file-system state
+stub terminal or `curl` to observe real behavior) and real file-system state
 checked afterward -- not string-diffs against expected source text, and
 not assertions about implementation details like an exact file mode.
 Where a permission genuinely matters, the test checks the reason it has
 to be that way (can another onboarded user actually read this file?),
 not the literal numeric mode.
 
-**Unit tests exist too, deliberately kept to a minimum** -- currently
-just `unit/test_resolve_foot_args.sh`, which is a small, pure,
-already-stable computation ("quarter of the screen" = half-width times
-half-height) that would need a fake DRM connector to reach at all
-through the real CLI. That's the bar for adding another one: a genuinely
+**There are no unit tests at present.** The bar for adding one: a genuinely
 pure, stable contract where testing it end-to-end would need
-disproportionate scaffolding for what it's checking. The default for
-everything else is functional, precisely so that refactoring an
-internal implementation doesn't force rewriting the tests that cover it.
+disproportionate scaffolding for what it's checking. The default is
+functional, precisely so that refactoring an internal implementation
+doesn't force rewriting the tests that cover it.
 
 A couple of functional tests still extract a small function out of a
 script (`install_nopasswd_sudoers` in `00-create-users.sh`) -- not to
@@ -46,7 +41,6 @@ archives -- ever lands in the repo. Everything runs against a
 
 ```
 lib/testlib.sh           shared assert helpers + scratch-dir setup
-unit/                     pure functions, mocked inputs, no sudo
 functional/               real scripts, real execution, mostly no sudo
 ../../apps/tests/         the optional apps layer's test; run.sh runs it with functional/
 disruptive/               real switch-desktop.sh calls -- never auto-run
@@ -55,13 +49,16 @@ disruptive/               real switch-desktop.sh calls -- never auto-run
 
 ## Implemented
 
-- **unit/test_resolve_foot_args.sh** -- the foot-size arithmetic
-  (`quarter`/`full`/literal `WIDTHxHEIGHT`), the one deliberate unit test.
-- **functional/test_customize_foot.sh** -- `wayfire-customize.sh --apply`
+- **functional/test_customize_terminal.sh** -- `wayfire-customize.sh --apply`
   generates the `[autostart]` term1 line; the line is then *actually
-  executed* through a real shell against a stub `foot`, checking the
-  stub's real argv and where its real stdout/stderr landed. This is what
-  would have caught this session's escaped-quote bug, and does.
+  executed* through a real shell against a stub `x-terminal-emulator`,
+  checking that it starts and where its real stdout/stderr landed. Also that
+  older saved choices (`WANT_FOOT`) still apply, that only the
+  interactive run waits for Enter at the end, and that Enter at every
+  question keeps the current settings.
+- **functional/test_customize_panel_restart.sh** -- `wayfire-customize.sh
+  --apply` leaves exactly one panel, with and without the real supervisor
+  (stand-in `wf-panel`; skips if a real one is running).
 - **functional/test_customize_weather.sh** -- generates the per-user
   weather fetcher, then runs *that* generated script for real against a
   stub `curl`. Covers both the happy path and the jq-null-handling
@@ -70,12 +67,14 @@ disruptive/               real switch-desktop.sh calls -- never auto-run
 - **functional/test_customize_clock.sh** -- generates the extra-clock
   script, runs it for real under a forced TZ, checks output against
   `date` itself rather than a hand-computed string. Also covers turning
-  clocks back off (script and wf-shell.ini entry both actually removed).
+  clocks back off (script and wf-shell.ini entry both actually removed),
+  and that the prompts ask again for a time zone the system doesn't have.
 - **functional/test_customize_idempotent_block.sh** -- re-applies with
   different combinations of extras repeatedly; checks the real
   `wf-shell.ini` never ends up with a duplicated or stale managed block.
-  Also checks the Synaptic launcher is wired through `pkexec-wayland`,
-  not the raw `synaptic-pkexec` that silently drops the Wayland session.
+  Also that a saved file with the old Synaptic choice still applies.
+- **functional/test_ensure_terminal.sh** -- the installer adds Terminator only
+  when no `x-terminal-emulator` is registered.
 - **functional/test_restore_homes.sh** -- runs `05-restore-homes.sh`'s real
   copy logic against scratch directories (no sudo): everything copied,
   `--exclude` honoured, differing files kept as
@@ -86,7 +85,7 @@ disruptive/               real switch-desktop.sh calls -- never auto-run
   (no sudo needed, neither script touches anything outside `$HOME`).
   Covers the archive containing only source-of-truth files and nothing
   generated, restoring onto a fresh/differently-located home and having
-  it actually re-apply (foot autostart, Synaptic, background image all
+  it actually re-apply (terminal autostart, extra clock, background image all
   present afterward, not just files copied), round-trip idempotency, and
   a partial (background-only) backup degrading gracefully instead of
   crashing.
@@ -94,9 +93,8 @@ disruptive/               real switch-desktop.sh calls -- never auto-run
   mechanism against the host's already-running weston: given the
   caller's real `XDG_RUNTIME_DIR`/`WAYLAND_DISPLAY` passed as arguments, a
   process running as root can connect to the caller's compositor. Uses
-  `foot`'s own unambiguous "failed to connect to wayland" stderr message
-  to tell a real connection apart from a failed one, not just an exit
-  code.
+  `wlr-randr`'s "failed to connect" message to tell a real connection apart
+  from a failed one, not just an exit code.
 - **functional/test_create_users_sudoers.sh** (needs sudo; creates and
   deletes a disposable account) -- the sudoers write-order fix: a failing
   `visudo` must never leave a file in `/etc/sudoers.d/`, and a passing
@@ -187,7 +185,7 @@ disruptive/               real switch-desktop.sh calls -- never auto-run
 
 ## Not yet covered (see the earlier design notes below for shape)
 
-- Screenshot-based visual checks (panel position, foot overlap) --
+- Screenshot-based visual checks (panel position, window overlap) --
   `grim` + direct visual inspection, not yet scripted.
 - Sequential 10x switch cycling for zombie/failed-unit accumulation.
 - Portal-timeout regression measurement (wayfire-start to

@@ -1,6 +1,10 @@
 # shellcheck shell=bash
 # Shared helpers for install/tests/. Sourced by every test file.
 
+# No test reaches the caller's live desktop (wayfire-customize.sh restarts its
+# panel). A test that wants a display sets one for its own command.
+unset WAYLAND_DISPLAY
+
 TESTS_PASSED=0
 TESTS_FAILED=0
 

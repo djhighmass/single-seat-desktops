@@ -34,9 +34,12 @@ TEMPLATE="$(cd ../.. && pwd)/files/wayfire.ini.tmpl"
 # running compositor's own D-Bus-activated clients (e.g. wf-background)
 # on the same account. HOME and the bus are scratch too, so the
 # autostarted wf-shell-supervisor.sh can't touch the real account's log
-# or activation environment.
+# or activation environment. The startup-files line is left out: dex would
+# run this machine's own autostart entries, which can outlive the test or
+# reach the real desktop.
+sed '/^xdg_autostart[ =]/d' "$TEMPLATE" > "$SCRATCH/template.ini"
 out="$(timeout 4 env WLR_BACKENDS=headless WLR_RENDERER=pixman \
-  WLR_RENDER_DRM_DEVICE="$RENDER_NODE" WAYFIRE_CONFIG_FILE="$TEMPLATE" \
+  WLR_RENDER_DRM_DEVICE="$RENDER_NODE" WAYFIRE_CONFIG_FILE="$SCRATCH/template.ini" \
   XDG_RUNTIME_DIR="$SCRATCH" HOME="$SCRATCH" \
   DBUS_SESSION_BUS_ADDRESS="unix:path=$SCRATCH/no-bus" \
   wayfire 2>&1)"

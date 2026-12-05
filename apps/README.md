@@ -1,23 +1,37 @@
 # apps/ -- optional applications
 
 Each app is optional. Default settings are a separate per-user step. The
-desktop installer (`install/`) doesn't need any of this.
+desktop installer (`install/`) doesn't use these scripts; if no terminal is
+registered it installs the `terminator` package itself, without its defaults.
 
 ```sh
 apps/install.sh --list                                      # needs no root
-sudo apps/install.sh lxterminal claude-code google-chrome   # name the ones you want
-apps/defaults.sh lxterminal claude-code                     # as each user, before first opening LXTerminal
+sudo apps/install.sh terminator claude-code google-chrome   # name the ones you want
+apps/defaults.sh terminator claude-code                     # as each user
 ```
 
 Each account needs a readable copy of `apps/`.
 
 | App | Source |
 |---|---|
-| `lxterminal` | Debian package `lxterminal` |
+| `terminator` | Debian package `terminator`, which the desktop installer adds if no terminal is registered |
+| `lxterminal` | Debian package `lxterminal`, an alternative |
+| `updater` | Debian packages `gnome-package-updater` (Package Updater), `package-update-indicator` (a panel icon that opens it) and `adwaita-icon-theme-legacy` (its icon) |
 | `claude-code` | Anthropic's apt repository (stable channel), through `extrepo` |
 | `google-chrome` | Google's apt repository, through `extrepo` |
 
 Apps are installed in the order named, and the first failure stops the run.
+
+## Updater
+
+The desktop runs the indicator's own `/etc/xdg/autostart` entry, so its icon
+appears from the next desktop start. It first checks 3 minutes after starting,
+then hourly and when packages change; until a check finds updates, "Install
+updates" is greyed out. It is set never to refresh the package lists itself,
+which would ask for a password in this desktop's session. apt's daily job does:
+the installer turns that on if `APT::Periodic::Update-Package-Lists` is unset,
+and warns if it is `0`. The panel's update count is separate and may briefly
+disagree.
 
 ## Third-party repositories
 
@@ -49,6 +63,10 @@ scripts do.
   created it and `dpkg` shows the package as absent or with only config files
   left. The policy change, `extrepo`'s copy of the key and installed packages
   stay.
+- `updater` adds two system-wide settings overrides (GTK title bars get
+  minimize and maximize buttons, and the indicator doesn't refresh package
+  lists; a user's own setting wins) and, if unset, apt's daily list refresh. A
+  different file already at one of those paths is left alone.
 - `apps/defaults.sh` only creates files. Anything already there is left alone,
   and it says what to change by hand.
 
@@ -57,6 +75,12 @@ scripts do.
 `apps/defaults.sh` runs as the user it configures, never root. It configures
 the apps you name, skipping any not found on `PATH`:
 
+- **Terminator** gets Ctrl+C to copy selected text. With nothing selected,
+  Ctrl+C interrupts as usual; copying clears the selection. Paste stays
+  Ctrl+Shift+V. It also asks before closing, and keeps 10000 lines of
+  scrollback. Apply these before saving any Terminator preferences: an
+  existing config is left alone. If Terminator is open, close all its windows
+  and reopen it.
 - **LXTerminal** gets 10000 lines of scrollback. It creates its own config on
   first start; once that exists, change it by hand.
 - **Claude Code** gets the classic renderer (`"tui": "default"`), so the
@@ -71,8 +95,8 @@ doesn't save these defaults, so run `apps/defaults.sh` again after a restore.
 Each app is a folder; both runners list the folders themselves.
 
 - `<app>/install.sh` (required): calls helpers from `lib.sh`, such as
-  `apt_install` or `from_extrepo`, and `log`/`warn`/`die` from
-  `install/lib/common.sh`. A step that fails must stop the run: those two
+  `apt_install`, `from_extrepo` or `new_file`, and `log`/`warn`/`die` from
+  `install/lib/common.sh`. A step that fails must stop the run: the `lib.sh`
   helpers do; otherwise add `|| die`.
 - `<app>/defaults.sh` (optional): calls `new_default`, from `defaults.sh`.
 

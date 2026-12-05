@@ -54,15 +54,15 @@ a misspelled zone silently becomes UTC.
 `10-install-wayfire-desktops.sh` sets up the **core desktop only** — enough
 for a working, switchable session with a panel, background, policy agent,
 and app menu. It deliberately does not ask about a terminal, weather,
-clocks, or the Synaptic launcher: those are personal taste, not core
+or clocks: those are personal taste, not core
 plumbing, so every onboarded user gets a **Customize Desktop** entry in
 their own app menu to pick whichever of those they personally want,
 whenever they want (see below). Concretely, the core installer will:
 
-1. Install prerequisites (`wayfire`, `wf-shell`, `foot`, `seatd`, `grim`,
-   `jq`, `curl`, `inotify-tools`, plus everything the shared tools below
-   need — `yad`, `synaptic`, `lxpolkit`, `policykit-1` — installed for everyone up
-   front so nothing later ever needs root) and start `seatd`,
+1. Install prerequisites (`wayfire`, `wf-shell`, `seatd`,
+   `jq`, `curl`, `dex`, `wlr-randr`, `inotify-tools`, plus what the shared tools
+   below need — `yad`, `lxpolkit`, `polkitd`, `pkexec`, and Terminator if no
+   terminal is registered — installed for everyone up front) and start `seatd`,
    auto-detecting which group it actually runs as rather than assuming
    `video`.
 2. Install a polkit rule so every user authenticates as themselves
@@ -83,14 +83,13 @@ Any onboarded user can run `wayfire-customize.sh` themselves (no root
 needed — from their own app menu's **Customize Desktop** entry, or
 directly from a terminal) to pick:
 
-- an autostart terminal (`foot`, sized `quarter`/`full`/a literal
-  `WIDTHxHEIGHT` -- `quarter` resolves against whatever the connected
-  output's actual current mode is, so it means the same thing on any
-  screen instead of requiring you to work out pixel counts yourself)
+- a terminal opened at startup (Debian's `x-terminal-emulator`). For
+  Terminator's settings, run `apps/defaults.sh terminator` as the user
 - a weather widget (geocoded from a place name you type)
 - extra clock widget(s) (repeatable `LABEL TZ` entries — one
   second-timezone clock, or a whole world clock row)
-- the Synaptic package-manager launcher
+
+Each part shows its current setting; Enter keeps it.
 
 Their answers are saved to `~/.config/wayfire-customize.conf`, so running
 it again re-applies (or lets them change) the same setup — handy for
@@ -149,6 +148,13 @@ sudo ./05-restore-homes.sh
 
 # 3. the desktops
 sudo ./10-install-wayfire-desktops.sh --host=droid --users=alice,bob
+
+# 4. apps
+sudo ../apps/install.sh terminator updater
+
+# 5. in each user's own login, from a copy of the repo they can read
+apps/defaults.sh terminator     # Terminator's settings
+wayfire-customize.sh --apply    # if they had saved choices
 ```
 
 `05-restore-homes.sh` only reads the backup and is a plain copy of each home,
@@ -230,7 +236,7 @@ parent project for the full history):
   invoking shell's leftover controlling terminal -- which it isn't the
   foreground process group of, so the kernel just parks it forever in
   stopped state. That's what "invalid session for pid" and apps hanging
-  when they ask for a password (Synaptic, `pkexec` anything) turn out to
+  when they ask for a password (any `pkexec` GUI tool) turn out to
   be. `-p PAMName=login` gives the session a real id, which is enough for
   `pkexec` to route through the GUI agent instead.
 - **A polkit rule (`49-self-auth.rules`) makes every user their own
@@ -264,13 +270,12 @@ parent project for the full history):
   `XDG_RUNTIME_DIR` through as plain arguments (pkexec strips
   environment, not argv) via its own polkit action and a small root-side
   helper that re-exports them before exec'ing the real command. It's
-  generic -- any future root-needing GUI launcher can reuse it, not just
-  Synaptic.
+  generic -- any root-needing GUI launcher can use it.
 - **Core plumbing and personal taste are deliberately separate
   scripts.** The root-run core installer has no opinion on whether you
   want weather or a launcher bar full of icons; `wayfire-customize.sh`
-  runs as the user it affects, needs no root (every package it could
-  possibly need was already installed by core), and is exposed the same
+  runs as the user it affects, needs no root (optional apps are installed
+  separately, from `apps/`), and is exposed the same
   way to every account via a system-wide `.desktop` entry rather than a
   per-user copy — so onboarding a new account doesn't mean re-answering
   someone else's preference questions, and a user can rebuild their own
@@ -288,6 +293,10 @@ parent project for the full history):
   manager lacks `WAYLAND_DISPLAY`/`DISPLAY`; `xdg-desktop-portal-gtk`
   then fails and every GTK app waits out a 25s D-Bus timeout at startup.
   The supervisor publishes them first (panel start: ~25s → ~0.4s).
+- **Standard startup files run through `dex`.** wayfire doesn't read
+  `/etc/xdg/autostart` itself; `dex --autostart` in `wayfire.ini` does, so an
+  app that ships an entry there needs no desktop-specific setup. `lxpolkit` is
+  started this way too.
 - **The window list needs `foreign-toplevel`.** Without it the panel's
   window-list widget disables itself, leaving no way to switch windows
   (Super doesn't reach the guest, and no switcher plugin is loaded).

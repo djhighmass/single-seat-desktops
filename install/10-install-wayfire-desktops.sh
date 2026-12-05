@@ -24,8 +24,7 @@
 #
 # This script only sets up the CORE desktop: enough for a working,
 # switchable session with a panel, background, policy agent, and app
-# menu. It does not ask about a terminal, weather, clocks, or the
-# Synaptic launcher -- those are personal taste, not core plumbing, so
+# menu. It does not ask about a terminal, weather or clocks -- those are personal taste, not core plumbing, so
 # every onboarded user gets a "Customize Desktop" entry in their own app
 # menu (backed by wayfire-customize.sh, which needs no root) to opt into
 # whichever of those they personally want, whenever they want. Their
@@ -147,9 +146,8 @@ fi
 
 # ---------------------------------------------------------------- prereqs --
 
-# The full superset for both the core desktop and everything
-# wayfire-customize.sh / the shared app-menu tools can possibly do --
-# installed unconditionally so those never need root at run time.
+# Everything the core desktop and the shared app-menu tools need, installed up
+# front so those never need root at run time. Other apps are in apps/.
 #
 # polkitd + pkexec, not policykit-1: the latter no longer exists as an
 # installable package as of Debian 13 "trixie" (observed on 13.6, still
@@ -160,7 +158,8 @@ fi
 # next thing to check here.
 log "installing shared prerequisites"
 # inotify-tools: wayland-share-check.sh waits for weston.socket with inotifywait.
-pkg_ensure wayfire wf-shell foot seatd grim jq curl yad synaptic lxpolkit polkitd pkexec wlr-randr inotify-tools
+pkg_ensure wayfire wf-shell seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools
+ensure_terminal
 
 command -v curl >/dev/null || die "curl failed to install -- check apt/network and re-run"
 
@@ -213,11 +212,10 @@ install -o root -g root -m 755 files/backup-user.sh /usr/local/bin/backup-user.s
 install -o root -g root -m 755 files/restore-user.sh /usr/local/bin/restore-user.sh
 
 # pkexec strips WAYLAND_DISPLAY/XDG_RUNTIME_DIR from anything it runs as
-# root, which breaks native-Wayland GUI apps launched this way (e.g. the
-# Synaptic launcher) -- see files/pkexec-wayland for the full story. This
+# root, which breaks native-Wayland GUI apps launched this way
+# -- see files/pkexec-wayland for the full story. This
 # wrapper + helper + policy action fixes it generically, for any
-# root-needing GUI tool launched from a panel/menu entry, not just
-# Synaptic.
+# root-needing GUI tool launched from a panel/menu entry.
 install -o root -g root -m 755 files/pkexec-wayland /usr/local/bin/pkexec-wayland
 install -o root -g root -m 755 files/pkexec-wayland-helper /usr/local/bin/pkexec-wayland-helper
 install -o root -g root -m 644 files/local.pkexec-wayland.policy /usr/share/polkit-1/actions/local.pkexec-wayland.policy
@@ -299,8 +297,8 @@ onboard_user() {
   } | { backup_file "$home/.config/wf-shell.ini"; write_owned_file "$u" "$home/.config/wf-shell.ini" 644; }
 
   log "$u has the core desktop. They can run 'wayfire-customize.sh' (or use"
-  log "Customize Desktop in their own app menu) to add a terminal, weather,"
-  log "clocks, or the Synaptic launcher, on their own terms."
+  log "Customize Desktop in their own app menu) to add a startup terminal, weather"
+  log "or clocks, on their own terms."
 }
 
 for u in "${SELECTED[@]}"; do
@@ -348,6 +346,6 @@ log "Exiting the 'sudo su - <user>' shell it drops you into does NOT kill the co
 log "(that's what linger is for) -- run another *-wayfire alias, or restart weston.socket"
 log "+ weston.service yourself as ${HOST_USER}, to switch again."
 log "Each onboarded user can run wayfire-customize.sh (or use Customize Desktop"
-log "in their own app menu) to add a terminal, weather, clocks, or Synaptic, and"
-log "Change Background to pick their own wallpaper -- both are already installed"
+log "in their own app menu) to add a startup terminal, weather or clocks, and Change"
+log "Background to pick their own wallpaper. Both of those tools are already installed"
 log "for everyone."
