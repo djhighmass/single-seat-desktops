@@ -27,7 +27,7 @@ working.
 
 | # | Milestone | Status |
 |---|---|---|
-| 1 | App cleanup | In progress |
+| 1 | App cleanup | Done |
 | 2 | Desktop adapter and usability tests | Not started |
 | 3 | labwc and quick setup | Not started |
 
