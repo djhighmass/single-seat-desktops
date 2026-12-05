@@ -5,8 +5,7 @@ source ../lib/testlib.sh
 test_begin
 
 click 30 25
-wait_for 10 'shot menu; tesseract "$SHOTS/menu.png" - --psm 6 2>/dev/null | grep -q Terminator'
-menu="$(tesseract "$SHOTS/menu.png" - --psm 6 2>/dev/null)"
+wait_for 10 'shot menu; menu="$(tesseract "$SHOTS/menu.png" - --psm 6 2>/dev/null)"; [[ $menu == *Terminator* ]]'
 for entry in "Change Bac" "Customize" "Terminator"; do
   assert_contains "the menu lists $entry" "$menu" "$entry"
 done

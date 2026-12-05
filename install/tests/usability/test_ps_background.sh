@@ -4,8 +4,6 @@ source "$(dirname "$0")/lib.sh"
 source ../lib/testlib.sh
 test_begin
 
-# pixel <x> <y>: the colour on screen there, as hex rgb.
-pixel() { as_ut grim -g "$1,$2 1x1" -t ppm - | tail -c3 | od -An -tx1 | tr -d ' \n'; }
 
 python3 - "$SCRATCH/red.png" <<'PY'
 import struct, sys, zlib

@@ -4,8 +4,7 @@ source "$(dirname "$0")/lib.sh"
 source ../lib/testlib.sh
 test_begin
 
-as_ut yad --title=Probe --text=drag --button=OK:0 --width=300 --height=150 >/dev/null 2>&1 &
-wait_for 10 'window_geom Probe >/dev/null'
+probe --text=drag --button=OK:0 --width=300 --height=150 >/dev/null
 read -r X Y W H <<<"$(window_geom Probe)"
 
 inp drag $((X + 60)) $((Y + 15)) $((X + 160)) $((Y + 95))

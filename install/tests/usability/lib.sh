@@ -49,12 +49,12 @@ desktop_start() {
 desktop_stop() {
   pkill -u "$UT" -f 'inputd.py serve'; pkill -u "$UT" wayfire; pkill -u "$UT" -f dbus-run-session
   wait_for 10 '! pgrep -u "$UT" wayfire >/dev/null'
-  rm -f /tmp/inputd.sock
+  rm -f /tmp/inputd.sock "/run/user/$UT_UID"/wayland-1* /tmp/wayfire-wayland-1.socket
 }
 
 shot() { as_ut grim "$SHOTS/$1.png"; }
 # inp <command...>: pointer and keyboard (see inputd.py).
-inp() { python3 /repo/install/tests/usability/inputd.py "$@" >/dev/null; }
+inp() { local r; r="$(python3 /repo/install/tests/usability/inputd.py "$@")" || { echo "inputd: $* -> $r" >&2; return 1; }; }
 click() { inp move "$1" "$2" && inp click "${3:-left}"; }
 
 # wf <method> [json]: ask wayfire (IPC) and print the reply.
@@ -62,17 +62,18 @@ wf() { as_ut python3 /repo/install/tests/usability/wfmsg.py "$@"; }
 
 # Windows as lines "id|title|app-id|x|y|w|h|minimized|maximized" (real windows only).
 windows() {
-  wf window-rules/list-views | python3 -c '
+  local out; out="$(wf window-rules/list-views)" || { echo "wayfire IPC failed" >&2; return 1; }
+  python3 -c '
 import json, sys
 for v in json.load(sys.stdin):
     if v.get("role") != "toplevel": continue
     g = v["geometry"]
-    print("|".join(str(x) for x in (v["id"], v.get("title"), v.get("app-id"), g["x"], g["y"], g["width"], g["height"], v.get("minimized"), v.get("tiled-edges", 0) == 15)))'
+    print("|".join(str(x) for x in (v["id"], v.get("title"), v.get("app-id"), g["x"], g["y"], g["width"], g["height"], v.get("minimized"), v.get("tiled-edges", 0) == 15)))' <<<"$out"
 }
 # window_geom <title-or-app-id>: "x y w h" of the first match.
 window_geom() { windows | awk -F'|' -v k="$1" '$2 == k || $3 == k {print $4, $5, $6, $7; exit}' | grep .; }
-# window_count <title-or-app-id>: how many windows match (0 or 1).
-window_count() { window_geom "$1" | wc -l; }
+# window_count <title-or-app-id>: how many windows match; fails if wayfire does not answer.
+window_count() { local w; w="$(windows)" || return 1; [ -z "$w" ] && { echo 0; return; }; awk -F'|' -v k="$1" '$2 == k || $3 == k' <<<"$w" | wc -l; }
 # click_in "<x y w h>" <dx> <dy>: click at an offset inside a window.
 click_in() { set -- $1 "$2" "$3"; click $(( $1 + $5 )) $(( $2 + $6 )); }
 
@@ -80,10 +81,10 @@ click_in() { set -- $1 "$2" "$3"; click $(( $1 + $5 )) $(( $2 + $6 )); }
 BTN_Y=25; BTN_MIN=-83; BTN_MAX=-54; BTN_CLOSE=-25
 # title_button <title> min|max|close
 title_button() {
-  local g off; g="$(window_geom "$1")" || return 1
+  local x y w h off
+  read -r x y w h <<<"$(window_geom "$1")" || return 1
   case "$2" in min) off=$BTN_MIN ;; max) off=$BTN_MAX ;; close) off=$BTN_CLOSE ;; esac
-  set -- $g
-  click_in "$g" $(( $3 + off )) $BTN_Y
+  click $(( x + w + off )) $(( y + BTN_Y ))
 }
 # wait_for <seconds> '<condition>': retry a shell condition until it holds. Quote it, so it is
 # evaluated on every try, not once up front.
@@ -125,11 +126,13 @@ panel_text() {
 # pixel <x> <y>: the colour on screen there, as hex rgb.
 pixel() { as_ut grim -g "$1,$2 1x1" -t ppm - | tail -c3 | od -An -tx1 | tr -d ' \n'; }
 
-# test_begin: the start of every test file: a clean desktop; $SCRATCH writable by the desktop user.
-test_begin() { chmod 777 "$SCRATCH"; fresh; }
-
-# fresh: close whatever the previous test left open, and reset the pointer.
-fresh() {
+# test_begin: the start of every test file: close whatever the previous test left open,
+# reset the pointer, and make $SCRATCH writable by the desktop user.
+test_begin() {
+  chmod 777 "$SCRATCH"
   pkill -u "$UT" -x yad; pkill -u "$UT" -f terminator
-  wait_for 5 'test -z "$(windows)"'; inp move 640 400
+  wait_for 5 'w="$(windows)" && test -z "$w"'; inp move 640 400
 }
+
+# probe <yad args>: open a window titled Probe and wait until it is there.
+probe() { as_ut yad --title=Probe "$@" 2>/dev/null & wait_for 10 'window_geom Probe >/dev/null'; }

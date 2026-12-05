@@ -6,7 +6,7 @@
       move X Y               pointer to this spot on the screen (1280x720)
       click [left|right]     press and release
       drag X1 Y1 X2 Y2       press at one spot, move in steps, release
-      type TEXT              type text (US layout)
+      type TEXT              type one line of text (US layout; no newlines, use key Return)
       key NAME               one key, e.g. Return, Escape, alt+F4
 
 Why not wlrctl or wtype: their virtual devices vanish as soon as the command
@@ -35,7 +35,7 @@ def serve():
     open(os.path.join(gen, "__init__.py"), "w").close()
     subprocess.run([sys.executable, "-m", "pywayland.scanner", "-i", "/usr/share/wayland/wayland.xml",
                     *[os.path.join(HERE, "protocols", f) for f in sorted(os.listdir(os.path.join(HERE, "protocols"))) if f.endswith(".xml")],
-                    "-o", gen], check=True, capture_output=True)
+                    "-o", gen], check=True)   # its errors go to the log
     sys.path.insert(0, top)
     from pywayland.client import Display
     from pywayland.protocol.wayland import WlSeat
@@ -95,14 +95,15 @@ def serve():
     while True:
         c, _ = s.accept(); c.settimeout(5)
         try:
-            run(c.makefile().readline().rstrip("\n")); c.sendall(b"ok\n")
+            run(c.makefile().readline().rstrip("\n")); c.sendall(b"ok\n")   # a client that left early only loses its reply
         except Exception as e:
-            c.sendall(("error: %s\n" % e).encode())
+            try: c.sendall(("error: %s\n" % e).encode())
+            except OSError: pass
         c.close()
 
 
 def send(cmd):
-    c = socket.socket(socket.AF_UNIX); c.connect(SOCK); c.sendall((cmd + "\n").encode())
+    c = socket.socket(socket.AF_UNIX); c.settimeout(30); c.connect(SOCK); c.sendall((cmd + "\n").encode())
     r = c.makefile().readline().strip(); print(r)
     sys.exit(0 if r == "ok" else 1)
 

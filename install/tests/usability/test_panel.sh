@@ -22,14 +22,20 @@ CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
 CONF
 as_ut /usr/local/bin/wayfire-customize.sh --apply >/dev/null 2>&1
 mkdir -p "$SCRATCH/bin"
-printf '#!/bin/bash\necho '"'"'{"current_weather":{"temperature":21.4,"weathercode":1,"is_day":1}}'"'"'\n' > "$SCRATCH/bin/curl"
+cat > "$SCRATCH/bin/curl" <<'STUB'
+#!/bin/bash
+echo '{"current_weather":{"temperature":21.4,"weathercode":1,"is_day":1}}'
+STUB
 chmod 755 "$SCRATCH/bin" "$SCRATCH/bin/curl"
 as_ut env PATH="$SCRATCH/bin:$PATH" bash "$UT_HOME/.local/bin/owf-update-weather.sh"
 # the widgets refresh every few seconds
-wait_for 30 'text="$(panel_text)"; case "$text" in *21*TOK*) true ;; *) sleep 1; false ;; esac'
+# "21" as a number of its own, not the start of a clock like 21:05.
+TEMP='(^|[^0-9:])21([^0-9:]|$)'
+panel_has_widgets() { text="$(panel_text)"; grep -Eq "$TEMP" <<<"$text" && [[ $text == *TOK* ]]; }
+wait_for 30 panel_has_widgets
 echo "  panel reads: $text"
 shot panel-widgets
-assert_contains "the weather widget shows the fake temperature" "$text" "21"
+if grep -Eq "$TEMP" <<<"$text"; then pass "the weather widget shows the fake temperature"; else fail "the weather widget shows the fake temperature (in: $text)"; fi
 assert_contains "the first extra clock is labelled" "$text" "UTC"
 assert_contains "the second extra clock is labelled" "$text" "TOK"
 assert_contains "the local clock is still there" "$text" "$(date +%A)"

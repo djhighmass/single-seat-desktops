@@ -4,8 +4,7 @@ source "$(dirname "$0")/lib.sh"
 source ../lib/testlib.sh
 test_begin
 
-as_ut yad --entry --title=Probe --text=type --width=300 >"$SCRATCH/entry.txt" 2>/dev/null &
-wait_for 10 'window_geom Probe >/dev/null'
+probe --entry --text=type --width=300 >"$SCRATCH/entry.txt"
 assert_eq "a window opens with a title bar" "$(window_count Probe)" "1"
 read -r X Y W H <<<"$(window_geom Probe)"
 
@@ -25,7 +24,8 @@ title_button Probe max
 wait_for 5 'test "$(field Probe maximized)" = False'
 assert_eq "pressing it again un-maximizes it" "$(field Probe maximized)" "False"
 # Each maximize and restore grows the window by the title bar and border (20 x 50).
-known_problem "...to the size it had before" "$(field Probe w)x$(field Probe h)" "${W}x$H"
+read -r _ _ W2 H2 <<<"$(window_geom Probe)"
+known_problem "...to the size it had before" "${W2}x$H2" "${W}x$H"
 
 # typing: click into the entry, type, press the OK default with Enter
 settled Probe
@@ -39,8 +39,8 @@ inp key Return
 wait_for 5 'test -s "$SCRATCH/entry.txt"'
 assert_eq "typed text reaches the window" "$(cat "$SCRATCH/entry.txt")" "hello world"
 
-as_ut yad --text=close --title=Probe --button=OK:0 >/dev/null 2>&1 &
-wait_for 10 'window_geom Probe >/dev/null'
+probe --text=close --button=OK:0 >/dev/null
+assert_eq "the second window opens" "$(window_count Probe)" "1"
 title_button Probe close
 wait_for 5 'test -z "$(window_geom Probe)"'
 assert_eq "the close button closes it" "$(window_count Probe)" "0"
