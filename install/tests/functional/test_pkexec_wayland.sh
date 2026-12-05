@@ -61,9 +61,13 @@ NO_COMPOSITOR='failed to connect'
 # wlr-randr with no arguments only lists the outputs, so nothing on that
 # (possibly someone's live) desktop changes.
 out="$(sudo -n timeout 3 /usr/local/bin/pkexec-wayland-helper "/run/user/$HOST_UID" "$SOCKET" wlr-randr 2>&1)"
+status=$?
 assert_not_contains "given the caller's real Wayland env, the client actually connects" \
   "$out" "$NO_COMPOSITOR"
-assert_eq "...and it printed something, so it did not just time out" "$([ -n "$out" ] && echo yes)" "yes"
+# 124 is timeout's "stopped it". Any other status is fine: a compositor without
+# output management makes wlr-randr print a message and fail.
+assert_eq "...and it finished, not stopped by the timeout" "$([ "$status" -ne 124 ] && echo yes)" "yes"
+assert_eq "...and it printed something" "$([ -n "$out" ] && echo yes)" "yes"
 
 # --- sanity check: the same command with an empty display should fail the same way plain pkexec does ---
 out="$(sudo -n timeout 3 /usr/local/bin/pkexec-wayland-helper "/run/user/$HOST_UID" "" wlr-randr 2>&1)"
