@@ -39,6 +39,7 @@ inp key Return
 wait_for 5 'test -s "$SCRATCH/entry.txt"'
 assert_eq "typed text reaches the window" "$(cat "$SCRATCH/entry.txt")" "hello world"
 
+wait_for 5 'test "$(window_count Probe)" = 0'   # the typing window has gone
 probe --text=close --button=OK:0 >/dev/null
 assert_eq "the second window opens" "$(window_count Probe)" "1"
 title_button Probe close
