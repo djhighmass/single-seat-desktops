@@ -69,7 +69,7 @@ whenever they want (see below). Concretely, the core installer will:
    (`49-self-auth.rules`), and two app-menu tools available to *every*
    onboarded user automatically, system-wide, needing no root to run:
    **Change Background** (a `yad` file-browse dialog) and **Customize
-   Desktop** (`wayfire-customize.sh`, described below).
+   Desktop** (`desktop-customize.sh`, described below).
 3. Ask which existing account is the host (stays on weston).
 4. List every other real account and let you pick which to onboard.
 5. For each one: group membership, linger, a timezone, and a minimal
@@ -79,7 +79,7 @@ whenever they want (see below). Concretely, the core installer will:
 
 ### Personal customization
 
-Any onboarded user can run `wayfire-customize.sh` themselves (no root
+Any onboarded user can run `desktop-customize.sh` themselves (no root
 needed — from their own app menu's **Customize Desktop** entry, or
 directly from a terminal) to pick:
 
@@ -91,17 +91,21 @@ directly from a terminal) to pick:
 
 Each part shows its current setting; Enter keeps it.
 
-Their answers are saved to `~/.config/wayfire-customize.conf`, so running
+Their answers are saved to `~/.config/desktop-settings.conf`, so running
 it again re-applies (or lets them change) the same setup — handy for
 rebuilding a personal environment from scratch after
 `--force-new-user-customizations` resets the core files, or on a fresh
-account. `wayfire-customize.sh --apply` re-applies saved answers with no
-prompts; `--show` prints them.
+account. `desktop-customize.sh --apply` re-applies saved answers with no
+prompts; `--show` prints them. The choices are desktop-neutral: the
+desktop's adapter (`desktops/<desktop>/apply`) writes them into that
+desktop's own files. Choices saved before this as `wayfire-customize.conf`
+are copied to the new file on first run (the old one is left alone), and
+`wayfire-customize.sh` still works as the old name.
 
 ### Backup and restore
 
 `backup-user.sh [output-file]` bundles the account's source-of-truth
-preferences -- `wayfire-customize.conf`, `timezone`, and `background.png`
+preferences -- `desktop-settings.conf`, `timezone`, and `background.png`
 if set -- into one portable archive (default:
 `~/wayfire-backup.tar.gz`). Nothing generated (the weather-fetch script,
 the extra-clock script, `wf-shell.ini`'s managed block) is included --
@@ -154,7 +158,7 @@ sudo ../apps/install.sh terminator updater
 
 # 5. in each user's own login, from a copy of the repo they can read
 apps/defaults.sh terminator     # Terminator's settings
-wayfire-customize.sh --apply    # if they had saved choices
+desktop-customize.sh --apply    # if they had saved choices
 ```
 
 `05-restore-homes.sh` only reads the backup and is a plain copy of each home,
@@ -179,7 +183,7 @@ Safe to re-run any time. What happens on a second run differs by step:
 - **Only generated once**: a user's core `wayfire.ini`, `wf-shell.ini`,
   and timezone file. If a user already has a `~/.config/wayfire.ini`,
   the installer leaves their core desktop exactly as it is rather than
-  re-prompting and clobbering it. Their `wayfire-customize.sh` choices
+  re-prompting and clobbering it. Their `desktop-customize.sh` choices
   live in a separate file and are never touched by this script either
   way.
 - **One exception, always reapplied**: `foreign-toplevel` in `[core]
@@ -197,7 +201,7 @@ sudo ./10-install-wayfire-desktops.sh --force-new-user-customizations
 
 This resets the named user(s)' core files — each existing file is backed
 up first as `<file>.bak-<timestamp>`, never silently discarded — and
-they'll need to run `wayfire-customize.sh` again afterwards (it'll offer
+they'll need to run `desktop-customize.sh` again afterwards (it'll offer
 their previous answers as defaults) to reapply their personal extras on
 top of the fresh base.
 
@@ -273,13 +277,13 @@ parent project for the full history):
   generic -- any root-needing GUI launcher can use it.
 - **Core plumbing and personal taste are deliberately separate
   scripts.** The root-run core installer has no opinion on whether you
-  want weather or a launcher bar full of icons; `wayfire-customize.sh`
+  want weather or a launcher bar full of icons; `desktop-customize.sh`
   runs as the user it affects, needs no root (optional apps are installed
   separately, from `apps/`), and is exposed the same
   way to every account via a system-wide `.desktop` entry rather than a
   per-user copy — so onboarding a new account doesn't mean re-answering
   someone else's preference questions, and a user can rebuild their own
-  setup from `~/.config/wayfire-customize.conf` any time without needing
+  setup from `~/.config/desktop-settings.conf` any time without needing
   the installer at all.
 - **The panel and background are supervised.** The display is
   virtio-gpu output mirroring an Android window, so every resize, rotate
@@ -322,22 +326,27 @@ install/
   00-create-users.sh              pre-script: adduser for missing accounts
   10-install-wayfire-desktops.sh  core installer (no personal-taste prompts)
   lib/common.sh                   shared shell helpers
+  desktops/wayfire/               the wayfire adapter (one folder per desktop; the installer's SEAT_DESKTOP picks it):
+    packages                      its Debian packages
+    setup                         its per-user config: wayfire.ini and wf-shell.ini
+    apply                         writes the neutral choices into them, restarts the panel
+    session                       starts the compositor (used by switch-desktop.sh)
   files/
     switch-desktop.sh             deployed to /usr/local/bin
     49-self-auth.rules            deployed to /etc/polkit-1/rules.d
     wayfire.ini.tmpl              core per-user compositor config (minimal)
     panel-*.sh                    static panel widget scripts (core)
-    wayfire-customize.sh          deployed to /usr/local/bin -- run by any
+    desktop-customize.sh          deployed to /usr/local/bin -- run by any
                                    user, for themselves, no root needed
-    wayfire-customize.desktop     deployed once to
+    desktop-customize.desktop     deployed once to
                                    /usr/local/share/applications -- every
                                    user's app menu picks it up automatically
     backup-user.sh                deployed to /usr/local/bin -- CLI only,
                                    no app-menu entry
     restore-user.sh               deployed to /usr/local/bin, same pattern
     owf-update-weather.sh.tmpl    weather fetcher template, deployed to
-                                   /usr/local/lib/wayfire-customize -- read
-                                   by wayfire-customize.sh, lat/lon filled
+                                   /usr/local/lib/desktop-customize -- read
+                                   by desktop-customize.sh, lat/lon filled
                                    in per user at customize time
     panel-weather.sh              weather panel script, same deployment
     owf-weather.service/.timer    systemd --user units, same deployment
@@ -347,7 +356,7 @@ install/
     set-background.sh             deployed to /usr/local/bin -- GUI (yad)
                                    wallpaper picker + restart, shared
     set-background.desktop        deployed once, same pattern as
-                                   wayfire-customize.desktop
+                                   desktop-customize.desktop
     pkexec-wayland                deployed to /usr/local/bin -- generic
                                    wrapper for launching a root GUI app
                                    without losing the Wayland session

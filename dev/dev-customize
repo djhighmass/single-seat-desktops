@@ -1,2 +1,2 @@
 #!/bin/bash
-exec bash /repo/install/files/wayfire-customize.sh "$@"
+exec bash /repo/install/files/desktop-customize.sh "$@"

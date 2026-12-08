@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Shared helpers for install/tests/. Sourced by every test file.
 
-# No test reaches the caller's live desktop (wayfire-customize.sh restarts its
+# No test reaches the caller's live desktop (desktop-customize.sh restarts its
 # panel). A test that wants a display sets one for its own command.
 unset WAYLAND_DISPLAY
 
@@ -62,4 +62,15 @@ summarize_and_exit() {
   echo
   echo "$TESTS_PASSED passed, $TESTS_FAILED failed"
   [ "$TESTS_FAILED" -eq 0 ]
+}
+
+# use_support -- point desktop-customize.sh at the files the installer puts in
+# /usr/local/lib/desktop-customize: the weather helpers and the wayfire adapter.
+use_support() {
+  local f="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+  export SUPPORT="$SCRATCH/support"
+  mkdir -p "$SUPPORT/desktops"
+  cp "$f/files/owf-update-weather.sh.tmpl" "$f/files/panel-weather.sh" "$f/files/owf-weather.service" "$f/files/owf-weather.timer" "$SUPPORT/"
+  cp -r "$f/desktops/wayfire" "$SUPPORT/desktops/"
+  ln -sfn desktops/wayfire "$SUPPORT/adapter"
 }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # FUNCTIONAL TEST (needs sudo; creates and deletes a disposable account).
-# Runs the real ensure_core_wayfire_ini() as root against an older
+# Runs the real adapter setup (migrate) as root against an older
 # installer's wayfire.ini (plus a term1 line): settings added, nothing
 # else changed, still user-owned, second run a no-op, and the result
 # loads in a real headless wayfire.
@@ -43,8 +43,9 @@ sudo -n -u "$TESTUSER" mkdir -p "$H/.config"
 } | sudo -n -u "$TESTUSER" tee "$INI" >/dev/null
 before="$(sudo -n cat "$INI")"
 
-funcs="$(source "$INSTALL_DIR/lib/common.sh"; declare -f ensure_core_wayfire_ini backup_file write_owned_file log; declare -p CORE_PLUGIN_ADD CORE_SHELL_CMD CORE_DECORATION_MODE CORE_XDG_CMD)"
-migrate() { sudo -n bash -c "$funcs"$'\n'"ensure_core_wayfire_ini '$TESTUSER' '$INI'" >/dev/null 2>&1; }
+SETUP="$INSTALL_DIR/desktops/wayfire/setup"
+migrate_file() { sudo -n env WAYFIRE_INI="$1" bash "$SETUP" migrate "$TESTUSER" "$H" >/dev/null 2>&1; }
+migrate() { migrate_file "$INI"; }
 
 migrate
 after="$(sudo -n cat "$INI")"
@@ -59,7 +60,7 @@ assert_contains "the supervisor is started instead" \
   "$after" "shell = /usr/local/bin/wf-shell-supervisor.sh"
 assert_contains "wayfire draws the title bars, right under [core]" \
   "$after" $'[core]\npreferred_decoration_mode = server\nplugins'
-assert_contains "wayfire-customize.sh's term1 line survives" "$after" "$TERM1"
+assert_contains "desktop-customize.sh's term1 line survives" "$after" "$TERM1"
 assert_contains "standard startup files are run" \
   "$after" "xdg_autostart = dex --autostart --environment wayfire"
 assert_not_contains "...and our earlier lxpolkit line is gone, so it isn't started twice" \
@@ -107,7 +108,7 @@ HAND="$H/.config/hand-edited.ini"
   echo "  shell = wf-panel"
   echo "polkit_agent = lxpolkit"
 } | sudo -n -u "$TESTUSER" tee "$HAND" >/dev/null
-sudo -n bash -c "$funcs"$'\n'"ensure_core_wayfire_ini '$TESTUSER' '$HAND'" >/dev/null 2>&1
+migrate_file "$HAND"
 hand="$(sudo -n cat "$HAND")"
 assert_contains "the plugin goes before a trailing comment, not inside it" \
   "$hand" "plugins = autostart wayfire-shell move foreign-toplevel  # trimmed"
@@ -119,7 +120,6 @@ assert_contains "the header's comment is kept" "$hand" "[autostart]   # my start
 # Title bars: an explicit choice is kept (and costs no backup); a file with
 # no [core] section gets one.
 bak_count() { sudo -n bash -c "ls '$1'.bak-* 2>/dev/null | wc -l" | tr -d ' '; }
-migrate_file() { sudo -n bash -c "$funcs"$'\n'"ensure_core_wayfire_ini '$TESTUSER' '$1'" >/dev/null 2>&1; }
 
 CSD="$H/.config/explicit-mode.ini"
 {

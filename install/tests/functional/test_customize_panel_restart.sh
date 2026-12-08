@@ -1,7 +1,7 @@
 #!/bin/bash
 # FUNCTIONAL TEST (no sudo) -- applying a customization restarts the panel and
 # leaves exactly one, whether or not wf-shell-supervisor.sh is looking after it.
-# Runs the real wayfire-customize.sh and supervisor with a stand-in wf-panel.
+# Runs the real desktop-customize.sh and supervisor with a stand-in wf-panel.
 #
 # No -e: assert_* tallies each result and lets the later checks still run.
 set -uo pipefail
@@ -22,7 +22,8 @@ export HOME="$SCRATCH"
 mkdir -p "$BIN" "$HOME/.config"
 cp "$FILES/wayfire.ini.tmpl" "$HOME/.config/wayfire.ini"
 echo "[panel]" > "$HOME/.config/wf-shell.ini"
-printf '%s\n' WANT_TERMINAL=n WANT_WEATHER=n WANT_CLOCK=n > "$HOME/.config/wayfire-customize.conf"
+use_support
+printf '%s\n' WANT_TERMINAL=n WANT_WEATHER=n WANT_CLOCK=n > "$HOME/.config/desktop-settings.conf"
 
 # Loops rather than exec'ing sleep, so its process name stays wf-panel.
 cat > "$BIN/wf-panel" <<EOF
@@ -40,7 +41,7 @@ wait_for_starts() {
 }
 apply() {
   PATH="$BIN:$PATH" WAYLAND_DISPLAY=wayland-test timeout 20 \
-    bash "$FILES/wayfire-customize.sh" --apply >/dev/null 2>&1 </dev/null
+    bash "$FILES/desktop-customize.sh" --apply >/dev/null 2>&1 </dev/null
 }
 
 sup="" compositor=""

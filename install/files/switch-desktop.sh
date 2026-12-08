@@ -50,6 +50,8 @@ TARGET_USER="${1:?usage: switch-desktop.sh <target-user>}"
 LOG="/tmp/switch-desktop-${TARGET_USER}.log"
 WAYFIRE_LOG="/tmp/${TARGET_USER}-wayfire.log"
 UNIT="wayfire-${TARGET_USER}.service"
+# The desktop's adapter starts the compositor (installed by the core installer).
+SESSION="/usr/local/lib/desktop-customize/adapter/session"
 GENERATION_FILE="/tmp/switch-desktop.current"
 
 # These land in /tmp named after the target user, readable only by whoever
@@ -66,6 +68,8 @@ umask 077
 sudo -n rm -f "$LOG" "$GENERATION_FILE"
 exec >"$LOG" 2>&1 </dev/null
 echo "=== switch-desktop start $(date) : target=${TARGET_USER} ==="
+# Before anything is stopped: no session script, no switch.
+[ -x "$SESSION" ] || { echo "FATAL: $SESSION is missing -- run the core installer again."; exit 1; }
 
 # Claim ourselves as the current switch attempt. If someone runs another
 # *-wayfire alias before this one's monitor loop below even notices, that
@@ -159,13 +163,12 @@ sudo -n systemd-run \
   --property=StandardError=inherit \
   --setenv=XDG_RUNTIME_DIR="/run/user/${TARGET_UID}" \
   --setenv=HOME="$TARGET_HOME" \
-  --setenv=WAYFIRE_CONFIG_FILE="${TARGET_HOME}/.config/wayfire.ini" \
   --setenv=WLR_BACKENDS=drm,libinput \
   --setenv=WLR_RENDERER=pixman \
   --setenv=WLR_NO_HARDWARE_CURSORS=1 \
   --setenv=WLR_DRM_NO_ATOMIC=1 \
   --setenv=TZ="$TARGET_TZ" \
-  -- stdbuf -oL -eL bash -lc "cd '${TARGET_HOME}'; unset DISPLAY WAYLAND_DISPLAY; exec stdbuf -oL -eL wayfire"
+  -- stdbuf -oL -eL bash -lc "cd '${TARGET_HOME}'; unset DISPLAY WAYLAND_DISPLAY; exec '${SESSION}'"
 echo "launched as ${UNIT} -- wayfire's own log is ${WAYFIRE_LOG} (or: journalctl -u ${UNIT})"
 
 rollback() {

@@ -1,5 +1,5 @@
 #!/bin/bash
-# FUNCTIONAL TEST -- runs wayfire-customize.sh --apply for real to
+# FUNCTIONAL TEST -- runs desktop-customize.sh --apply for real to
 # generate the per-user weather fetcher, then runs *that* generated
 # script for real against a stub `curl`, checking the actual JSON it
 # writes (and, separately, that it correctly refuses to write garbage
@@ -24,14 +24,9 @@ mkdir -p "$HOME/.config"
 cp ../../files/wayfire.ini.tmpl "$HOME/.config/wayfire.ini"
 echo "[panel]" > "$HOME/.config/wf-shell.ini"
 
-export SUPPORT="$SCRATCH/support"
-mkdir -p "$SUPPORT"
-cp ../../files/owf-update-weather.sh.tmpl "$SUPPORT/"
-cp ../../files/panel-weather.sh "$SUPPORT/"
-cp ../../files/owf-weather.service "$SUPPORT/"
-cp ../../files/owf-weather.timer "$SUPPORT/"
+use_support
 
-cat > "$HOME/.config/wayfire-customize.conf" <<'EOF'
+cat > "$HOME/.config/desktop-settings.conf" <<'EOF'
 WANT_TERMINAL=n
 WANT_WEATHER=y
 WEATHER_LOC='Testville'
@@ -44,7 +39,7 @@ EOF
 # systemctl --user calls in apply_wfshell_ini will fail in this scratch
 # environment (no real user session pointed at) -- that's expected and
 # non-fatal (the script has no `set -e`); silence the noise for the test.
-bash ../../files/wayfire-customize.sh --apply >/dev/null 2>/dev/null
+bash ../../files/desktop-customize.sh --apply >/dev/null 2>/dev/null
 
 assert_file_exists "the per-user weather fetcher was generated" "$HOME/.local/bin/owf-update-weather.sh"
 assert_contains "the fetcher has the configured coordinates baked in" \

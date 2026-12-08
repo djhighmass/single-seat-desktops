@@ -20,7 +20,7 @@
 # Inside the window: a terminal opens with instructions. In short,
 # `dev-install` runs the real installer (host account droid, onboard
 # wftest), `dev-restart` reloads wayfire with the new config, and
-# `dev-customize` runs wayfire-customize.sh -- see /usr/local/lib/dev-session/motd.
+# `dev-customize` runs desktop-customize.sh -- see /usr/local/lib/dev-session/motd.
 # The repo is mounted live at /repo (read-only); the container and
 # everything installed into it are discarded when the window closes.
 set -uo pipefail

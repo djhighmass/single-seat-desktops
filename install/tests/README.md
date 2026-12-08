@@ -10,7 +10,7 @@
 
 Tests are purpose-driven: does X actually fulfill Y by doing Z. Almost
 everything here runs the *real* script through its *real* CLI entry
-point (`wayfire-customize.sh --apply`, `00-create-users.sh`,
+point (`desktop-customize.sh --apply`, `00-create-users.sh`,
 `10-install-wayfire-desktops.sh`), with real subprocess execution (a
 stub terminal or `curl` to observe real behavior) and real file-system state
 checked afterward -- not string-diffs against expected source text, and
@@ -60,14 +60,14 @@ line is behaviour that is wrong today; it does not fail the run.
 
 ## Implemented
 
-- **functional/test_customize_terminal.sh** -- `wayfire-customize.sh --apply`
+- **functional/test_customize_terminal.sh** -- `desktop-customize.sh --apply`
   generates the `[autostart]` term1 line; the line is then *actually
   executed* through a real shell against a stub `x-terminal-emulator`,
   checking that it starts and where its real stdout/stderr landed. Also that
   older saved choices (`WANT_FOOT`) still apply, that only the
   interactive run waits for Enter at the end, and that Enter at every
   question keeps the current settings.
-- **functional/test_customize_panel_restart.sh** -- `wayfire-customize.sh
+- **functional/test_customize_panel_restart.sh** -- `desktop-customize.sh
   --apply` leaves exactly one panel, with and without the real supervisor
   (stand-in `wf-panel`; skips if a real one is running).
 - **functional/test_customize_weather.sh** -- generates the per-user

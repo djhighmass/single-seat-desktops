@@ -11,7 +11,7 @@ now="$(date '+%H:%M')"; before="$(date -d '1 minute ago' '+%H:%M')"
 case "$text" in *"$now"*|*"$before"*) pass "...and the local time" ;; *) fail "...and the local time (wanted $now in: $text)" ;; esac
 
 # --- weather (from fake data) and extra clocks, set up the way a user would: the saved choices, applied ---
-as_ut bash -c 'cat > ~/.config/wayfire-customize.conf' <<'CONF'
+as_ut bash -c 'cat > ~/.config/desktop-settings.conf' <<'CONF'
 WANT_TERMINAL=n
 WANT_WEATHER=y
 WEATHER_LOC='Testville'
@@ -20,7 +20,7 @@ WEATHER_LON='20.0'
 WANT_CLOCK=y
 CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
 CONF
-as_ut /usr/local/bin/wayfire-customize.sh --apply >/dev/null 2>&1
+as_ut /usr/local/bin/desktop-customize.sh --apply >/dev/null 2>&1
 mkdir -p "$SCRATCH/bin"
 cat > "$SCRATCH/bin/curl" <<'STUB'
 #!/bin/bash

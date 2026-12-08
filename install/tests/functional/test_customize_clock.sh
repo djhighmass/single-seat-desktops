@@ -1,5 +1,5 @@
 #!/bin/bash
-# FUNCTIONAL TEST -- runs wayfire-customize.sh --apply for real to
+# FUNCTIONAL TEST -- runs desktop-customize.sh --apply for real to
 # generate the extra-clock panel script, then runs *that* generated
 # script for real under a forced TZ and checks its actual printed
 # output, rather than diffing the generator's source against expected
@@ -19,8 +19,9 @@ export HOME="$SCRATCH"
 mkdir -p "$HOME/.config"
 cp ../../files/wayfire.ini.tmpl "$HOME/.config/wayfire.ini"
 echo "[panel]" > "$HOME/.config/wf-shell.ini"
+use_support
 
-cat > "$HOME/.config/wayfire-customize.conf" <<'EOF'
+cat > "$HOME/.config/desktop-settings.conf" <<'EOF'
 WANT_TERMINAL=n
 WANT_WEATHER=n
 WEATHER_LOC=''
@@ -30,7 +31,7 @@ WANT_CLOCK=y
 CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
 EOF
 
-bash ../../files/wayfire-customize.sh --apply >/dev/null 2>/dev/null
+bash ../../files/desktop-customize.sh --apply >/dev/null 2>/dev/null
 
 assert_file_exists "the extra-clock script was generated" "$HOME/.local/bin/panel-extraclock.sh"
 assert_contains "wf-shell.ini's managed block references it" \
@@ -47,8 +48,8 @@ expected_utc="$(TZ=Etc/UTC date +%H:%M)"
 assert_contains "the UTC entry shows the real current UTC time" "$out" "$expected_utc"
 
 # --- turning clocks back off should remove the script and the block ---
-sed -i 's/WANT_CLOCK=y/WANT_CLOCK=n/' "$HOME/.config/wayfire-customize.conf"
-bash ../../files/wayfire-customize.sh --apply >/dev/null 2>/dev/null
+sed -i 's/WANT_CLOCK=y/WANT_CLOCK=n/' "$HOME/.config/desktop-settings.conf"
+bash ../../files/desktop-customize.sh --apply >/dev/null 2>/dev/null
 
 assert_file_absent "disabling clocks removes the generated script" "$HOME/.local/bin/panel-extraclock.sh"
 assert_not_contains "disabling clocks removes it from wf-shell.ini too" \
@@ -59,8 +60,8 @@ assert_not_contains "disabling clocks removes it from wf-shell.ini too" \
 # keep terminal and weather, change the clocks: one good entry, a misspelling, a line
 # with no zone, a zone directory, then the corrected entry.
 out="$(printf '%s\n' n n y y 'UTC Etc/UTC' 'BKK Ais/Bangkok' 'YVR' 'ASIA Asia' 'BKK Asia/Bangkok' '' |
-  bash ../../files/wayfire-customize.sh 2>&1)"
-saved="$(cat "$HOME/.config/wayfire-customize.conf")"
+  bash ../../files/desktop-customize.sh 2>&1)"
+saved="$(cat "$HOME/.config/desktop-settings.conf")"
 assert_contains "a misspelled zone is reported" "$out" "unknown time zone 'Ais/Bangkok'"
 assert_contains "...so is a missing one" "$out" "unknown time zone ''"
 assert_contains "...and a folder of zones" "$out" "unknown time zone 'Asia'"

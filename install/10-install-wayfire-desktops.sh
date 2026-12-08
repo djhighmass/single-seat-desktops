@@ -26,7 +26,7 @@
 # switchable session with a panel, background, policy agent, and app
 # menu. It does not ask about a terminal, weather or clocks -- those are personal taste, not core plumbing, so
 # every onboarded user gets a "Customize Desktop" entry in their own app
-# menu (backed by wayfire-customize.sh, which needs no root) to opt into
+# menu (backed by desktop-customize.sh, which needs no root) to opt into
 # whichever of those they personally want, whenever they want. Their
 # choices are remembered so they can reapply them later, e.g. after
 # --force-new-user-customizations resets their base config.
@@ -37,17 +37,24 @@
 # done. But a user's core desktop files (wayfire.ini, wf-shell.ini,
 # timezone) are only *generated* the first time -- if a user already has
 # a ~/.config/wayfire.ini, a re-run leaves it alone rather than
-# re-prompting and overwriting it (their wayfire-customize.sh choices
+# re-prompting and overwriting it (their desktop-customize.sh choices
 # live in a separate file and are untouched either way).
 # Pass --force-new-user-customizations to regenerate a user's core files
 # anyway (each is backed up with a timestamp before being overwritten) --
-# they'll need to re-run wayfire-customize.sh afterwards to reapply their
+# they'll need to re-run desktop-customize.sh afterwards to reapply their
 # personal extras on top of the fresh base.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 # shellcheck source=lib/common.sh
 source lib/common.sh
+
+# The desktop to install: its adapter is in desktops/.
+SEAT_DESKTOP="${SEAT_DESKTOP:-wayfire}"
+ADAPTER="$PWD/desktops/$SEAT_DESKTOP"
+for f in packages setup apply session; do
+  [ -f "$ADAPTER/$f" ] || die "no desktop '$SEAT_DESKTOP' here (missing desktops/$SEAT_DESKTOP/$f)"
+done
 
 FORCE_CUSTOMIZATIONS=n
 NONINTERACTIVE=n
@@ -158,7 +165,8 @@ fi
 # next thing to check here.
 log "installing shared prerequisites"
 # inotify-tools: wayland-share-check.sh waits for weston.socket with inotifywait.
-pkg_ensure wayfire wf-shell seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools
+# shellcheck disable=SC2046
+pkg_ensure $(cat "$ADAPTER/packages") seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools
 ensure_terminal
 
 command -v curl >/dev/null || die "curl failed to install -- check apt/network and re-run"
@@ -202,8 +210,10 @@ install -o root -g root -m 755 files/fix-output-mode.sh /usr/local/bin/fix-outpu
 install -o root -g root -m 755 files/wf-shell-supervisor.sh /usr/local/bin/wf-shell-supervisor.sh
 install -o root -g root -m 755 files/wayland-share-check.sh /usr/local/bin/wayland-share-check.sh
 install -o root -g root -m 644 files/set-background.desktop /usr/local/share/applications/set-background.desktop
+install -o root -g root -m 755 files/desktop-customize.sh /usr/local/bin/desktop-customize.sh
 install -o root -g root -m 755 files/wayfire-customize.sh /usr/local/bin/wayfire-customize.sh
-install -o root -g root -m 644 files/wayfire-customize.desktop /usr/local/share/applications/wayfire-customize.desktop
+install -o root -g root -m 644 files/desktop-customize.desktop /usr/local/share/applications/desktop-customize.desktop
+rm -f /usr/local/share/applications/wayfire-customize.desktop
 
 # CLI-only (no app-menu entry) -- an occasional operation, not something
 # that needs a click-through icon. Neither needs root: they only ever
@@ -220,11 +230,15 @@ install -o root -g root -m 755 files/pkexec-wayland /usr/local/bin/pkexec-waylan
 install -o root -g root -m 755 files/pkexec-wayland-helper /usr/local/bin/pkexec-wayland-helper
 install -o root -g root -m 644 files/local.pkexec-wayland.policy /usr/share/polkit-1/actions/local.pkexec-wayland.policy
 
-install -d -o root -g root -m 755 /usr/local/lib/wayfire-customize
-install -o root -g root -m 644 files/owf-update-weather.sh.tmpl /usr/local/lib/wayfire-customize/owf-update-weather.sh.tmpl
-install -o root -g root -m 644 files/panel-weather.sh /usr/local/lib/wayfire-customize/panel-weather.sh
-install -o root -g root -m 644 files/owf-weather.service /usr/local/lib/wayfire-customize/owf-weather.service
-install -o root -g root -m 644 files/owf-weather.timer /usr/local/lib/wayfire-customize/owf-weather.timer
+install -d -o root -g root -m 755 "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP"
+rm -rf /usr/local/lib/wayfire-customize   # the old name of this directory
+install -o root -g root -m 755 "$ADAPTER"/{apply,session} "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP/"
+# The installed scripts find the chosen desktop through this link.
+ln -sfn "desktops/$SEAT_DESKTOP" /usr/local/lib/desktop-customize/adapter
+install -o root -g root -m 644 files/owf-update-weather.sh.tmpl /usr/local/lib/desktop-customize/owf-update-weather.sh.tmpl
+install -o root -g root -m 644 files/panel-weather.sh /usr/local/lib/desktop-customize/panel-weather.sh
+install -o root -g root -m 644 files/owf-weather.service /usr/local/lib/desktop-customize/owf-weather.service
+install -o root -g root -m 644 files/owf-weather.timer /usr/local/lib/desktop-customize/owf-weather.timer
 
 log "onboarding: ${SELECTED[*]}"
 
@@ -246,13 +260,13 @@ onboard_user() {
 
   # Before the early return below, so re-runs also fix existing homes.
   ensure_user_dirs "$u" "$home" .config .local/bin .local/share .cache
-  # Existing wayfire.ini files are otherwise left alone (see common.sh).
-  [ "$FORCE_CUSTOMIZATIONS" = y ] || ensure_core_wayfire_ini "$u" "$home/.config/wayfire.ini"
+  # Existing wayfire.ini files are otherwise left alone (see the adapter's setup).
+  [ "$FORCE_CUSTOMIZATIONS" = y ] || "$ADAPTER/setup" migrate "$u" "$home"
 
-  if [ -f "$home/.config/wayfire.ini" ] && [ "$FORCE_CUSTOMIZATIONS" != y ]; then
-    log "$u already has a wayfire.ini -- keeping it (only missing core settings were added)."
+  if [ "$FORCE_CUSTOMIZATIONS" != y ] && "$ADAPTER/setup" configured "$home"; then
+    log "$u already has a desktop config -- keeping it (only missing core settings were added)."
     log "(re-run with --force-new-user-customizations to reset $u's core desktop --"
-    log " they'll need to re-run wayfire-customize.sh afterwards for their extras)"
+    log " they'll need to re-run desktop-customize.sh afterwards for their extras)"
     return
   fi
 
@@ -267,8 +281,6 @@ onboard_user() {
     done
   fi
 
-  backup_file "$home/.config/wayfire.ini"
-  install -o "$u" -g "$u" -m 644 files/wayfire.ini.tmpl "$home/.config/wayfire.ini"
   backup_file "$home/.config/timezone"
   printf '%s\n' "$tz" | write_owned_file "$u" "$home/.config/timezone" 644
 
@@ -276,27 +288,9 @@ onboard_user() {
   install -o "$u" -g "$u" -m 755 files/panel-apt-updates-tooltip.sh "$home/.local/bin/panel-apt-updates-tooltip.sh"
   install -o "$u" -g "$u" -m 755 files/panel-ram.sh "$home/.local/bin/panel-ram.sh"
 
-  {
-    echo "[panel]"
-    echo "widgets_left = menu spacing4 launchers window-list"
-    echo "widgets_right = volume command-output clock tray"
-    echo "commands_output_max_chars = 60"
-    echo
-    echo "command_output_updates = ${home}/.local/bin/panel-apt-updates.sh"
-    echo "command_output_tooltip_updates = ${home}/.local/bin/panel-apt-updates-tooltip.sh"
-    echo "command_output_period_updates = 1800"
-    echo "command_output_icon_updates = software-update-available-symbolic"
-    echo "command_output_icon_size_updates = 0"
-    echo "command_output_icon_position_updates = left"
-    echo
-    echo "command_output_ram = ${home}/.local/bin/panel-ram.sh"
-    echo "command_output_period_ram = 10"
-    echo "command_output_icon_ram = drive-harddisk-system-symbolic"
-    echo "command_output_icon_size_ram = 0"
-    echo "command_output_icon_position_ram = left"
-  } | { backup_file "$home/.config/wf-shell.ini"; write_owned_file "$u" "$home/.config/wf-shell.ini" 644; }
+  "$ADAPTER/setup" create "$u" "$home"
 
-  log "$u has the core desktop. They can run 'wayfire-customize.sh' (or use"
+  log "$u has the core desktop. They can run 'desktop-customize.sh' (or use"
   log "Customize Desktop in their own app menu) to add a startup terminal, weather"
   log "or clocks, on their own terms."
 }
@@ -345,7 +339,7 @@ log "Each stops weston and starts that user's own wayfire compositor on real DRM
 log "Exiting the 'sudo su - <user>' shell it drops you into does NOT kill the compositor"
 log "(that's what linger is for) -- run another *-wayfire alias, or restart weston.socket"
 log "+ weston.service yourself as ${HOST_USER}, to switch again."
-log "Each onboarded user can run wayfire-customize.sh (or use Customize Desktop"
+log "Each onboarded user can run desktop-customize.sh (or use Customize Desktop"
 log "in their own app menu) to add a startup terminal, weather or clocks, and Change"
 log "Background to pick their own wallpaper. Both of those tools are already installed"
 log "for everyone."
