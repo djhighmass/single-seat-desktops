@@ -54,6 +54,9 @@ UNIT="wayfire-${TARGET_USER}.service"
 SESSION="/usr/local/lib/desktop-customize/adapter/session"
 GENERATION_FILE="/tmp/switch-desktop.current"
 
+# Before anything is touched (a running switch's token included): no session script, no switch.
+[ -x "$SESSION" ] || { echo "FATAL: $SESSION is missing -- run the core installer again." >&2; exit 1; }
+
 # These land in /tmp named after the target user, readable only by whoever
 # creates them (the host account) thanks to the umask below -- other
 # onboarded users share this box and shouldn't be able to read each
@@ -68,9 +71,6 @@ umask 077
 sudo -n rm -f "$LOG" "$GENERATION_FILE"
 exec >"$LOG" 2>&1 </dev/null
 echo "=== switch-desktop start $(date) : target=${TARGET_USER} ==="
-# Before anything is stopped: no session script, no switch.
-[ -x "$SESSION" ] || { echo "FATAL: $SESSION is missing -- run the core installer again."; exit 1; }
-
 # Claim ourselves as the current switch attempt. If someone runs another
 # *-wayfire alias before this one's monitor loop below even notices, that
 # newer invocation's own "stop any other onboarded user's wayfire" step

@@ -199,7 +199,10 @@ main() {
   esac
 
   # Choices saved before the settings were desktop-neutral carry over (the old file stays).
-  [ -f "$CONF" ] || [ ! -f "$OLD_CONF" ] || cp "$OLD_CONF" "$CONF"
+  if [ ! -f "$CONF" ] && [ -f "$OLD_CONF" ]; then
+    # Rename only after a complete copy: a partial $CONF would be taken as the saved choices.
+    cp "$OLD_CONF" "$CONF.tmp" && mv "$CONF.tmp" "$CONF" || { rm -f "$CONF.tmp"; echo "could not copy $OLD_CONF to $CONF" >&2; exit 1; }
+  fi
   load_defaults
 
   if [ "$mode" = prompt ]; then

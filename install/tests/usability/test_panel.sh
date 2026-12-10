@@ -6,7 +6,8 @@ test_begin
 
 text="$(panel_text)"; echo "  panel reads: $text"
 assert_contains "the panel shows free space" "$text" "free"
-assert_contains "...and the update status" "$text" "up to date"
+# OCR sometimes drops the spaces ("uptodate"), so compare without them.
+assert_contains "...and the update status" "${text// /}" "uptodate"
 now="$(date '+%H:%M')"; before="$(date -d '1 minute ago' '+%H:%M')"
 case "$text" in *"$now"*|*"$before"*) pass "...and the local time" ;; *) fail "...and the local time (wanted $now in: $text)" ;; esac
 
