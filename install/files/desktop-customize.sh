@@ -201,7 +201,7 @@ main() {
   # Choices saved before the settings were desktop-neutral carry over (the old file stays).
   if [ ! -f "$CONF" ] && [ -f "$OLD_CONF" ]; then
     # Rename only after a complete copy (a partial $CONF would be taken as the saved choices); own temp file per launch.
-    tmp="$(mktemp "$CONF.XXXXXX")" && cp "$OLD_CONF" "$tmp" && chmod --reference="$OLD_CONF" "$tmp" && mv "$tmp" "$CONF" || { rm -f "${tmp:-}"; echo "could not copy $OLD_CONF to $CONF" >&2; exit 1; }
+    tmp="$(mktemp "$CONF.XXXXXX")" && cp -p "$OLD_CONF" "$tmp" && mv "$tmp" "$CONF" || { rm -f "${tmp:-}"; echo "could not copy $OLD_CONF to $CONF" >&2; exit 1; }
   fi
   load_defaults
 
