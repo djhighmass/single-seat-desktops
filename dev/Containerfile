@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       less nano python3 librsvg2-common tesseract-ocr python3-pywayland python3-cffi-backend pkgconf libwayland-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# No systemd in a container. The installer and wayfire-customize.sh call
+# No systemd in a container. The installer and desktop-customize.sh call
 # systemctl/loginctl unconditionally under `set -e`; these no-op shims
 # (see the files for what they answer) let those scripts run unmodified.
 # /usr/local/bin precedes /usr/bin in PATH, including sudo's secure_path.

@@ -25,7 +25,7 @@ setup_customized_home() {
   cp "$FILES/wayfire.ini.tmpl" "$home/.config/wayfire.ini"
   echo "[panel]" > "$home/.config/wf-shell.ini"
   echo "Australia/Brisbane" > "$home/.config/timezone"
-  cat > "$home/.config/wayfire-customize.conf" <<'EOF'
+  cat > "$home/.config/desktop-settings.conf" <<'EOF'
 WANT_TERMINAL=y
 WANT_WEATHER=y
 WEATHER_LOC='Testville'
@@ -45,13 +45,10 @@ assert_file_exists "the archive was created" "$ARCHIVE"
 
 manifest="$(tar -tzf "$ARCHIVE" | sort)"
 assert_eq "the archive contains exactly the source-of-truth files, nothing generated" \
-  "$manifest" "$(printf './\n./background.png\n./timezone\n./wayfire-customize.conf\n')"
+  "$manifest" "$(printf './\n./background.png\n./desktop-settings.conf\n./timezone\n')"
 
 # --- B.2 / B.3: restore onto a fresh, differently-located home ---
-export SUPPORT="$SCRATCH/support"
-mkdir -p "$SUPPORT"
-cp "$FILES/owf-update-weather.sh.tmpl" "$FILES/panel-weather.sh" \
-   "$FILES/owf-weather.service" "$FILES/owf-weather.timer" "$SUPPORT/"
+use_support
 
 mkdir -p "$DST_HOME/.config"
 cp "$FILES/wayfire.ini.tmpl" "$DST_HOME/.config/wayfire.ini"
@@ -59,20 +56,20 @@ echo "[panel]" > "$DST_HOME/.config/wf-shell.ini"
 
 PATH="$SCRATCH/bin:$PATH"
 mkdir -p "$SCRATCH/bin"
-cat > "$SCRATCH/bin/wayfire-customize.sh" <<EOF
+cat > "$SCRATCH/bin/desktop-customize.sh" <<EOF
 #!/bin/bash
-exec bash "$FILES/wayfire-customize.sh" "\$@"
+exec bash "$FILES/desktop-customize.sh" "\$@"
 EOF
 cat > "$SCRATCH/bin/set-background.sh" <<EOF
 #!/bin/bash
 exec bash "$FILES/set-background.sh" "\$@"
 EOF
-chmod +x "$SCRATCH/bin/wayfire-customize.sh" "$SCRATCH/bin/set-background.sh"
+chmod +x "$SCRATCH/bin/desktop-customize.sh" "$SCRATCH/bin/set-background.sh"
 
 # restore-user.sh calls the real installed paths directly; point those
 # at our scratch stand-ins for this test the same way $PATH already
 # would in a real install.
-sed "s|/usr/local/bin/wayfire-customize.sh|$SCRATCH/bin/wayfire-customize.sh|; s|/usr/local/bin/set-background.sh|$SCRATCH/bin/set-background.sh|" \
+sed "s|/usr/local/bin/desktop-customize.sh|$SCRATCH/bin/desktop-customize.sh|; s|/usr/local/bin/set-background.sh|$SCRATCH/bin/set-background.sh|" \
   "$FILES/restore-user.sh" > "$SCRATCH/restore-user.sh"
 
 HOME="$DST_HOME" bash "$SCRATCH/restore-user.sh" "$ARCHIVE" >/dev/null 2>/dev/null
@@ -80,7 +77,7 @@ HOME="$DST_HOME" bash "$SCRATCH/restore-user.sh" "$ARCHIVE" >/dev/null 2>/dev/nu
 assert_eq "the restored timezone matches the backup" \
   "$(cat "$DST_HOME/.config/timezone")" "Australia/Brisbane"
 assert_eq "the restored conf file matches the backup" \
-  "$(cat "$DST_HOME/.config/wayfire-customize.conf")" "$(cat "$SRC_HOME/.config/wayfire-customize.conf")"
+  "$(cat "$DST_HOME/.config/desktop-settings.conf")" "$(cat "$SRC_HOME/.config/desktop-settings.conf")"
 assert_contains "restoring re-applied the customization (terminal autostart present)" \
   "$(cat "$DST_HOME/.config/wayfire.ini")" "term1 = "
 assert_contains "restoring re-applied the customization (extra clock present)" \
@@ -92,7 +89,7 @@ assert_eq "restoring re-applied the background image" \
 ARCHIVE2="$SCRATCH/backup2.tar.gz"
 HOME="$DST_HOME" bash "$FILES/backup-user.sh" "$ARCHIVE2" >/dev/null
 assert_eq "backing up the restored account matches the original backup's conf" \
-  "$(tar -xzOf "$ARCHIVE2" ./wayfire-customize.conf)" "$(tar -xzOf "$ARCHIVE" ./wayfire-customize.conf)"
+  "$(tar -xzOf "$ARCHIVE2" ./desktop-settings.conf)" "$(tar -xzOf "$ARCHIVE" ./desktop-settings.conf)"
 
 # --- B.5: partial backup (background only) degrades gracefully ---
 PARTIAL_HOME="$SCRATCH/partial-home"
@@ -112,7 +109,7 @@ echo "[panel]" > "$RESTORE_TARGET/.config/wf-shell.ini"
 assert_success "restoring a background-only backup doesn't crash" -- \
   env HOME="$RESTORE_TARGET" bash "$SCRATCH/restore-user.sh" "$PARTIAL_ARCHIVE"
 assert_file_absent "a background-only restore doesn't invent a conf file" \
-  "$RESTORE_TARGET/.config/wayfire-customize.conf"
+  "$RESTORE_TARGET/.config/desktop-settings.conf"
 assert_eq "a background-only restore still applies the image" \
   "$(cat "$RESTORE_TARGET/.config/background.png")" "onlyabackground"
 

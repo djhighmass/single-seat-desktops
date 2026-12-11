@@ -56,7 +56,7 @@ fi
 fail_count=0
 for f in "${PUBLISH_SURFACE[@]}"; do
   case "$f" in
-    *.sh)
+    *.sh|install/desktops/*/apply|install/desktops/*/setup|install/desktops/*/session)
       if ! bash -n "$f" 2>/dev/null; then
         fail "syntax check: $f"
         fail_count=$((fail_count + 1))

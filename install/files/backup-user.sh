@@ -5,10 +5,10 @@
 # restoring onto fresh hardware later with restore-user.sh.
 #
 # Deliberately backs up only source-of-truth files:
-# ~/.config/wayfire-customize.conf, ~/.config/timezone, and
+# ~/.config/desktop-settings.conf, ~/.config/timezone, and
 # ~/.config/background.png if set. Everything else (the generated
 # weather-fetch script, the extra-clock script, wf-shell.ini's managed
-# block) is *derived* from the conf file by wayfire-customize.sh --apply
+# block) is *derived* from the conf file by desktop-customize.sh --apply
 # -- backing those up too would be redundant, and would drift from
 # whatever templates the installer ships as it evolves. None of this
 # needs root: it only ever touches your own $HOME.
@@ -28,12 +28,17 @@ OUT="${1:-$HOME/wayfire-backup.tar.gz}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-[ -f "$HOME/.config/wayfire-customize.conf" ] && cp "$HOME/.config/wayfire-customize.conf" "$STAGE/"
+# Settings saved under the old name (before they were desktop-neutral) go in under the new one.
+if [ -f "$HOME/.config/desktop-settings.conf" ]; then
+  cp "$HOME/.config/desktop-settings.conf" "$STAGE/"
+elif [ -f "$HOME/.config/wayfire-customize.conf" ]; then
+  cp "$HOME/.config/wayfire-customize.conf" "$STAGE/desktop-settings.conf"
+fi
 [ -f "$HOME/.config/timezone" ] && cp "$HOME/.config/timezone" "$STAGE/"
 [ -f "$HOME/.config/background.png" ] && cp "$HOME/.config/background.png" "$STAGE/"
 
 if [ -z "$(ls -A "$STAGE")" ]; then
-  echo "nothing to back up yet -- no wayfire-customize.conf, timezone, or background.png found" >&2
+  echo "nothing to back up yet -- no desktop-settings.conf, timezone, or background.png found" >&2
   exit 1
 fi
 

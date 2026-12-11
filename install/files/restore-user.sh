@@ -6,10 +6,10 @@
 # doesn't matter if the account name is different from wherever the
 # backup came from.
 #
-# Run the core installer for this account first (it needs a base
-# ~/.config/wayfire.ini already in place to apply preferences on top of).
+# Run the core installer for this account first (it needs the desktop's
+# base config already in place to apply preferences on top of).
 # Doesn't need root: it only touches your own $HOME and re-invokes
-# wayfire-customize.sh/set-background.sh, neither of which need it either.
+# desktop-customize.sh/set-background.sh, neither of which need it either.
 
 # No -e: `[ -f "$STAGE/timezone" ] && cp ...` below is a bare && with
 # no || fallback -- an archive that simply never had a timezone file
@@ -21,7 +21,6 @@ set -uo pipefail
 
 ARCHIVE="${1:?usage: restore-user.sh <archive>}"
 [ -f "$ARCHIVE" ] || { echo "no such file: $ARCHIVE" >&2; exit 1; }
-[ -f "$HOME/.config/wayfire.ini" ] || { echo "no $HOME/.config/wayfire.ini -- run the core installer for this account first" >&2; exit 1; }
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -30,9 +29,11 @@ tar -C "$STAGE" -xzf "$ARCHIVE"
 mkdir -p "$HOME/.config"
 [ -f "$STAGE/timezone" ] && cp "$STAGE/timezone" "$HOME/.config/timezone"
 
-if [ -f "$STAGE/wayfire-customize.conf" ]; then
-  cp "$STAGE/wayfire-customize.conf" "$HOME/.config/wayfire-customize.conf"
-  /usr/local/bin/wayfire-customize.sh --apply
+# Older archives hold the settings under their old name.
+[ -f "$STAGE/desktop-settings.conf" ] || [ ! -f "$STAGE/wayfire-customize.conf" ] || mv "$STAGE/wayfire-customize.conf" "$STAGE/desktop-settings.conf"
+if [ -f "$STAGE/desktop-settings.conf" ]; then
+  cp "$STAGE/desktop-settings.conf" "$HOME/.config/desktop-settings.conf"
+  /usr/local/bin/desktop-customize.sh --apply
 else
   echo "no saved customization in this archive -- leaving current settings as they are"
 fi

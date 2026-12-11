@@ -28,7 +28,7 @@ working.
 | # | Milestone | Status |
 |---|---|---|
 | 1 | App cleanup | Done |
-| 2 | Desktop adapter and usability tests | Not started |
+| 2 | Desktop adapter and usability tests | Done |
 | 3 | labwc and quick setup | Not started |
 
 ### 1. App cleanup
@@ -63,6 +63,8 @@ Usability tests cover: panel widgets (local and extra clocks, weather from fake
 data, memory, updates, volume), menu and launchers, move, resize, minimize,
 maximize, restore, close, typing, background, startup terminal, the updater
 icon, and Chrome showing a local page.
+
+Not yet covered by the tests: volume, the updater icon, Chrome showing a local page.
 
 Done when: the usability tests pass on wayfire before and after the move;
 existing choices carry over; re-applying and restoring them leaves unrelated

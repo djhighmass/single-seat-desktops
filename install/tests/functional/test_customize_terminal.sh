@@ -1,6 +1,6 @@
 #!/bin/bash
 # FUNCTIONAL TEST -- the startup-terminal choice, through the real
-# wayfire-customize.sh: the generated term1 line is then run through a real
+# desktop-customize.sh: the generated term1 line is then run through a real
 # shell with a stub x-terminal-emulator in PATH, checking that it is started and
 # where its output lands (the line's quoting, as behaviour). Also that files
 # saved before the terminal could be any one still mean what they said.
@@ -16,7 +16,8 @@ export HOME="$SCRATCH"
 mkdir -p "$HOME/.config"
 cp ../../files/wayfire.ini.tmpl "$HOME/.config/wayfire.ini"
 echo "[panel]" > "$HOME/.config/wf-shell.ini"
-CONF="$HOME/.config/wayfire-customize.conf"
+use_support
+CONF="$HOME/.config/desktop-settings.conf"
 INI="$HOME/.config/wayfire.ini"
 
 mkdir -p "$SCRATCH/bin"
@@ -31,7 +32,7 @@ chmod +x "$SCRATCH/bin/x-terminal-emulator"
 # apply <saved lines...>
 apply() {
   printf '%s\n' "$@" WANT_WEATHER=n WANT_CLOCK=n > "$CONF"
-  PATH="$SCRATCH/bin:$PATH" bash ../../files/wayfire-customize.sh --apply >/dev/null 2>&1
+  PATH="$SCRATCH/bin:$PATH" bash ../../files/desktop-customize.sh --apply >/dev/null 2>&1
 }
 terminal_lines() { grep -c '^term1 = ' "$INI"; }
 
@@ -57,13 +58,13 @@ assert_eq "an older saved 'no' still doesn't" "$(terminal_lines)" "0"
 
 # Changing the terminal at the prompts saves the current form.
 printf 'WANT_FOOT=n\nFOOT_SIZE=full\n' > "$CONF"
-printf 'y\ny\nn\nn\n' | PATH="$SCRATCH/bin:$PATH" bash ../../files/wayfire-customize.sh >/dev/null 2>&1
+printf 'y\ny\nn\nn\n' | PATH="$SCRATCH/bin:$PATH" bash ../../files/desktop-customize.sh >/dev/null 2>&1
 assert_contains "a new answer is saved" "$(cat "$CONF")" "WANT_TERMINAL=y"
 assert_not_contains "...without the old keys" "$(cat "$CONF")" "FOOT"
 
 # From the menu the answers come from a terminal, which closes when the script
 # exits: it waits for Enter. `script` supplies the terminal.
-customize="bash $(cd ../../files && pwd)/wayfire-customize.sh"
+customize="bash $(cd ../../files && pwd)/desktop-customize.sh"
 out="$(printf '\n\n\n\n' | PATH="$SCRATCH/bin:$PATH" timeout 30 script -qec "$customize" /dev/null 2>&1)"
 assert_contains "at a terminal, it waits for Enter after the prompts" "$out" "Press Enter to close."
 out="$(PATH="$SCRATCH/bin:$PATH" timeout 30 script -qec "$customize --apply" /dev/null </dev/null 2>&1)"
@@ -72,7 +73,7 @@ assert_not_contains "...without waiting" "$out" "Press Enter"
 
 # Enter at every question keeps what's there. With nothing saved, that's
 # what the desktop does now.
-keep() { printf '\n\n\n' | PATH="$SCRATCH/bin:$PATH" bash ../../files/wayfire-customize.sh 2>&1; }
+keep() { printf '\n\n\n' | PATH="$SCRATCH/bin:$PATH" bash ../../files/desktop-customize.sh 2>&1; }
 rm -f "$CONF"; cp ../../files/wayfire.ini.tmpl "$INI"
 out="$(keep)"
 assert_contains "with nothing saved, no startup terminal is shown as off" "$out" "Startup terminal: off"

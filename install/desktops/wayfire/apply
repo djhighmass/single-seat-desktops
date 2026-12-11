@@ -1,0 +1,91 @@
+#!/bin/bash
+# wayfire adapter: apply the desktop-neutral choices to wayfire's own files.
+# Run as the user, by desktop-customize.sh (never by hand).
+#
+#   apply            write the choices given in the environment:
+#                      WANT_TERMINAL=y|n   open a terminal at startup
+#                      WEATHER_CMD         panel command for weather, or empty for none
+#                      CLOCK_CMD           panel command for extra clocks, or empty
+#   apply --ready    exit 0 if this account's wayfire is set up, else say so and exit 1
+#   apply --detect   print y or n: does this desktop open a terminal at startup now?
+#
+# Only a single `term1 =` line in wayfire.ini and a marked block in wf-shell.ini are
+# touched. WAYFIRE_INI and WFSHELL_INI are overridden only by install/tests/.
+
+set -uo pipefail
+
+WAYFIRE_INI="${WAYFIRE_INI:-$HOME/.config/wayfire.ini}"
+WFSHELL_INI="${WFSHELL_INI:-$HOME/.config/wf-shell.ini}"
+# The marker text keeps its old name: existing wf-shell.ini files hold blocks with it.
+BEGIN_MARK="# --- wayfire-customize: begin managed block (do not edit by hand) ---"
+END_MARK="# --- wayfire-customize: end managed block ---"
+
+apply_wayfire_ini() {
+  sed -i '/^term1 = /d' "$WAYFIRE_INI"
+  if [ "$WANT_TERMINAL" = y ]; then
+    # x-terminal-emulator is Debian's name for whichever terminal is installed.
+    local term1_line
+    install -d -m 755 "$HOME/.cache"
+    term1_line="term1 = sh -c \"sleep 5; x-terminal-emulator > \\\"\$HOME/.cache/terminal-stdout.log\\\" 2> \\\"\$HOME/.cache/terminal-stderr.log\\\"\""
+    sed -i "/^\[autostart\]/a ${term1_line//\\/\\\\}" "$WAYFIRE_INI"
+  fi
+}
+
+apply_wfshell_ini() {
+  sed -i "/^${BEGIN_MARK}\$/,/^${END_MARK}\$/d" "$WFSHELL_INI"
+  local extra=""
+  if [ -n "$WEATHER_CMD" ]; then
+    extra+="
+command_output_weather = ${WEATHER_CMD}
+command_output_period_weather = 60
+command_output_icon_weather = weather-few-clouds-symbolic
+command_output_icon_size_weather = 0
+command_output_icon_position_weather = left
+"
+  fi
+  if [ -n "$CLOCK_CMD" ]; then
+    extra+="
+command_output_extraclock = ${CLOCK_CMD}
+command_output_period_extraclock = 30
+command_output_icon_extraclock =
+command_output_icon_size_extraclock = 0
+command_output_icon_position_extraclock = left
+"
+  fi
+  if [ -n "$extra" ]; then
+    {
+      echo "$BEGIN_MARK"
+      echo "$extra"
+      echo "$END_MARK"
+    } >> "$WFSHELL_INI"
+  fi
+}
+
+restart_panel_if_running() {
+  if [ -n "${WAYLAND_DISPLAY:-}" ] && pgrep -x wf-panel >/dev/null 2>&1; then
+    # wf-shell-supervisor.sh restarts its own panel; starting one here too
+    # would leave two. Checked before the kill, while the parent is known.
+    local supervisor supervised=n
+    supervisor="$(pgrep -d, -f 'wf-shell-supervisor\.sh')"
+    pgrep -P "${supervisor:-0}" -x wf-panel >/dev/null && supervised=y
+    pkill -x wf-panel
+    [ "$supervised" = y ] || ( wf-panel & disown ) 2>/dev/null
+  else
+    echo "(wf-panel isn't running in this session, or WAYLAND_DISPLAY isn't set -- restart it yourself, or just switch desktops, to see panel changes.)"
+  fi
+}
+
+case "${1:-}" in
+  --ready)
+    [ -f "$WAYFIRE_INI" ] || { echo "no $WAYFIRE_INI -- run the core installer for this account first" >&2; exit 1; }
+    ;;
+  --detect)
+    grep -q '^term1 = ' "$WAYFIRE_INI" 2>/dev/null && echo y || echo n
+    ;;
+  "")
+    apply_wayfire_ini
+    apply_wfshell_ini
+    restart_panel_if_running
+    ;;
+  *) echo "usage: apply [--ready|--detect]" >&2; exit 1 ;;
+esac

@@ -61,7 +61,7 @@ install/tests/test-in-container.sh
 # a full, visible wayfire desktop -- panel, background, app menu -- as
 # a window on your own desktop. Auto-detects X11 vs. Wayland; nothing
 # to declare. dev-install/dev-restart/dev-customize inside the session
-# drive the real installer/wayfire-customize.sh against a throwaway
+# drive the real installer/desktop-customize.sh against a throwaway
 # wftest account.
 dev/dev-session.sh
 ```
@@ -83,18 +83,24 @@ it as visibly disruptive to whatever is currently on the real display.
 
 ## Architecture
 
+**Each desktop sits behind an adapter** (`install/desktops/<desktop>/`:
+`packages`, `setup`, `apply`, `session`; the installer's `SEAT_DESKTOP` picks it, default wayfire; installed scripts
+find it through `/usr/local/lib/desktop-customize/adapter`).
+The shared scripts never write a desktop's files themselves (so far an exception:
+`set-background.sh` still edits `wf-shell.ini` and restarts `wf-background`; milestone 3).
+
 **Core vs. personal customization are deliberately separate scripts, run
 by different people/privilege levels.** `10-install-wayfire-desktops.sh`
 (root, run once per account) installs the desktop's packages (applications
 are in `apps/`; it adds Terminator only if no terminal is registered), then generates only a
-minimal `wayfire.ini`/`wf-shell.ini` — no terminal, weather, clocks, or
-launchers. `wayfire-customize.sh` (no root, run by the account itself,
-any time) layers those personal choices on top: it rewrites a single
+minimal `wayfire.ini`/`wf-shell.ini` (via the adapter's `setup`) — no terminal, weather, clocks, or
+launchers. `desktop-customize.sh` (no root, run by the account itself,
+any time) layers those personal choices on top: the adapter's `apply` rewrites a single
 `term1 =` line in `wayfire.ini` and a marker-delimited block
 (`# --- wayfire-customize: begin/end managed block ---`) appended to
 `wf-shell.ini`. Never hand-edit inside that block or the `term1` line —
-regenerate via `wayfire-customize.sh --apply` instead, which reads
-`~/.config/wayfire-customize.conf` as its source of truth.
+regenerate via `desktop-customize.sh --apply` instead, which reads
+`~/.config/desktop-settings.conf` as its source of truth.
 `backup-user.sh`/`restore-user.sh` back up exactly that conf file (plus
 `timezone`/`background.png`) — nothing generated — because everything
 else is cheaply re-derived from it.
@@ -126,10 +132,10 @@ arguments instead (pkexec strips environment, not argv). This is generic
 — reuse it for any root-needing GUI launcher.
 
 **Testability is threaded through specific env-var overrides, not
-general mocking.** `wayfire-customize.sh` and `00-create-users.sh` each
+general mocking.** `desktop-customize.sh` and `00-create-users.sh` each
 have a `main()` guarded by `if [ "${BASH_SOURCE[0]}" = "$0" ]; then main
-"$@"; fi` so they can be sourced without executing. `wayfire-customize.sh`
-also reads `WAYFIRE_INI`/`WFSHELL_INI`/`CONF`/`SUPPORT`
+"$@"; fi` so they can be sourced without executing. `desktop-customize.sh`
+reads `CONF`/`OLD_CONF`/`SUPPORT`, and the wayfire adapter `WAYFIRE_INI`/`WFSHELL_INI`,
 from the environment with real-path defaults — tests set these to point
 at scratch files; production code never sets them.
 

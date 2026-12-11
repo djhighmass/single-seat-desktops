@@ -1,5 +1,5 @@
 #!/bin/bash
-# FUNCTIONAL TEST -- re-applies wayfire-customize.sh several times in a
+# FUNCTIONAL TEST -- re-applies desktop-customize.sh several times in a
 # row with different choices, checking the *real* resulting wf-shell.ini
 # after each pass: exactly one managed block, containing exactly what the
 # current settings call for and nothing left over from a previous one.
@@ -15,6 +15,7 @@ export HOME="$SCRATCH"
 mkdir -p "$HOME/.config"
 cp ../../files/wayfire.ini.tmpl "$HOME/.config/wayfire.ini"
 echo "[panel]" > "$HOME/.config/wf-shell.ini"
+use_support
 
 count_markers() {
   grep -c '^# --- wayfire-customize: begin managed block' "$HOME/.config/wf-shell.ini"
@@ -23,8 +24,8 @@ count_markers() {
 # apply_with <y|n: an extra clock> [more saved lines]
 apply_with() {
   printf '%s\n' WANT_TERMINAL=n WANT_WEATHER=n "WANT_CLOCK=$1" "CLOCK_SPEC='LON:Europe/London'" "${@:2}" \
-    > "$HOME/.config/wayfire-customize.conf"
-  bash ../../files/wayfire-customize.sh --apply >/dev/null 2>&1
+    > "$HOME/.config/desktop-settings.conf"
+  bash ../../files/desktop-customize.sh --apply >/dev/null 2>&1
 }
 
 apply_with y

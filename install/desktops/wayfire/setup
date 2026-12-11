@@ -1,0 +1,113 @@
+#!/bin/bash
+# wayfire adapter: this account's wayfire config files. Run as root by the core
+# installer, from the repo only (it is not installed on the machine).
+#
+#   setup migrate <user> <home>     add the current core settings to an existing wayfire.ini
+#   setup configured <home>         exit 0 if wayfire.ini exists
+#   setup create <user> <home>      write a new wayfire.ini and wf-shell.ini (the panel's
+#                                   widgets); the helper scripts they run are the caller's
+
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$HERE/../../lib/common.sh"
+
+# Core wayfire.ini settings that a file from an older installer lacks:
+# foreign-toplevel (the panel's window list), the panel supervisor in place
+# of wayfire's one-shot autostart_wf_shell, and title bars drawn by wayfire's
+# decoration plugin (minimize, maximize, close, resize borders -- otherwise
+# GTK3 apps draw their own, with only a close button). An explicit
+# preferred_decoration_mode is kept.
+CORE_PLUGIN_ADD=foreign-toplevel
+CORE_SHELL_CMD=/usr/local/bin/wf-shell-supervisor.sh
+CORE_DECORATION_MODE=server
+# Runs the standard /etc/xdg/autostart entries (lxpolkit among them).
+CORE_XDG_CMD="dex --autostart --environment wayfire"
+
+ensure_core_wayfire_ini() {
+  # ensure_core_wayfire_ini <user> <path> -- adds the settings above to an
+  # existing wayfire.ini, leaving every other line as is. Backs up and
+  # rewrites only if something changes.
+  local u="$1" ini="$2" tmp
+  [ -f "$ini" ] || return 0
+  tmp="$(mktemp)"
+  awk -v plugin="$CORE_PLUGIN_ADD" -v shell_cmd="$CORE_SHELL_CMD" -v deco="$CORE_DECORATION_MODE" \
+    -v xdg_cmd="$CORE_XDG_CMD" '
+    function emit_autostart() {
+      print "autostart_wf_shell = false"
+      print "shell = " shell_cmd
+      print "xdg_autostart = " xdg_cmd
+    }
+    # Matching is on the line as wayfire reads it: comment and surrounding
+    # whitespace stripped. Lines are printed as written.
+    function bare(s) { sub(/[ \t]*#.*/, "", s); gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    # First pass (the file is given twice): is the decoration mode set
+    # anywhere in [core]? That is only known once the whole file is read.
+    NR == FNR {
+      l = bare($0)
+      if (l ~ /^\[.*\]$/) s = l
+      if (s == "[core]" && l ~ /^preferred_decoration_mode[ \t]*=/) has_deco = 1
+      next
+    }
+    { line = bare($0) }
+    line ~ /^\[.*\]$/ { section = line }
+    section == "[core]" && line ~ /^plugins[ \t]*=/ {
+      n = split(line, w, /[ \t=]+/); found = 0
+      for (i = 2; i <= n; i++) if (w[i] == plugin) found = 1
+      if (!found) {
+        if (match($0, /[ \t]*#/)) $0 = substr($0, 1, RSTART - 1) " " plugin substr($0, RSTART)
+        else $0 = $0 " " plugin
+      }
+    }
+    section == "[autostart]" && line ~ /^(autostart_wf_shell|shell|xdg_autostart)[ \t]*=/ { next }
+    # Our earlier line: lxpolkit would otherwise be started twice.
+    section == "[autostart]" && line ~ /^polkit_agent[ \t]*=[ \t]*lxpolkit$/ { next }
+    { print }
+    line == "[core]" && !seen_core++ && !has_deco { print "preferred_decoration_mode = " deco }
+    line == "[autostart]" && !seen_autostart { emit_autostart(); seen_autostart = 1 }
+    END {
+      if (!seen_core) { print ""; print "[core]"; print "preferred_decoration_mode = " deco }
+      if (!seen_autostart) { print ""; print "[autostart]"; emit_autostart() }
+    }
+  ' "$ini" "$ini" > "$tmp"
+  if cmp -s "$tmp" "$ini"; then
+    rm -f "$tmp"
+    return 0
+  fi
+  backup_file "$ini"
+  write_owned_file "$u" "$ini" 644 < "$tmp"
+  rm -f "$tmp"
+  log "$u: updated core wayfire.ini settings (panel supervision, window list, title bars, startup files) -- previous copy backed up"
+}
+
+create() {
+  local u="$1" home="$2"
+  backup_file "$home/.config/wayfire.ini"
+  install -o "$u" -g "$u" -m 644 "$HERE/../../files/wayfire.ini.tmpl" "$home/.config/wayfire.ini"
+  {
+    echo "[panel]"
+    echo "widgets_left = menu spacing4 launchers window-list"
+    echo "widgets_right = volume command-output clock tray"
+    echo "commands_output_max_chars = 60"
+    echo
+    echo "command_output_updates = ${home}/.local/bin/panel-apt-updates.sh"
+    echo "command_output_tooltip_updates = ${home}/.local/bin/panel-apt-updates-tooltip.sh"
+    echo "command_output_period_updates = 1800"
+    echo "command_output_icon_updates = software-update-available-symbolic"
+    echo "command_output_icon_size_updates = 0"
+    echo "command_output_icon_position_updates = left"
+    echo
+    echo "command_output_ram = ${home}/.local/bin/panel-ram.sh"
+    echo "command_output_period_ram = 10"
+    echo "command_output_icon_ram = drive-harddisk-system-symbolic"
+    echo "command_output_icon_size_ram = 0"
+    echo "command_output_icon_position_ram = left"
+  } | { backup_file "$home/.config/wf-shell.ini"; write_owned_file "$u" "$home/.config/wf-shell.ini" 644; }
+}
+
+case "${1:-}" in
+  # WAYFIRE_INI is overridden only by install/tests/.
+  migrate) ensure_core_wayfire_ini "$2" "${WAYFIRE_INI:-$3/.config/wayfire.ini}" ;;
+  configured) [ -f "$2/.config/wayfire.ini" ] ;;
+  create) create "$2" "$3" ;;
+  *) echo "usage: setup migrate|configured|create ..." >&2; exit 1 ;;
+esac

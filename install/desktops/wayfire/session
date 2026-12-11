@@ -1,0 +1,5 @@
+#!/bin/bash
+# wayfire adapter: start this account's compositor. Run as the user by switch-desktop.sh's
+# systemd unit; replaces itself with wayfire, so the unit tracks it.
+export WAYFIRE_CONFIG_FILE="$HOME/.config/wayfire.ini"
+exec stdbuf -oL -eL wayfire

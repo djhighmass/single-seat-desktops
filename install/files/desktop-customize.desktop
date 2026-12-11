@@ -2,7 +2,7 @@
 Type=Application
 Name=Customize Desktop
 Comment=Startup terminal, weather, clocks, and launchers
-Exec=x-terminal-emulator -e /usr/local/bin/wayfire-customize.sh
+Exec=x-terminal-emulator -e /usr/local/bin/desktop-customize.sh
 Icon=preferences-other
 Terminal=false
 Categories=Settings;
