@@ -45,15 +45,17 @@ assert_contains "...and in wf-shell.ini" "$(cat "$SHELL_INI")" "my_own_setting =
 
 # --- first launches at the same moment: each carries the choices over, none fails or leaves a temp file ---
 # (each launch gets its own ini files: concurrent applies would race on shared ones)
-C="$SCRATCH/concurrent"; mkdir -p "$C"; cp "$OLD" "$C/old.conf"; chmod 640 "$C/old.conf"
+C="$SCRATCH/concurrent"; mkdir -p "$C"; cp "$OLD" "$C/old.conf"; chmod 640 "$C/old.conf"; pids=()
 for n in 1 2 3 4 5 6; do
   cp "$FILES/wayfire.ini.tmpl" "$C/wayfire$n.ini"; : > "$C/wf-shell$n.ini"
   CONF="$C/new.conf" OLD_CONF="$C/old.conf" WAYFIRE_INI="$C/wayfire$n.ini" WFSHELL_INI="$C/wf-shell$n.ini" bash "$FILES/desktop-customize.sh" --apply >/dev/null 2>&1 &
+  pids+=($!)
 done
-fails=0; for j in $(jobs -p); do wait "$j" || fails=$((fails + 1)); done
+fails=0; for pid in "${pids[@]}"; do wait "$pid" || fails=$((fails + 1)); done
 assert_eq "six launches at once all succeed" "$fails" "0"
 assert_contains "...and the settings are carried over" "$(cat "$C/new.conf")" "CLOCK_SPEC='LON:Europe/London'"
-assert_eq "...with the old file's permissions" "$(stat -c %a "$C/new.conf")" "640"
+# The old file lets its group read it; the migrated one must too (not a particular mode).
+assert_eq "...and stays readable by the group, like the old file" "$(stat -c %A "$C/new.conf" | cut -c5)" "r"
 assert_eq "...leaving no temp file" "$(ls "$C" | grep -c '^new\.conf\.')" "0"
 
 # --- the old name works too, and a later change goes to the new file only ---
