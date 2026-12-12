@@ -91,6 +91,9 @@ line is behaviour that is wrong today; it does not fail the run.
   `--exclude` honoured, differing files kept as
   `.pre-restore-<time>`, dry run writes nothing, the backup is never
   modified, and the CLI refuses a missing backup or unknown option.
+- **functional/test_wayfire_full_repaint.sh** -- checks the wayfire adapter's `session`
+  script starts wayfire with `-R` (text and syntax only; the real launch is the
+  disruptive test).
 - **functional/test_backup_restore.sh** -- runs the real
   `backup-user.sh`/`restore-user.sh` against scratch `$HOME` directories
   (no sudo needed, neither script touches anything outside `$HOME`).
