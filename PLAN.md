@@ -29,7 +29,7 @@ working.
 |---|---|---|
 | 1 | App cleanup | Done |
 | 2 | Desktop adapter and usability tests | Done |
-| 3 | labwc and quick setup | Not started |
+| 3 | labwc and quick setup | In progress (PR 1: small items) |
 
 ### 1. App cleanup
 
@@ -89,6 +89,7 @@ with a recovery path agreed first:
 - Installing updates asks for a password; audio and volume work.
 - The app menu launches apps (a failure was seen on the phone but not in
   Docker).
+- `gh auth login` opens Chrome on this desktop (no real login in Docker).
 - A work session on the hub has acceptable typing and lag, with no lost keys
   or redrawing text.
 

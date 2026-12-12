@@ -118,7 +118,7 @@ run_fail() { local d="$1"; shift; out="$("$@" 2>&1)"; rc=$?; assert_eq "$d" "$rc
 bare_install() { env SCRATCH="$SCRATCH" PATH="$STUB:$PATH" APPS_ETC="$SCRATCH/no-etc" bash install.sh "$@"; }
 : > "$SCRATCH/calls"
 run_ok "--list succeeds without root" bare_install --list
-for app in updater terminator lxterminal claude-code google-chrome; do assert_contains "...naming $app" "$out" "$app"; done
+for app in updater terminator lxterminal gh claude-code google-chrome; do assert_contains "...naming $app" "$out" "$app"; done
 run_fail "no apps named is refused" bare_install;                 assert_contains "...with the usage" "$out" "usage:"
 run_fail "an unknown app is refused" bare_install nonesuch;       assert_contains "...saying so" "$out" "no such app"
 run_fail "an unknown option is refused" bare_install --channel=latest claude-code; assert_contains "...saying so" "$out" "unknown option"
@@ -195,6 +195,11 @@ else
   assert_failure "...with nothing written where it points" test -e "$SCRATCH/nowhere"
   as_root rm -rf "$USR"
   FAIL_COMPILE=1 run_fail "settings that can't be compiled are a failure" install_apps updater
+
+  fresh_etc
+  run_ok "gh installs" install_apps gh
+  assert_success "...from Debian" in_order "apt-get update" "install -y gh"
+  assert_not_contains "...without extrepo" "$(calls)" "extrepo"
 
   fresh_etc
   run_ok "lxterminal installs" install_apps lxterminal
