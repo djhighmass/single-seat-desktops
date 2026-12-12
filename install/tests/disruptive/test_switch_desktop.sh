@@ -79,8 +79,9 @@ for _ in $(seq 20); do
   [ -n "$wf_real" ] && break
   sleep 0.5
 done
-assert_contains "wayfire was started with -R (full repaint)" \
-  "$(tr '\0' ' ' < "/proc/${wf_real}/cmdline" 2>/dev/null)" "wayfire -R"
+wf_cmd=
+[ -n "$wf_real" ] && wf_cmd="$(tr '\0' ' ' < "/proc/${wf_real}/cmdline" 2>/dev/null)"
+assert_contains "wayfire was started with -R (full repaint)" "$wf_cmd" "wayfire -R"
 
 # --- log file isolation: another onboarded user must not be able to read it ---
 assert_failure "another unprivileged user can't read this user's switch log" -- \
