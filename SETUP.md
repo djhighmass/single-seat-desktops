@@ -4,7 +4,7 @@ From a fresh Terminal app Linux, in the `droid` account (wayfire; labwc comes la
 
 ```sh
 sudo apt install -y git
-git clone <this repo> && cd single-seat-desktops
+git clone https://github.com/djhighmass/single-seat-desktops.git && cd single-seat-desktops
 cd install
 sudo ./00-create-users.sh alice bob          # the accounts you want
 sudo ./10-install-wayfire-desktops.sh --host=droid --users=alice,bob
