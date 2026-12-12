@@ -68,6 +68,20 @@ print('ok' if r == 0 else 'fail')
 " 2>/dev/null)"
 assert_eq "wayfire has a real logind session (the pkexec/lxpolkit fix)" "$sess" "ok"
 
+# --- full repaint: wayfire must be started with -R (see the wayfire adapter's session) ---
+# Without it, typing in a shell shows the word being typed erased and retyped on
+# screen on virtio-gpu + pixman. The static test only checks the script text;
+# this checks the command line of the wayfire that actually came up.
+# The unit is active before its login shell has exec'd wayfire, so wait for it.
+wf_real=
+for _ in $(seq 20); do
+  wf_real="$(pgrep -u "$TESTUSER" -x wayfire | head -1)"
+  [ -n "$wf_real" ] && break
+  sleep 0.5
+done
+assert_contains "wayfire was started with -R (full repaint)" \
+  "$(tr '\0' ' ' < "/proc/${wf_real}/cmdline" 2>/dev/null)" "wayfire -R"
+
 # --- log file isolation: another onboarded user must not be able to read it ---
 assert_failure "another unprivileged user can't read this user's switch log" -- \
   sudo -n -u nobody cat "/tmp/switch-desktop-${TESTUSER}.log"
