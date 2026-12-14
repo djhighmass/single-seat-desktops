@@ -17,6 +17,7 @@ Each account needs a readable copy of `apps/`.
 | `terminator` | Debian package `terminator`, which the desktop installer adds if no terminal is registered |
 | `lxterminal` | Debian package `lxterminal`, an alternative |
 | `updater` | Debian packages `gnome-package-updater` (Package Updater), `package-update-indicator` (a panel icon that opens it) and `adwaita-icon-theme-legacy` (its icon) |
+| `gh` | Debian package `gh`, the GitHub command line (`gh auth login` signs in) |
 | `claude-code` | Anthropic's apt repository (stable channel), through `extrepo` |
 | `google-chrome` | Google's apt repository, through `extrepo` |
 

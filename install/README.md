@@ -213,6 +213,18 @@ by. Otherwise GTK3 apps draw their own on wayfire, with only a close
 button. New users get it from the template; on a re-run it's added to an
 existing `wayfire.ini` unless that already sets `preferred_decoration_mode`.
 
+### Typed text looks erased and retyped (wayfire full repaint)
+
+On a Pixel 9 Pro XL, with Wayfire's software renderer on crosvm's virtio-gpu, typing
+in a shell or `cat` made the word being typed flicker: erased and retyped on screen
+while the text itself arrived correctly. Plain weston did not do it, and neither did
+voice typing or another keyboard app change it. Starting Wayfire with `-R` (full-output
+repaint) cured it. The wayfire adapter's `session` file now passes `-R` (about 0.15 of
+one core idle); delete it from the installed
+`/usr/local/lib/desktop-customize/desktops/wayfire/session` if you don't see the
+problem. It looks like a damage / buffer-age problem with partial repaints; seen on one
+phone.
+
 ## Why some of this looks the way it does
 
 A few non-obvious things this installer bakes in, each the product of

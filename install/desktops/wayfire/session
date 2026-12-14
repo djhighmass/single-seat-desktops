@@ -2,4 +2,7 @@
 # wayfire adapter: start this account's compositor. Run as the user by switch-desktop.sh's
 # systemd unit; replaces itself with wayfire, so the unit tracks it.
 export WAYFIRE_CONFIG_FILE="$HOME/.config/wayfire.ini"
-exec stdbuf -oL -eL wayfire
+# -R (--damage-rerender) repaints the whole output each frame. Without it, on a phone VM
+# (pixman renderer, virtio-gpu) the word being typed is erased and retyped on screen.
+# Costs about 0.15 of one core idle; delete -R if you don't see the problem.
+exec stdbuf -oL -eL wayfire -R
