@@ -7,11 +7,8 @@
 # through a picker, and is also what makes this script's apply logic
 # testable at all without driving a GUI dialog.
 #
-# Either way: copies the image to ~/.config/background.png, makes sure
-# ~/.config/wf-shell.ini has a [background] section pointing at it, and
-# restarts wf-background so the change shows up immediately. wf-background
-# only reads the image at startup -- it doesn't watch the file for
-# changes -- so the restart is required, not optional.
+# Either way: copies the image to ~/.config/background.png and has the
+# desktop's adapter show it (apply --background).
 
 # No -e: `picked="$(yad ...)"` below exits nonzero when the user just
 # clicks Cancel -- a normal, expected outcome, not an error -- and the
@@ -20,7 +17,6 @@
 # before that intended check ever runs.
 set -uo pipefail
 
-INI="$HOME/.config/wf-shell.ini"
 BG="$HOME/.config/background.png"
 
 if [ "${1:-}" = "--file" ]; then
@@ -35,19 +31,5 @@ fi
 
 cp "$picked" "$BG"
 
-if ! grep -q '^\[background\]' "$INI" 2>/dev/null; then
-  {
-    echo
-    echo "[background]"
-    echo "image = ${BG}"
-  } >> "$INI"
-elif ! grep -q '^image *=' "$INI"; then
-  sed -i "/^\[background\]/a image = ${BG}" "$INI"
-else
-  sed -i "s|^image *=.*|image = ${BG}|" "$INI"
-fi
-
-pkill -x wf-background 2>/dev/null
-sleep 0.3
-wf-background &
-disown
+# The desktop's adapter shows it (and restarts whatever only reads the image at startup).
+"${SUPPORT:-/usr/local/lib/desktop-customize}/adapter/apply" --background "$BG" || { echo "the picture is saved, but the desktop could not show it" >&2; exit 1; }

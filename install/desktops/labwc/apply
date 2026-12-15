@@ -1,0 +1,89 @@
+#!/bin/bash
+# labwc adapter: apply the desktop-neutral choices to labwc's and the panel's own files.
+# Run as the user, by desktop-customize.sh (never by hand).
+#
+#   apply            write the choices given in the environment:
+#                      WANT_TERMINAL=y|n   open a terminal at startup
+#                      WEATHER_CMD         panel command for weather, or empty for none
+#                      CLOCK_CMD           panel command for extra clocks, or empty
+#   apply --background FILE   show FILE as the background now (it is already ~/.config/background.png)
+#   apply --ready    exit 0 if this account's labwc is set up, else say so and exit 1
+#   apply --detect   print y or n: does this desktop open a terminal at startup now?
+#
+# Only a tagged line in labwc's autostart and the weather and extra-clock items of the
+# panel (two genmon rc files) are touched. AUTOSTART and GENMON_DIR are overridden only
+# by install/tests/.
+
+set -uo pipefail
+
+AUTOSTART="${AUTOSTART:-$HOME/.config/labwc/autostart}"
+GENMON_DIR="${GENMON_DIR:-$HOME/.config/xfce4/panel}"
+TERM_TAG="# desktop-customize: terminal"
+
+apply_autostart() {
+  sed -i "/${TERM_TAG}\$/d" "$AUTOSTART"
+  if [ "$WANT_TERMINAL" = y ]; then
+    # x-terminal-emulator is Debian's name for whichever terminal is installed.
+    install -d -m 755 "$HOME/.cache"
+    printf '%s\n' "sh -c 'sleep 5; x-terminal-emulator > \"\$HOME/.cache/terminal-stdout.log\" 2> \"\$HOME/.cache/terminal-stderr.log\"' & ${TERM_TAG}" >> "$AUTOSTART"
+  fi
+}
+
+# The weather and extra-clock items are genmon plugins 7 and 8 (the setup script writes the
+# rest of the layout). genmon keeps its settings in rc files, writes them again when the
+# panel stops, and shows only output wrapped in <txt>.
+write_genmon() {
+  local id="$1" cmd="$2" period="$3" wrapped='printf <txt></txt>'
+  # a single quote in the command is closed, escaped and reopened
+  local q="'" esc
+  esc="${cmd//$q/$q\\$q$q}"
+  [ -n "$cmd" ] && wrapped="sh -c 'printf \"<txt>%s </txt>\" \"\$($esc)\"'"
+  printf 'Command=%s\nUseLabel=0\nText=\nUpdatePeriod=%s\n' "$wrapped" "$period" > "$GENMON_DIR/genmon-$id.rc"
+}
+
+# The panel is stopped for the writes, then started again.
+apply_panel() {
+  local running=n n=25
+  if [ -n "${WAYLAND_DISPLAY:-}" ] && pgrep -u "$UID" -x xfce4-panel >/dev/null 2>&1; then
+    running=y
+    pkill -u "$UID" -x xfce4-panel
+    # its plugins save their settings as they exit
+    while pgrep -u "$UID" -x xfce4-panel >/dev/null || pgrep -u "$UID" -f 'xfce4/panel/wrapper.*libgenmon' >/dev/null; do
+      [ $((n--)) -gt 0 ] || break; sleep 0.2
+    done
+    # Still running: kill it outright, so no plugin saves old settings over the new ones.
+    pkill -9 -u "$UID" -x xfce4-panel; pkill -9 -u "$UID" -f 'xfce4/panel/wrapper.*libgenmon'
+  fi
+  install -d -m 755 "$GENMON_DIR"
+  write_genmon 7 "$WEATHER_CMD" 60000
+  write_genmon 8 "$CLOCK_CMD" 30000
+  if [ "$running" = y ]; then
+    ( xfce4-panel >/dev/null 2>&1 & disown )
+  else
+    echo "(xfce4-panel isn't running in this session, or WAYLAND_DISPLAY isn't set -- restart it yourself, or just switch desktops, to see panel changes.)"
+  fi
+}
+
+# swaybg shows its image from startup only, so it is restarted.
+set_background() {
+  [ -n "${WAYLAND_DISPLAY:-}" ] || return 0
+  pkill -u "$UID" -x swaybg 2>/dev/null
+  sleep 0.3
+  swaybg -i "$1" -m fill &
+  disown
+}
+
+case "${1:-}" in
+  --ready)
+    [ -f "$AUTOSTART" ] || { echo "no $AUTOSTART -- run the core installer for this account first" >&2; exit 1; }
+    ;;
+  --detect)
+    grep -q "${TERM_TAG}\$" "$AUTOSTART" 2>/dev/null && echo y || echo n
+    ;;
+  --background) set_background "${2:?usage: apply --background FILE}" ;;
+  "")
+    apply_autostart
+    apply_panel
+    ;;
+  *) echo "usage: apply [--ready|--detect|--background FILE]" >&2; exit 1 ;;
+esac

@@ -6,12 +6,14 @@ UT=wftest
 UT_UID="$(id -u wftest)"
 UT_HOME="$(getent passwd "$UT" | cut -d: -f6)"
 export UT UT_UID UT_HOME
+# The desktop under test (DESK=labwc for labwc): its display name, and extra environment for as_ut.
+DESK="${DESK:-wayfire}"; WL=wayland-1; UT_ENV=()
 SHOTS="${SHOTS:-/tmp/usability-shots}"
 
 # as_ut <cmd...>: run a command inside the desktop session.
 as_ut() {
-  runuser -u "$UT" -- env XDG_RUNTIME_DIR="/run/user/$UT_UID" WAYLAND_DISPLAY=wayland-1 \
-    XDG_CURRENT_DESKTOP=wayfire WAYFIRE_SOCKET=/tmp/wayfire-wayland-1.socket "$@"
+  runuser -u "$UT" -- env XDG_RUNTIME_DIR="/run/user/$UT_UID" WAYLAND_DISPLAY="$WL" \
+    XDG_CURRENT_DESKTOP="$DESK" WAYFIRE_SOCKET=/tmp/wayfire-wayland-1.socket "${UT_ENV[@]}" "$@"
 }
 
 session_start() {
@@ -19,7 +21,7 @@ session_start() {
   chmod 666 /dev/dri/* 2>/dev/null
   install -d -m 700 -o "$UT" -g "$UT" "/run/user/$UT_UID" "$SHOTS" && chmod 777 "$SHOTS"
   # The real installer, as on a real machine (non-interactive).
-  /repo/install/10-install-wayfire-desktops.sh --users="$UT" --host=droid --timezone="$UT:UTC" >/tmp/install.log 2>&1 \
+  SEAT_DESKTOP="$DESK" /repo/install/10-install-wayfire-desktops.sh --users="$UT" --host=droid --timezone="$UT:UTC" >/tmp/install.log 2>&1 \
     || { tail -20 /tmp/install.log; return 1; }
   desktop_start
 }
@@ -136,3 +138,6 @@ test_begin() {
 
 # probe <yad args>: open a window titled Probe and wait until it is there.
 probe() { as_ut yad --title=Probe "$@" 2>/dev/null & wait_for 10 'window_geom Probe >/dev/null'; }
+
+# labwc replaces what only wayfire could answer (see lib_labwc.sh).
+[ "$DESK" = wayfire ] || source "$(dirname "${BASH_SOURCE[0]}")/lib_$DESK.sh"

@@ -1,0 +1,89 @@
+#!/bin/bash
+# FUNCTIONAL TEST -- the labwc adapter: the startup terminal, weather and extra clocks are applied
+# through the real desktop-customize.sh to labwc's autostart and the panel's genmon settings,
+# re-applying and turning them off leaves everything else alone, and the setup script writes
+# a complete account (with root or passwordless sudo).
+#
+# No -e: assert_* tallies each result and lets the later checks still run.
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+source ../lib/testlib.sh
+
+echo "test_labwc_adapter:"
+
+FILES="$(cd ../.. && pwd)/files"
+ADAPTER_SRC="$(cd ../.. && pwd)/desktops/labwc"
+export HOME="$SCRATCH/home"
+mkdir -p "$HOME/.config" "$SCRATCH/bin"
+use_support labwc
+export PATH="$SCRATCH/bin:$PATH"
+printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/bin/systemctl"; chmod +x "$SCRATCH/bin/systemctl"
+
+export AUTOSTART="$HOME/.config/labwc/autostart" GENMON_DIR="$HOME/.config/xfce4/panel"
+CONF="$HOME/.config/desktop-settings.conf"
+unset WAYLAND_DISPLAY
+
+# --- not set up yet ---
+assert_failure "an account with no labwc files is not ready" -- "$SUPPORT/adapter/apply" --ready
+mkdir -p "$(dirname "$AUTOSTART")"
+printf 'dex --autostart --environment labwc &\nmy-own-program &\n' > "$AUTOSTART"
+autostart_before="$(cat "$AUTOSTART")"
+assert_success "...and one with an autostart file is" -- "$SUPPORT/adapter/apply" --ready
+assert_eq "no startup terminal is detected before the choice" "$("$SUPPORT/adapter/apply" --detect)" "n"
+
+# --- the choices, applied ---
+cat > "$CONF" <<'EOC'
+WANT_TERMINAL=y
+WANT_WEATHER=y
+WEATHER_LOC='Testville'
+WEATHER_LAT='10.0'
+WEATHER_LON='20.0'
+WANT_CLOCK=y
+CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
+EOC
+out="$(bash "$FILES/desktop-customize.sh" --apply 2>&1)"
+assert_eq "applying the choices succeeds" "$?" "0"
+assert_eq "a startup terminal is in the autostart file once" "$(grep -c 'x-terminal-emulator' "$AUTOSTART")" "1"
+assert_eq "...and detected" "$("$SUPPORT/adapter/apply" --detect)" "y"
+assert_contains "...and the user's own lines are kept" "$(cat "$AUTOSTART")" "my-own-program &"
+assert_contains "the weather item runs the weather helper, its output in <txt>" "$(cat "$GENMON_DIR/genmon-7.rc")" "panel-weather.sh"
+assert_contains "...wrapped so the panel shows it" "$(cat "$GENMON_DIR/genmon-7.rc")" "<txt>"
+assert_contains "the extra clocks item runs the clock helper" "$(cat "$GENMON_DIR/genmon-8.rc")" "panel-extraclock.sh"
+assert_contains "...with no label" "$(cat "$GENMON_DIR/genmon-8.rc")" "UseLabel=0"
+
+# --- the same again changes nothing ---
+bash "$FILES/desktop-customize.sh" --apply >/dev/null 2>&1
+assert_eq "applying twice leaves one startup terminal" "$(grep -c 'x-terminal-emulator' "$AUTOSTART")" "1"
+
+# --- the choices off ---
+printf 'WANT_TERMINAL=n\nWANT_WEATHER=n\nWANT_CLOCK=n\n' > "$CONF"
+bash "$FILES/desktop-customize.sh" --apply >/dev/null 2>&1
+assert_eq "turning them off restores the autostart file exactly" "$(cat "$AUTOSTART")" "$autostart_before"
+assert_eq "...and no terminal is detected" "$("$SUPPORT/adapter/apply" --detect)" "n"
+assert_eq "...and the weather item shows nothing" "$(grep '^Command=' "$GENMON_DIR/genmon-7.rc")" "Command=printf <txt></txt>"
+assert_eq "...and so does the extra clocks item" "$(grep '^Command=' "$GENMON_DIR/genmon-8.rc")" "Command=printf <txt></txt>"
+
+# --- the background: nothing to restart outside a session, and no failure ---
+assert_success "showing a background outside a session is not an error" -- "$SUPPORT/adapter/apply" --background "$SCRATCH/none.png"
+
+# --- setup: a complete account (needs root, to own the files as the user) ---
+SUDO=(); [ "$(id -u)" -eq 0 ] || SUDO=(sudo -n)
+U="$(id -un)"   # the setup script gives files to the user and the group of the same name
+if ! "${SUDO[@]}" true 2>/dev/null || ! getent group "$U" >/dev/null; then
+  echo "  (skipped: the setup script's checks need root or passwordless sudo, and a group named like the user)"
+else
+  H="$SCRATCH/account"; mkdir -p "$H/.config"
+  assert_failure "an account with no labwc files is not configured" -- "$ADAPTER_SRC/setup" configured "$H"
+  assert_success "creating the account's files succeeds" -- "${SUDO[@]}" "$ADAPTER_SRC/setup" create "$U" "$H"
+  assert_success "...and it is then configured" -- "$ADAPTER_SRC/setup" configured "$H"
+  assert_contains "its autostart starts the panel" "$(cat "$H/.config/labwc/autostart")" "xfce4-panel"
+  assert_contains "...and the standard startup entries" "$(cat "$H/.config/labwc/autostart")" "dex --autostart --environment labwc"
+  assert_eq "its panel layout is well-formed XML" "$(python3 -I -c "import sys,xml.etree.ElementTree as E; E.parse(sys.argv[1]); print('ok')" "$H/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml")" "ok"
+  for id in 5 6 7 8; do
+    assert_file_exists "the panel's command-output item $id has its settings" "$H/.config/xfce4/panel/genmon-$id.rc"
+  done
+  assert_contains "the updates item runs the user's own helper" "$(cat "$H/.config/xfce4/panel/genmon-5.rc")" "$H/.local/bin/panel-apt-updates.sh"
+  assert_eq "its files belong to the user" "$(stat -c %U "$H/.config/labwc/autostart" "$H/.config/xfce4/panel/genmon-7.rc" | sort -u)" "$U"
+fi
+
+summarize_and_exit
