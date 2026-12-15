@@ -63,7 +63,7 @@ cleanup() {
   # account, so it needs cleaning up here too rather than just deleting
   # the account. Written back with cat >, not mv, so the host keeps
   # owning the file.
-  sudo -n bash -c "grep -v \"^alias ${TESTUSER}-wayfire=\" '$ALIASES_FILE' > '${ALIASES_FILE}.cleanup-tmp' 2>/dev/null && cat '${ALIASES_FILE}.cleanup-tmp' > '$ALIASES_FILE'; rm -f '${ALIASES_FILE}.cleanup-tmp'" 2>/dev/null
+  sudo -n bash -c "grep -v -e \"^alias ${TESTUSER}-desktop=\" -e \"^alias ${TESTUSER}-wayfire=\" '$ALIASES_FILE' > '${ALIASES_FILE}.cleanup-tmp' 2>/dev/null && cat '${ALIASES_FILE}.cleanup-tmp' > '$ALIASES_FILE'; rm -f '${ALIASES_FILE}.cleanup-tmp'" 2>/dev/null
 }
 trap cleanup EXIT
 
@@ -86,8 +86,9 @@ if [ "$index" -lt 0 ]; then
 fi
 
 run_installer() {
+  # (its checks below are of the wayfire files; sudo drops the environment, so env passes it)
   printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
-    sudo -n bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" "$@" >/dev/null 2>&1
+    sudo -n env SEAT_DESKTOP=wayfire bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" "$@" >/dev/null 2>&1
 }
 
 run_installer
@@ -122,12 +123,18 @@ assert_eq "--timezone=USER:TZ is what lands in that user's timezone file" \
 # for the same user instead of just updating it. Four runs above
 # exercises exactly that; this checks the real, shared host file
 # actually came out clean.
-alias_lines="$(sudo -n grep -c "^alias ${TESTUSER}-wayfire=" "$ALIASES_FILE")"
+# An alias under the old name (<user>-wayfire) is replaced by the new one on the next run.
+sudo -n bash -c "echo \"alias ${TESTUSER}-wayfire='/usr/local/bin/switch-desktop.sh ${TESTUSER} & disown; sudo su - ${TESTUSER}'\" >> '$ALIASES_FILE'"
+run_installer
+assert_eq "an old <user>-wayfire alias is gone after a re-run" \
+  "$(sudo -n grep -c "^alias ${TESTUSER}-wayfire=" "$ALIASES_FILE")" "0"
+
+alias_lines="$(sudo -n grep -c "^alias ${TESTUSER}-desktop=" "$ALIASES_FILE")"
 assert_eq "exactly one alias line for the throwaway user after 4 runs, not a growing pile" \
   "$alias_lines" "1"
 assert_eq "the alias line is well-formed, not nested/duplicated" \
-  "$(sudo -n grep "^alias ${TESTUSER}-wayfire=" "$ALIASES_FILE")" \
-  "alias ${TESTUSER}-wayfire='/usr/local/bin/switch-desktop.sh ${TESTUSER} & disown; sudo su - ${TESTUSER}'"
+  "$(sudo -n grep "^alias ${TESTUSER}-desktop=" "$ALIASES_FILE")" \
+  "alias ${TESTUSER}-desktop='/usr/local/bin/switch-desktop.sh ${TESTUSER} & disown; sudo su - ${TESTUSER}'"
 assert_eq "the host still owns its .bash_aliases after the installer rewrote it" \
   "$(stat -c %U "$ALIASES_FILE")" "$HOST_USER"
 

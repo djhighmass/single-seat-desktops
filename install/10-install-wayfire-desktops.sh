@@ -1,6 +1,6 @@
 #!/bin/bash
 # 10-install-wayfire-desktops.sh -- turn already-existing Linux accounts
-# into switchable, real-DRM wayfire desktops on an Android Linux Terminal
+# into switchable, real-DRM desktops on an Android Linux Terminal
 # (Debian/crosvm) box. Run 00-create-users.sh first for any account that
 # doesn't exist yet -- this script only wires up accounts that already
 # exist, it never creates one.
@@ -15,10 +15,10 @@
 # the system default. Any invalid value aborts before the system changes.
 #
 # Model: one "host" account (default droid) stays on weston permanently as
-# the stable base. Every other selected account gets its own wayfire
-# compositor, switched to one at a time via a "<user>-wayfire" alias in
-# the host's .bash_aliases, which stops weston and starts that user's
-# wayfire directly on real hardware. Only one compositor owns the display
+# the stable base. Every other selected account gets its own compositor
+# (SEAT_DESKTOP: labwc, the default, or wayfire), switched to one at a time
+# via a "<user>-desktop" alias in the host's .bash_aliases, which stops
+# weston and starts that user's compositor directly on real hardware. Only one compositor owns the display
 # at a time -- this is convenience isolation between trusted accounts on
 # one physical device, not a security boundary.
 #
@@ -49,8 +49,13 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 # shellcheck source=lib/common.sh
 source lib/common.sh
 
-# The desktop to install: its adapter is in desktops/.
-SEAT_DESKTOP="${SEAT_DESKTOP:-wayfire}"
+# The desktop to install: its adapter is in desktops/. The machine has one adapter, so a
+# re-run keeps the installed one unless SEAT_DESKTOP says otherwise; a new machine gets labwc.
+installed_desktop="$(basename "$(readlink /usr/local/lib/desktop-customize/adapter 2>/dev/null)")"
+[ -n "$installed_desktop" ] && [ -d "desktops/$installed_desktop" ] || installed_desktop=
+# (no link, but switch-desktop.sh is deployed: installed before adapters existed, so wayfire)
+[ -n "$installed_desktop" ] || ! [ -f /usr/local/bin/switch-desktop.sh ] || installed_desktop=wayfire
+SEAT_DESKTOP="${SEAT_DESKTOP:-${installed_desktop:-labwc}}"
 ADAPTER="$PWD/desktops/$SEAT_DESKTOP"
 for f in packages setup apply session; do
   [ -f "$ADAPTER/$f" ] || die "no desktop '$SEAT_DESKTOP' here (missing desktops/$SEAT_DESKTOP/$f)"
@@ -128,7 +133,7 @@ if [ "$NONINTERACTIVE" = y ]; then
   done
 else
   echo
-  echo "Existing accounts available to onboard as wayfire desktops:"
+  echo "Existing accounts available to onboard as desktops:"
   for i in "${!CANDIDATES[@]}"; do printf "  %d) %s\n" "$((i + 1))" "${CANDIDATES[$i]}"; done
   read -rp "Which to include (numbers, space-separated, or 'all'): " -a picks
 
@@ -313,7 +318,7 @@ touch "$ALIASES_FILE"
 backup_file "$ALIASES_FILE"
 
 for u in "${SELECTED[@]}"; do
-  line="alias ${u}-wayfire='/usr/local/bin/switch-desktop.sh ${u} & disown; sudo su - ${u}'"
+  line="alias ${u}-desktop='/usr/local/bin/switch-desktop.sh ${u} & disown; sudo su - ${u}'"
   # Filter the old line out and append fresh, rather than sed-replacing it
   # in place -- the alias text contains a literal & (from "... & disown"),
   # which sed's replacement syntax treats as "the whole matched line" if
@@ -321,7 +326,8 @@ for u in "${SELECTED[@]}"; do
   # overwriting it, corrupting the line further on every re-run for an
   # already-aliased user.
   tmp_aliases="$(mktemp)"
-  grep -v "^alias ${u}-wayfire=" "$ALIASES_FILE" > "$tmp_aliases" || true
+  # (<user>-wayfire: the old alias name.)
+  grep -v -e "^alias ${u}-wayfire=" -e "^alias ${u}-desktop=" "$ALIASES_FILE" > "$tmp_aliases" || true
   mv "$tmp_aliases" "$ALIASES_FILE"
   echo "$line" >> "$ALIASES_FILE"
 done
@@ -332,12 +338,13 @@ chown "${HOST_USER}:$(id -gn "$HOST_USER")" "$ALIASES_FILE"
 echo
 log "Done. From ${HOST_USER}'s own terminal (not sudo'd into), run:"
 for u in "${SELECTED[@]}"; do
-  echo "    ${u}-wayfire"
+  echo "    ${u}-desktop"
 done
+echo "(An older *-wayfire alias is replaced by *-desktop.)"
 echo
-log "Each stops weston and starts that user's own wayfire compositor on real DRM."
+log "Each stops weston and starts that user's own compositor on real DRM."
 log "Exiting the 'sudo su - <user>' shell it drops you into does NOT kill the compositor"
-log "(that's what linger is for) -- run another *-wayfire alias, or restart weston.socket"
+log "(that's what linger is for) -- run another *-desktop alias, or restart weston.socket"
 log "+ weston.service yourself as ${HOST_USER}, to switch again."
 log "Each onboarded user can run desktop-customize.sh (or use Customize Desktop"
 log "in their own app menu) to add a startup terminal, weather or clocks, and Change"

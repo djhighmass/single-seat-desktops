@@ -1,6 +1,6 @@
 # Setup
 
-From a fresh Terminal app Linux, in the `droid` account (wayfire; labwc comes later):
+From a fresh Terminal app Linux, in the `droid` account (labwc; `SEAT_DESKTOP=wayfire` before the installer for wayfire):
 
 ```sh
 sudo apt install -y git

@@ -29,7 +29,8 @@ working.
 |---|---|---|
 | 1 | App cleanup | Done |
 | 2 | Desktop adapter and usability tests | Done |
-| 3 | labwc and quick setup | In progress (PR 1: small items) |
+| 3 | labwc and quick setup | In progress (part 1 merged; labwc adapter in part 2) |
+| 4 | Adapter cleanups | Next, right after part 2 |
 
 ### 1. App cleanup
 
@@ -72,13 +73,25 @@ settings alone; all tests pass.
 
 ### 3. labwc and quick setup
 
-- labwc adapter (xfce4-panel); labwc becomes the default.
+- labwc adapter (xfce4-panel); labwc becomes the default. Only what labwc forces is
+  renamed: the unit (`seat-desktop-<user>`), log and alias (`<user>-desktop`), and
+  `set-background.sh` asks the adapter. The rest is milestone 4.
 - Separate commits: wayfire full repaint (`-R`, from branch
   `wayfire-full-repaint`); `gh` in `apps/`; a short setup and sign-in guide.
 
 Done when: the usability tests pass on labwc and still pass on wayfire; one
 settings file drives both; a new container follows the guide with no manual
 file edits.
+
+### 4. Adapter cleanups
+
+- One adapter entry point instead of four scripts; tests with a stub adapter.
+- `WLR_*` environment set by the adapter, not by `switch-desktop.sh`.
+- `wayfire.ini.tmpl` and the wayfire panel helpers move into the wayfire adapter.
+- The old-name migration (settings file, command, desktop entry) is written once, not in three scripts.
+- Neutral names in the remaining scripts and docs (the installer, its comments).
+
+Done when: all tests pass on both desktops and no shared script names a desktop.
 
 ## Phone acceptance (after milestone 3)
 
@@ -90,6 +103,9 @@ with a recovery path agreed first:
 - The app menu launches apps (a failure was seen on the phone but not in
   Docker).
 - `gh auth login` opens Chrome on this desktop (no real login in Docker).
+- labwc on the phone: typed text doesn't redraw badly (wayfire needed `-R`; labwc has
+  no such flag), the panel's volume and updater icon work, the panel clock and
+  weather match what the usability tests read.
 - A work session on the hub has acceptable typing and lag, with no lost keys
   or redrawing text.
 

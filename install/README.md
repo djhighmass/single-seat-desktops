@@ -5,8 +5,9 @@ display path, one set of input devices — with no way to have separate
 desktop sessions for different accounts or contexts natively. This
 installer works around that constraint on a Debian Linux Terminal VM:
 one "host" account stays on weston as the permanent stable base, and
-every other onboarded account gets its own real-hardware `wayfire`
-compositor, switched to one at a time via a `<user>-wayfire` alias.
+every other onboarded account gets its own real-hardware compositor
+(labwc by default; `SEAT_DESKTOP=wayfire` for wayfire), switched to one at a
+time via a `<user>-desktop` alias.
 
 This is **convenience isolation between trusted accounts sharing one
 physical device**, not a security boundary — every onboarded user gets
@@ -59,7 +60,8 @@ plumbing, so every onboarded user gets a **Customize Desktop** entry in
 their own app menu to pick whichever of those they personally want,
 whenever they want (see below). Concretely, the core installer will:
 
-1. Install prerequisites (`wayfire`, `wf-shell`, `seatd`,
+1. Install prerequisites (the desktop's packages (labwc and xfce4-panel, or
+   wayfire and wf-shell), `seatd`,
    `jq`, `curl`, `dex`, `wlr-randr`, `inotify-tools`, plus what the shared tools
    below need — `yad`, `lxpolkit`, `polkitd`, `pkexec`, and Terminator if no
    terminal is registered — installed for everyone up front) and start `seatd`,
@@ -72,9 +74,10 @@ whenever they want (see below). Concretely, the core installer will:
    Desktop** (`desktop-customize.sh`, described below).
 3. Ask which existing account is the host (stays on weston).
 4. List every other real account and let you pick which to onboard.
-5. For each one: group membership, linger, a timezone, and a minimal
-   `wayfire.ini`/`wf-shell.ini` — that's it.
-6. Deploy `/usr/local/bin/switch-desktop.sh` and wire a `<user>-wayfire`
+5. For each one: group membership, linger, a timezone, and the desktop's minimal
+   config (labwc: `autostart` and the panel's layout; wayfire:
+   `wayfire.ini`/`wf-shell.ini`) — that's it.
+6. Deploy `/usr/local/bin/switch-desktop.sh` and wire a `<user>-desktop`
    alias into the host's `.bash_aliases` for each onboarded account.
 
 ### Personal customization
@@ -123,14 +126,14 @@ device, wherever), works the same way. Neither script needs root.
 Then, **from the host account's own terminal** (not sudo'd into anything):
 
 ```sh
-alice-wayfire   # whichever <user>-wayfire alias you set up
+alice-desktop   # whichever <user>-desktop alias you set up
 ```
 
-This stops weston and starts that user's own wayfire compositor directly
+This stops weston and starts that user's own compositor directly
 on the real display, and drops you into a `sudo su - <user>` shell in the
 same breath. Exiting that shell does **not** kill the compositor — it
 keeps running (that's what `loginctl enable-linger` is for). To switch to
-someone else, just run another `*-wayfire` alias from the host's terminal.
+someone else, just run another `*-desktop` alias from the host's terminal.
 To go back to the plain shared weston desktop, restart it yourself as the
 host: `systemctl --user start weston.socket weston.service`.
 
@@ -177,7 +180,7 @@ Safe to re-run any time. What happens on a second run differs by step:
 - **Always reapplied** (safe no-ops if nothing changed): package
   installs, `seatd` enablement, the polkit rule, the shared app-menu
   tools, group membership, `loginctl enable-linger`, the deployed
-  `switch-desktop.sh`, and the host's `*-wayfire` aliases. Re-running
+  `switch-desktop.sh`, and the host's `*-desktop` aliases (an earlier `*-wayfire` alias is replaced). Re-running
   picks up any improvements to `files/switch-desktop.sh` without
   touching per-user config.
 - **Only generated once**: a user's core `wayfire.ini`, `wf-shell.ini`,
@@ -225,6 +228,18 @@ one core idle); delete it from the installed
 problem. It looks like a damage / buffer-age problem with partial repaints; seen on one
 phone.
 
+### labwc and its panel
+
+labwc is the default desktop. Its panel is xfce4-panel, which keeps its layout in
+`~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml` (written once by the
+adapter's `setup`). Its command-output items (updates, memory, weather, extra clocks)
+are genmon plugins, which keep their settings in `~/.config/xfce4/panel/genmon-N.rc`,
+rewrite them when the panel stops, and show only output wrapped in `<txt>`. So `apply`
+stops the panel, writes the weather and clock items (genmon-7, genmon-8; empty when
+off), and starts it again. `xfce4-panel --restart` does not return, so the panel is
+replaced with `pkill`. The background is `swaybg`, started from labwc's `autostart`
+and restarted by `set-background.sh` through the adapter.
+
 ## Why some of this looks the way it does
 
 A few non-obvious things this installer bakes in, each the product of
@@ -261,8 +276,8 @@ parent project for the full history):
   and asks the caller which one to authenticate as -- confusing on a
   single-seat multi-user box, and exactly what "asks in the terminal what
   user to run as" was.
-- **`switch-desktop.sh` stops any other onboarded user's `wayfire-*`
-  systemd unit before starting the new one.** seatd only lets one client
+- **`switch-desktop.sh` stops any other onboarded user's `seat-desktop-*`
+  systemd unit (and an old `wayfire-*` one) before starting the new one.** seatd only lets one client
   hold the seat at a time; switching straight from one user's session to
   another's without an explicit handoff step risks the new compositor
   being refused the seat, or leftover state from the old one bleeding
@@ -338,10 +353,10 @@ install/
   00-create-users.sh              pre-script: adduser for missing accounts
   10-install-wayfire-desktops.sh  core installer (no personal-taste prompts)
   lib/common.sh                   shared shell helpers
-  desktops/wayfire/               the wayfire adapter (one folder per desktop; the installer's SEAT_DESKTOP picks it):
+  desktops/<desktop>/             an adapter, labwc (the default) or wayfire (one folder per desktop; the installer's SEAT_DESKTOP picks it):
     packages                      its Debian packages
-    setup                         its per-user config: wayfire.ini and wf-shell.ini
-    apply                         writes the neutral choices into them, restarts the panel
+    setup                         its per-user config (labwc: autostart, panel layout; wayfire: wayfire.ini, wf-shell.ini)
+    apply                         writes the neutral choices into them, restarts the panel, shows a background
     session                       starts the compositor (used by switch-desktop.sh)
   files/
     switch-desktop.sh             deployed to /usr/local/bin
