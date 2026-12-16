@@ -18,6 +18,8 @@ mkdir -p "$HOME/.config" "$SCRATCH/bin"
 use_support labwc
 export PATH="$SCRATCH/bin:$PATH"
 printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/bin/systemctl"; chmod +x "$SCRATCH/bin/systemctl"
+# No panel is found, so the real one (if this runs in a live session) is left alone.
+printf '#!/bin/sh\nexit 1\n' > "$SCRATCH/bin/pgrep"; chmod +x "$SCRATCH/bin/pgrep"
 
 export AUTOSTART="$HOME/.config/labwc/autostart" GENMON_DIR="$HOME/.config/xfce4/panel"
 CONF="$HOME/.config/desktop-settings.conf"
@@ -62,6 +64,12 @@ assert_eq "turning them off restores the autostart file exactly" "$(cat "$AUTOST
 assert_eq "...and no terminal is detected" "$("$SUPPORT/adapter/apply" --detect)" "n"
 assert_eq "...and the weather item shows nothing" "$(grep '^Command=' "$GENMON_DIR/genmon-7.rc")" "Command=printf <txt></txt>"
 assert_eq "...and so does the extra clocks item" "$(grep '^Command=' "$GENMON_DIR/genmon-8.rc")" "Command=printf <txt></txt>"
+
+# --- a failed write is reported, not hidden ---
+printf 'WANT_TERMINAL=n\nWANT_WEATHER=n\nWANT_CLOCK=n\n' > "$CONF"
+out="$(GENMON_DIR=/proc/none/genmon bash "$FILES/desktop-customize.sh" --apply 2>&1)"; rc=$?
+assert_eq "an apply that cannot write the panel files fails" "$rc" "1"
+assert_contains "...and says so, not 'Applied.'" "$out" "could not be applied"
 
 # --- the background: nothing to restart outside a session, and no failure ---
 assert_success "showing a background outside a session is not an error" -- "$SUPPORT/adapter/apply" --background "$SCRATCH/none.png"

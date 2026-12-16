@@ -36,13 +36,17 @@ test_begin() {
 }
 
 # probe [--title T] [--width W] [--height H]: open a magenta window and wait until it is on screen.
-probe() { as_ut python3 /repo/install/tests/usability/probe.py "$@" >/dev/null 2>&1 & wait_for 10 'window_geom Probe >/dev/null'; }
+probe() {
+  as_ut python3 /repo/install/tests/usability/probe.py "$@" >/dev/null 2>&1 &
+  wait_for 10 'g=($(window_geom Probe)); [ "${g[2]:-0}" -gt 0 ] && [ "${g[3]:-0}" -gt 0 ]'   # on screen, not just running
+}
 
 # Windows as lines "id|title|app-id|x|y|w|h|minimized|maximized": the probe (its content only; all
 # zeros and minimized when it is running but not on screen) and terminator (running, no geometry).
 windows() {
   if pgrep -u "$UT" -f probe.py >/dev/null; then
-    as_ut grim -t ppm - | python3 -c '
+    as_ut grim -t ppm "$SHOTS/windows.ppm" || return 1
+    python3 -c '
 import re, sys
 d = sys.stdin.buffer.read()
 m = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\s", d)
@@ -57,7 +61,7 @@ for y in range(h):
     while b % 3: b = row.rfind(pat, 0, b)
     xs += [a // 3, b // 3 + 1]; ys.append(y)
 if xs: x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys) + 1; print("1|Probe|Probe|%d|%d|%d|%d|False|%s" % (x0, y0, x1 - x0, y1 - y0, x1 - x0 == w))
-else: print("1|Probe|Probe|0|0|0|0|True|False")'
+else: print("1|Probe|Probe|0|0|0|0|True|False")' < "$SHOTS/windows.ppm"
   fi
   pgrep -u "$UT" -f 'terminator|x-terminal-emulator' >/dev/null && echo "2|terminator|terminator|0|0|0|0|False|False"
   return 0

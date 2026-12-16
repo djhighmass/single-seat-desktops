@@ -4,7 +4,7 @@ source "$(dirname "$0")/lib.sh"
 source ../lib/testlib.sh
 test_begin
 
-probe --width 300 --height 150
+probe --width 300 --height 150 || { fail "the test window appears"; summarize_and_exit; }
 read -r X Y W H <<<"$(window_geom Probe)"
 
 # the title bar is the 25 pixels above the content

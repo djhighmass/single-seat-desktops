@@ -4,7 +4,7 @@ source "$(dirname "$0")/lib.sh"
 source ../lib/testlib.sh
 test_begin
 
-probe --width 300 --height 150
+probe --width 300 --height 150 || { fail "the test window appears"; summarize_and_exit; }
 assert_eq "a window opens with a title bar" "$(window_count Probe)" "1"
 read -r X Y W H <<<"$(window_geom Probe)"
 
