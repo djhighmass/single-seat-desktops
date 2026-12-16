@@ -19,8 +19,7 @@
 # (SEAT_DESKTOP: labwc, the default, or wayfire), switched to one at a time
 # via a "<user>-desktop" alias in the host's .bash_aliases, which stops
 # weston and starts that user's compositor directly on real hardware. Only one compositor owns the display
-# at a time -- this is convenience isolation between trusted accounts on
-# one physical device, not a security boundary.
+# at a time. Security model: see README.md.
 #
 # This script only sets up the CORE desktop: enough for a working,
 # switchable session with a panel, background, policy agent, and app

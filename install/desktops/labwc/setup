@@ -3,7 +3,7 @@
 # installer, from the repo only (it is not installed on the machine).
 #
 #   setup migrate <user> <home>     nothing to bring up to date yet
-#   setup configured <home>         exit 0 if the account already has a labwc autostart
+#   setup configured <home>         exit 0 if setup finished
 #   setup create <user> <home>      write labwc's autostart and environment and the panel's
 #                                   layout; the helper scripts the panel runs are the caller's
 
@@ -40,6 +40,7 @@ AUTOSTART
   # and show only output wrapped in <txt>. 5 and 6 are updates and memory; 7 (weather) and 8
   # (extra clocks) start empty and are filled by apply.
   local id cmd period
+  # (Keep genmon-8 last: `configured` checks for it.)
   for id in 5 6 7 8; do
     case "$id" in
       5) cmd="sh -c 'printf \"<txt>%s </txt>\" \"\$($home/.local/bin/panel-apt-updates.sh)\"'"; period=1800000 ;;
@@ -54,7 +55,7 @@ AUTOSTART
 
 case "${1:-}" in
   migrate) ;;
-  configured) [ -f "$2/.config/labwc/autostart" ] ;;
+  configured) [ -f "$2/.config/xfce4/panel/genmon-8.rc" ] ;;
   create) create "$2" "$3" ;;
   *) echo "usage: setup migrate|configured|create ..." >&2; exit 1 ;;
 esac

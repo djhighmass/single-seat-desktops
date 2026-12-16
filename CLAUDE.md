@@ -8,12 +8,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Linux Terminal VM (Android's Linux Terminal app / crosvm) into switchable,
 real-hardware desktops (labwc by default, or wayfire) — one "host" account stays on
 weston as the stable base, every other onboarded account gets its own
-compositor, switched to one at a time via a `<user>-desktop` alias. This is
-convenience isolation between trusted accounts (or trusted personas of one
-person) sharing one physical device — **not a security boundary**.
-Switching is authorized by the host account's own root access, not by
-proving you are the target account, so it is not appropriate for handing
-the device to a genuinely untrusted individual.
+compositor, switched to one at a time via a `<user>-desktop` alias. One
+human, no isolation between accounts: attacks between accounts are out of scope
+(see "Security model" in `install/README.md`), so don't flag them or defend against
+them; bugs within one account's session or in root helpers are still in scope.
 
 Pure bash + systemd units/config, no build step. `install/README.md` has
 the full usage/architecture rationale; read it before making changes —

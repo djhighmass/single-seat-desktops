@@ -3,7 +3,7 @@
 # against scratch $HOME directories. No sudo needed: neither script ever
 # touches anything outside $HOME.
 #
-# No -e: this file runs six numbered scenarios (B.1-B.6) back to back,
+# No -e: this file runs seven numbered scenarios (B.1-B.7) back to back,
 # each ending in its own assert_eq/assert_contains/assert_file_*
 # call -- those capture pass/fail themselves and are meant to let every
 # later scenario still run (and summarize_and_exit still print a full
@@ -113,7 +113,16 @@ assert_file_absent "a background-only restore doesn't invent a conf file" \
 assert_eq "a background-only restore still applies the image" \
   "$(cat "$RESTORE_TARGET/.config/background.png")" "onlyabackground"
 
-# --- B.6: nothing this test produced is anywhere near the repo ---
+# --- B.6: a failed apply, or a failed background, is reported, not "restored" ---
+printf '#!/bin/bash\nexit 1\n' > "$SCRATCH/bin/failing.sh"; chmod +x "$SCRATCH/bin/failing.sh"
+for step in desktop-customize set-background; do
+  sed "s|$SCRATCH/bin/$step.sh|$SCRATCH/bin/failing.sh|" "$SCRATCH/restore-user.sh" > "$SCRATCH/restore-failing.sh"
+  out="$(HOME="$SCRATCH/fail-home-$step" bash "$SCRATCH/restore-failing.sh" "$ARCHIVE" 2>&1)"; rc=$?
+  assert_eq "a failed $step makes the restore exit 1" "$rc" "1"
+  assert_contains "...and says some of it could not be applied" "$out" "could not be applied"
+done
+
+# --- B.7: nothing this test produced is anywhere near the repo ---
 REPO_ROOT="$(cd ../../.. && pwd)"
 assert_not_contains "no backup archive landed inside the repo" \
   "$(find "$REPO_ROOT" -name '*.tar.gz' 2>/dev/null)" "tar.gz"

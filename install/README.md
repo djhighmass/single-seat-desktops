@@ -9,10 +9,13 @@ every other onboarded account gets its own real-hardware compositor
 (labwc by default; `SEAT_DESKTOP=wayfire` for wayfire), switched to one at a
 time via a `<user>-desktop` alias.
 
-This is **convenience isolation between trusted accounts sharing one
-physical device**, not a security boundary — every onboarded user gets
-`video`/`render` group access and can own the real display. Don't onboard
-an account you don't trust with that.
+## Security model
+
+One human; the accounts are their personas on one device. There is **no
+isolation between them**: all get `video`/`render` access, and switching is
+authorized by the host account's root access, not by proving you are the
+target. Attacks between accounts are out of scope. Don't share the device
+with someone you don't trust.
 
 ## Requirements
 
