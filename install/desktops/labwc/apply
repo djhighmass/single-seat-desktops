@@ -60,6 +60,9 @@ apply_panel() {
   { install -d -m 755 "$GENMON_DIR" && write_genmon 7 "$WEATHER_CMD" 60000 && write_genmon 8 "$CLOCK_CMD" 30000; } || rc=1
   if [ "$running" = y ]; then
     ( env -i "${panel_env[@]}" xfce4-panel >/dev/null 2>&1 & disown )
+    for _ in $(seq 20); do sleep 0.1; pgrep -u "$UID" -x xfce4-panel >/dev/null && break; done
+    sleep 1   # and still there a second later
+    pgrep -u "$UID" -x xfce4-panel >/dev/null || { echo "the panel did not start again -- start it (xfce4-panel &) or switch desktops" >&2; rc=1; }
   else
     echo "(xfce4-panel isn't running -- switch desktops, or start it, to see panel changes.)"
   fi

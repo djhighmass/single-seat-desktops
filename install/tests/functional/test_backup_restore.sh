@@ -117,7 +117,9 @@ assert_eq "a background-only restore still applies the image" \
 printf '#!/bin/bash\nexit 1\n' > "$SCRATCH/bin/failing.sh"; chmod +x "$SCRATCH/bin/failing.sh"
 for step in desktop-customize set-background; do
   sed "s|$SCRATCH/bin/$step.sh|$SCRATCH/bin/failing.sh|" "$SCRATCH/restore-user.sh" > "$SCRATCH/restore-failing.sh"
-  out="$(HOME="$SCRATCH/fail-home-$step" bash "$SCRATCH/restore-failing.sh" "$ARCHIVE" 2>&1)"; rc=$?
+  h="$SCRATCH/fail-home-$step"; mkdir -p "$h/.config"   # a base desktop, so only the stubbed step fails
+  cp "$FILES/wayfire.ini.tmpl" "$h/.config/wayfire.ini"; echo "[panel]" > "$h/.config/wf-shell.ini"
+  out="$(HOME="$h" bash "$SCRATCH/restore-failing.sh" "$ARCHIVE" 2>&1)"; rc=$?
   assert_eq "a failed $step makes the restore exit 1" "$rc" "1"
   assert_contains "...and says some of it could not be applied" "$out" "could not be applied"
 done

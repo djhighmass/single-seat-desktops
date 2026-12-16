@@ -18,9 +18,30 @@ desktop_start() {
   as_ut python3 /repo/install/tests/usability/inputd.py serve >/tmp/inputd.log 2>&1 &
   wait_for 20 '[ -S /tmp/inputd.sock ]' || { cat /tmp/inputd.log; return 1; }
   # No logind here, so the polkit agent reports an error dialog at start (centred; OK is its button).
-  wait_for 10 'pgrep -u "$UT" -x lxpolkit >/dev/null' && sleep 3 && click 640 398
-  # The panel's menu does not answer a click until its plugins have loaded.
-  wait_for 20 'pgrep -u "$UT" -x xfce4-panel >/dev/null' && sleep 5
+  # The panel's menu does not answer a click until its plugins have loaded. Both are waited for
+  # until the screen stops changing.
+  wait_for 20 'pgrep -u "$UT" -x xfce4-panel >/dev/null'
+  wait_for 10 'pgrep -u "$UT" -x lxpolkit >/dev/null' && {
+    wait_stable_screen 20 || echo "note: the screen kept changing at start" >&2
+    before="$(screen_hash)"; click 640 398
+    wait_stable_screen 10; [ "$(screen_hash)" != "$before" ] || echo "note: the polkit dialog did not close" >&2
+  }
+  wait_for 40 '[[ "$(panel_text)" == *free* ]]' || echo "note: the panel never showed its memory item" >&2
+}
+
+# (a failed screenshot is an error, not a screen)
+screen_hash() { local h; h="$(as_ut grim -t ppm - 2>/dev/null | md5sum; exit "${PIPESTATUS[0]}")" && echo "$h"; }
+
+# wait_stable_screen SECS: succeed once the screen has not changed for two checks, a second apart.
+wait_stable_screen() {
+  local prev="" cur n=0 _
+  for _ in $(seq "$1"); do
+    cur="$(screen_hash)" || { n=0; sleep 1; continue; }
+    if [ "$cur" = "$prev" ]; then n=$((n + 1)); else n=0; fi
+    [ "$n" -ge 2 ] && return 0
+    prev="$cur"; sleep 1
+  done
+  return 1
 }
 
 desktop_stop() {

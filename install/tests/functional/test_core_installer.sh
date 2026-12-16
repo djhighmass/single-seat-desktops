@@ -45,7 +45,11 @@ HOST_USER="${WF_TEST_HOST_USER:-droid}"
 id "$HOST_USER" &>/dev/null || { echo "  skip - host account '$HOST_USER' doesn't exist (set WF_TEST_HOST_USER)"; exit 0; }
 HOST_HOME="$(getent passwd "$HOST_USER" | cut -d: -f6)"
 ALIASES_FILE="$HOST_HOME/.bash_aliases"
+# The pinned runs below switch the machine's adapter; put it back afterwards.
+ADAPTER_LINK=/usr/local/lib/desktop-customize/adapter
+prev_adapter="$(readlink "$ADAPTER_LINK" 2>/dev/null)"
 cleanup() {
+  if [ -n "$prev_adapter" ]; then sudo -n ln -sfn "$prev_adapter" "$ADAPTER_LINK"; else sudo -n rm -f "$ADAPTER_LINK"; fi
   # onboard_user() calls loginctl enable-linger, which keeps a systemd
   # --user instance running independent of any login session -- userdel
   # refuses to remove an account still "in use" by it, so it has to be
