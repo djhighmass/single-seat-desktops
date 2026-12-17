@@ -33,11 +33,12 @@ apply_autostart() {
 # rest of the layout). genmon keeps its settings in rc files, writes them again when the
 # panel stops, and shows only output wrapped in <txt>.
 write_genmon() {
-  local id="$1" cmd="$2" period="$3" wrapped='printf <txt></txt>'
-  # a single quote in the command is closed, escaped and reopened
-  local q="'" esc
-  esc="${cmd//$q/$q\\$q$q}"
-  [ -n "$cmd" ] && wrapped="sh -c 'printf \"<txt>%s </txt>\" \"\$($esc)\"'"
+  local id="$1" cmd="$2" period="$3" wrapped='printf <txt></txt>' inner
+  # The output is escaped for the panel's markup. A single quote in the command is closed,
+  # escaped and reopened.
+  local q="'"
+  inner="printf '<txt>%s </txt>' \"\$({ $cmd; } | sed -e 's/&/\\&amp;/g' -e 's/</\\&lt;/g' -e 's/>/\\&gt;/g')\""
+  [ -n "$cmd" ] && wrapped="sh -c '${inner//$q/$q\\$q$q}'"
   printf 'Command=%s\nUseLabel=0\nText=\nUpdatePeriod=%s\n' "$wrapped" "$period" > "$GENMON_DIR/genmon-$id.rc"
 }
 

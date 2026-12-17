@@ -50,6 +50,10 @@ assert_eq "...and detected" "$("$SUPPORT/adapter/apply" --detect)" "y"
 assert_contains "...and the user's own lines are kept" "$(cat "$AUTOSTART")" "my-own-program &"
 assert_contains "the weather item runs the weather helper, its output in <txt>" "$(cat "$GENMON_DIR/genmon-7.rc")" "panel-weather.sh"
 assert_contains "...wrapped so the panel shows it" "$(cat "$GENMON_DIR/genmon-7.rc")" "<txt>"
+# The panel reads the output as markup: what the helper prints must come out escaped.
+printf '#!/bin/sh\necho "Rain & wind <5> it'"'"'s"\n' > "$HOME/.local/bin/panel-weather.sh"
+shown="$(eval "$(grep '^Command=' "$GENMON_DIR/genmon-7.rc" | cut -d= -f2-)")"
+assert_eq "...and its output is escaped for the panel's markup" "$shown" "<txt>Rain &amp; wind &lt;5&gt; it's </txt>"
 assert_contains "the extra clocks item runs the clock helper" "$(cat "$GENMON_DIR/genmon-8.rc")" "panel-extraclock.sh"
 assert_contains "...with no label" "$(cat "$GENMON_DIR/genmon-8.rc")" "UseLabel=0"
 
@@ -73,6 +77,8 @@ assert_contains "...and says so, not 'Applied.'" "$out" "could not be applied"
 
 # --- the background: nothing to restart outside a session, and no failure ---
 assert_success "showing a background outside a session is not an error" -- "$SUPPORT/adapter/apply" --background "$SCRATCH/none.png"
+printf 'fakeimage' > "$HOME/.config/background.png"
+assert_success "picking the saved background again works" -- bash "$FILES/set-background.sh" --file "$HOME/.config/background.png"
 
 # --- customizing alone does not make an account "configured" (only setup's own files count) ---
 P="$SCRATCH/partial"; mkdir -p "$P/.config/labwc" "$P/.config/xfce4/panel"

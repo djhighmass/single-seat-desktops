@@ -197,6 +197,9 @@ Safe to re-run any time. What happens on a second run differs by step:
   wf-shell-supervisor.sh` under `[autostart]`. A re-run adds just these
   to an existing `wayfire.ini` (backing it up first, only if it changes);
   every other line, including `term1`, is left alone.
+- **Changing desktops on a machine with a session open**: the installer switches the helpers
+  (wallpaper picker, customizer) to the new desktop at once, but a desktop that is already running
+  keeps running. Close it, or switch desktops, after re-running with a different `SEAT_DESKTOP`.
 
 To force a specific reconfiguration pass (e.g. a different timezone),
 re-run with:
