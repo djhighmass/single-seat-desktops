@@ -2,7 +2,8 @@
 # The labwc half of the usability harness, sourced by lib.sh when DESK=labwc, so these
 # replace the wayfire ones. labwc cannot be asked where a window is, so the windows the tests
 # look at are probe.py windows (one solid colour) found in a screenshot, and a terminator by
-# its process (Debian's x-terminal-emulator may be its name).
+# its process (Debian's x-terminal-emulator may be its name); that a terminator has a window is
+# shown by typing into it.
 WL=wayland-0
 UT_BUS="unix:path=/run/user/$UT_UID/bus"
 UT_ENV=(DBUS_SESSION_BUS_ADDRESS="$UT_BUS")
@@ -63,7 +64,8 @@ probe() {
 }
 
 # Windows as lines "id|title|app-id|x|y|w|h|minimized|maximized": the probe (its content only; all
-# zeros and minimized when it is running but not on screen) and terminator (running, no geometry).
+# zeros and minimized when it is running but not on screen) and terminator (its process, no
+# geometry: running, not necessarily a window).
 windows() {
   if pgrep -u "$UT" -f probe.py >/dev/null; then
     as_ut grim -t ppm "$SHOTS/windows.ppm" || return 1

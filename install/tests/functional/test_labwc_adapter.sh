@@ -54,6 +54,13 @@ assert_contains "...wrapped so the panel shows it" "$(cat "$GENMON_DIR/genmon-7.
 printf '#!/bin/sh\necho "Rain & wind <5> it'"'"'s"\n' > "$HOME/.local/bin/panel-weather.sh"
 shown="$(eval "$(grep '^Command=' "$GENMON_DIR/genmon-7.rc" | cut -d= -f2-)")"
 assert_eq "...and its output is escaped for the panel's markup" "$shown" "<txt>Rain &amp; wind &lt;5&gt; it's </txt>"
+# A home with a space in its path: the helper still runs as one command.
+SP="$SCRATCH/sp ace"; mkdir -p "$SP/.config/labwc" "$SP/.config/xfce4/panel" "$SP/.local/bin"
+: > "$SP/.config/labwc/autostart"
+cp "$CONF" "$SP/.config/desktop-settings.conf"
+HOME="$SP" GENMON_DIR="$SP/.config/xfce4/panel" AUTOSTART="$SP/.config/labwc/autostart" bash "$FILES/desktop-customize.sh" --apply >/dev/null 2>&1
+printf '#!/bin/sh\necho hello\n' > "$SP/.local/bin/panel-weather.sh"
+assert_eq "...also from a home whose path has a space" "$(eval "$(grep '^Command=' "$SP/.config/xfce4/panel/genmon-7.rc" | cut -d= -f2-)")" "<txt>hello </txt>"
 assert_contains "the extra clocks item runs the clock helper" "$(cat "$GENMON_DIR/genmon-8.rc")" "panel-extraclock.sh"
 assert_contains "...with no label" "$(cat "$GENMON_DIR/genmon-8.rc")" "UseLabel=0"
 

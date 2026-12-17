@@ -36,9 +36,9 @@ find_live_compositor_user() {
       systemctl --user is-active --quiet weston.service 2>/dev/null && { echo "$host_user"; return; }
   fi
   local unit target_user
-  unit="$(sudo -n systemctl list-units 'seat-desktop-*.service' --no-legend 2>/dev/null | awk '{print $1; exit}')"
+  unit="$(sudo -n systemctl list-units 'seat-desktop-*.service' 'wayfire-*.service' --no-legend 2>/dev/null | awk '{print $1; exit}')"
   [ -n "$unit" ] || return 1
-  target_user="${unit#seat-desktop-}"
+  target_user="${unit#seat-desktop-}"; target_user="${target_user#wayfire-}"
   target_user="${target_user%.service}"
   echo "$target_user"
 }

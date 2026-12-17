@@ -20,6 +20,8 @@ wait_for 5 'test "$(field Probe maximized)" = True'
 sleep 1   # labwc ignores a click that comes straight after the change
 assert_eq "the maximize button maximizes it" "$(field Probe maximized)" "True"
 assert_eq "...to the full width of the screen" "$(field Probe w)" "1280"
+# (the screen is 1280x720 and the panel is at the top)
+assert_eq "...and down to the bottom of it" "$(( $(field Probe y) + $(field Probe h) ))" "720"
 title_button Probe max
 wait_for 5 'test "$(field Probe maximized)" = False'
 assert_eq "pressing it again un-maximizes it" "$(field Probe maximized)" "False"

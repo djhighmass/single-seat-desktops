@@ -27,16 +27,16 @@ done
 if menu_search Termi Terminator "Multiple terminals"; then pass "the menu lists Terminator"; else fail "the menu lists Terminator (read: $menu)"; fi
 inp key Return   # the first result, Terminator
 wait_for 15 'test "$(window_count terminator)" = 1'
-assert_eq "its launcher opens Terminator" "$(window_count terminator)" "1"
+assert_eq "its launcher starts Terminator" "$(window_count terminator)" "1"
 # The terminal takes input only once it is up: type again until the command has run.
 for _ in 1 2 3 4; do
   inp type "echo typed-in-terminal > $SCRATCH/out.txt"; inp key Return
   wait_for 4 'test -s "$SCRATCH/out.txt"' && break
 done
-assert_eq "a command typed into it runs" "$(cat "$SCRATCH/out.txt" 2>/dev/null)" "typed-in-terminal"
+assert_eq "its window is up: a command typed into it runs" "$(cat "$SCRATCH/out.txt" 2>/dev/null)" "typed-in-terminal"
 shot terminator
 inp key alt+F4   # labwc's own close key
 # (Its close warning comes from apps/defaults.sh, which this session has not run.)
 wait_for 5 'test "$(window_count terminator)" = 0'
-assert_eq "closing it closes it" "$(window_count terminator)" "0"
+assert_eq "closing the window ends it" "$(window_count terminator)" "0"
 summarize_and_exit

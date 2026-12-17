@@ -39,9 +39,8 @@
 # re-prompting and overwriting it (their desktop-customize.sh choices
 # live in a separate file and are untouched either way).
 # Pass --force-new-user-customizations to regenerate a user's core files
-# anyway (each is backed up with a timestamp before being overwritten) --
-# they'll need to re-run desktop-customize.sh afterwards to reapply their
-# personal extras on top of the fresh base.
+# anyway (each is backed up with a timestamp before being overwritten); their
+# saved desktop-customize.sh choices are applied again on top of the fresh base.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -269,8 +268,7 @@ onboard_user() {
 
   if [ "$FORCE_CUSTOMIZATIONS" != y ] && "$ADAPTER/setup" configured "$home"; then
     log "$u already has a desktop config -- keeping it (only missing core settings were added)."
-    log "(re-run with --force-new-user-customizations to reset $u's core desktop --"
-    log " they'll need to re-run desktop-customize.sh afterwards for their extras)"
+    log "(re-run with --force-new-user-customizations to reset $u's core desktop)"
     return
   fi
 
@@ -293,6 +291,14 @@ onboard_user() {
   install -o "$u" -g "$u" -m 755 files/panel-ram.sh "$home/.local/bin/panel-ram.sh"
 
   "$ADAPTER/setup" create "$u" "$home"
+
+  # Choices the account saved earlier (weather, clocks, terminal) are applied again: a different
+  # desktop's files start empty.
+  if [ -f "$home/.config/desktop-settings.conf" ]; then
+    for _ in 1 2 3 4 5 6; do [ -S "/run/user/$uid/bus" ] && break; sleep 0.5; done   # the weather timer needs it
+    runuser -u "$u" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/bin/desktop-customize.sh --apply </dev/null >/dev/null \
+      || warn "$u's saved choices could not be applied -- they can run desktop-customize.sh"
+  fi
 
   log "$u has the core desktop. They can run 'desktop-customize.sh' (or use"
   log "Customize Desktop in their own app menu) to add a startup terminal, weather"

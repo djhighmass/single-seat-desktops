@@ -43,8 +43,8 @@ AUTOSTART
   # (Keep genmon-6 last, and the only file apply never writes: `configured` checks for it.)
   for id in 7 8 5 6; do
     case "$id" in
-      5) cmd="sh -c 'printf \"<txt>%s </txt>\" \"\$($home/.local/bin/panel-apt-updates.sh)\"'"; period=1800000 ;;
-      6) cmd="sh -c 'printf \"<txt>%s </txt>\" \"\$($home/.local/bin/panel-ram.sh)\"'"; period=10000 ;;
+      5) cmd="sh -c 'printf \"<txt>%s </txt>\" \"\$(\"$home/.local/bin/panel-apt-updates.sh\")\"'"; period=1800000 ;;
+      6) cmd="sh -c 'printf \"<txt>%s </txt>\" \"\$(\"$home/.local/bin/panel-ram.sh\")\"'"; period=10000 ;;
       *) cmd="printf <txt></txt>"; period=60000 ;;
     esac
     backup_file "$home/.config/xfce4/panel/genmon-$id.rc"

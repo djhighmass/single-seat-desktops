@@ -142,4 +142,12 @@ assert_eq "the alias line is well-formed, not nested/duplicated" \
 assert_eq "the host still owns its .bash_aliases after the installer rewrote it" \
   "$(stat -c %U "$ALIASES_FILE")" "$HOST_USER"
 
+# Changing the desktop: the account's saved choices are applied to the new desktop's files.
+# (This installs labwc on the box, so it is for a container or a throwaway machine.)
+sudo -n -u "$TESTUSER" bash -c "printf 'WANT_CLOCK=y\nCLOCK_SPEC=UTC:Etc/UTC\n' > ~/.config/desktop-settings.conf"
+printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
+  sudo -n env SEAT_DESKTOP=labwc bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" >/dev/null 2>&1
+assert_contains "a saved clock choice is applied to the new desktop" \
+  "$(sudo -n cat "/home/$TESTUSER/.config/xfce4/panel/genmon-8.rc" 2>&1)" "panel-extraclock.sh"
+
 summarize_and_exit
