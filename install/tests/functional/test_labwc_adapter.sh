@@ -74,6 +74,11 @@ assert_contains "...and says so, not 'Applied.'" "$out" "could not be applied"
 # --- the background: nothing to restart outside a session, and no failure ---
 assert_success "showing a background outside a session is not an error" -- "$SUPPORT/adapter/apply" --background "$SCRATCH/none.png"
 
+# --- customizing alone does not make an account "configured" (only setup's own files count) ---
+P="$SCRATCH/partial"; mkdir -p "$P/.config/labwc" "$P/.config/xfce4/panel"
+: > "$P/.config/labwc/autostart"; : > "$P/.config/xfce4/panel/genmon-8.rc"
+assert_failure "autostart and the customization's panel files are not a finished setup" -- "$ADAPTER_SRC/setup" configured "$P"
+
 # --- setup: a complete account (needs root, to own the files as the user) ---
 SUDO=(); [ "$(id -u)" -eq 0 ] || SUDO=(sudo -n)
 U="$(id -un)"   # the setup script gives files to the user and the group of the same name

@@ -29,7 +29,7 @@ fi
 [ -z "$picked" ] && exit 0
 [ -r "$picked" ] || { echo "can't read '$picked'" >&2; exit 1; }
 
-cp "$picked" "$BG"
+cp "$picked" "$BG" || { echo "can't save the picture to $BG" >&2; exit 1; }
 
 # The desktop's adapter shows it (and restarts whatever only reads the image at startup).
 "${SUPPORT:-/usr/local/lib/desktop-customize}/adapter/apply" --background "$BG" || { echo "the picture is saved, but the desktop could not show it" >&2; exit 1; }

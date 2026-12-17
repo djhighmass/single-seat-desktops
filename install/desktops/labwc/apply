@@ -59,10 +59,9 @@ apply_panel() {
   fi
   { install -d -m 755 "$GENMON_DIR" && write_genmon 7 "$WEATHER_CMD" 60000 && write_genmon 8 "$CLOCK_CMD" 30000; } || rc=1
   if [ "$running" = y ]; then
-    ( env -i "${panel_env[@]}" xfce4-panel >/dev/null 2>&1 & disown )
-    for _ in $(seq 20); do sleep 0.1; pgrep -u "$UID" -x xfce4-panel >/dev/null && break; done
-    sleep 1   # and still there a second later
-    pgrep -u "$UID" -x xfce4-panel >/dev/null || { echo "the panel did not start again -- start it (xfce4-panel &) or switch desktops" >&2; rc=1; }
+    env -i "${panel_env[@]}" setsid xfce4-panel </dev/null >/dev/null 2>&1 &   # own session: it outlives this terminal
+    pid=$!; disown
+    sleep 1; kill -0 "$pid" 2>/dev/null || { echo "the panel did not start again -- start it (xfce4-panel &) or switch desktops" >&2; rc=1; }
   else
     echo "(xfce4-panel isn't running -- switch desktops, or start it, to see panel changes.)"
   fi
@@ -74,10 +73,10 @@ set_background() {
   [ -n "${WAYLAND_DISPLAY:-}" ] || return 0
   pkill -u "$UID" -x swaybg 2>/dev/null
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$UID" -x swaybg >/dev/null || break; sleep 0.1; done
-  swaybg -i "$1" -m fill &
+  setsid swaybg -i "$1" -m fill </dev/null &   # own session: it outlives this terminal
+  local pid=$!   # the new process itself, not any swaybg
   disown
-  for _ in $(seq 20); do sleep 0.1; pgrep -u "$UID" -x swaybg >/dev/null && return 0; done
-  return 1
+  sleep 1; kill -0 "$pid" 2>/dev/null
 }
 
 case "${1:-}" in

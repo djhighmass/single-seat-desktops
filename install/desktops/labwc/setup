@@ -40,8 +40,8 @@ AUTOSTART
   # and show only output wrapped in <txt>. 5 and 6 are updates and memory; 7 (weather) and 8
   # (extra clocks) start empty and are filled by apply.
   local id cmd period
-  # (Keep genmon-8 last: `configured` checks for it.)
-  for id in 5 6 7 8; do
+  # (Keep genmon-6 last, and the only file apply never writes: `configured` checks for it.)
+  for id in 7 8 5 6; do
     case "$id" in
       5) cmd="sh -c 'printf \"<txt>%s </txt>\" \"\$($home/.local/bin/panel-apt-updates.sh)\"'"; period=1800000 ;;
       6) cmd="sh -c 'printf \"<txt>%s </txt>\" \"\$($home/.local/bin/panel-ram.sh)\"'"; period=10000 ;;
@@ -55,7 +55,7 @@ AUTOSTART
 
 case "${1:-}" in
   migrate) ;;
-  configured) [ -f "$2/.config/xfce4/panel/genmon-8.rc" ] ;;
+  configured) [ -f "$2/.config/xfce4/panel/genmon-6.rc" ] ;;
   create) create "$2" "$3" ;;
   *) echo "usage: setup migrate|configured|create ..." >&2; exit 1 ;;
 esac

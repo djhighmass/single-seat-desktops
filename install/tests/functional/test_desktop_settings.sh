@@ -101,4 +101,8 @@ out="$(SEAT_DESKTOP=nonesuch bash "$FILES/../10-install-wayfire-desktops.sh" --u
 assert_contains "an unknown desktop is refused, saying so" "$out" "no desktop 'nonesuch'"
 assert_eq "...with a failure status" "$([ "$rc" -ne 0 ] && echo failed || echo ok)" "failed"
 
+# --- a background that cannot be written is reported ---
+assert_failure "wayfire: a background that cannot be written fails" -- \
+  env -u WAYLAND_DISPLAY WFSHELL_INI=/proc/none/wf-shell.ini "$SUPPORT/adapter/apply" --background "$SCRATCH/none.png"
+
 summarize_and_exit
