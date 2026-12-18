@@ -294,7 +294,8 @@ onboard_user() {
 
   # Choices the account saved earlier (weather, clocks, terminal) are applied again: a different
   # desktop's files start empty.
-  if [ -f "$home/.config/desktop-settings.conf" ]; then
+  # (An account that only has the file's old name is included: desktop-customize.sh copies it forward.)
+  if [ -f "$home/.config/desktop-settings.conf" ] || [ -f "$home/.config/wayfire-customize.conf" ]; then
     for _ in 1 2 3 4 5 6; do [ -S "/run/user/$uid/bus" ] && break; sleep 0.5; done   # the weather timer needs it
     runuser -u "$u" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/bin/desktop-customize.sh --apply </dev/null >/dev/null \
       || warn "$u's saved choices could not be applied -- they can run desktop-customize.sh"

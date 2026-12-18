@@ -150,4 +150,12 @@ printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
 assert_contains "a saved clock choice is applied to the new desktop" \
   "$(sudo -n cat "/home/$TESTUSER/.config/xfce4/panel/genmon-8.rc" 2>&1)" "panel-extraclock.sh"
 
+# ...also when they were saved under the old file name.
+sudo -n -u "$TESTUSER" bash -c "mv ~/.config/desktop-settings.conf ~/.config/wayfire-customize.conf; rm -f ~/.config/xfce4/panel/genmon-6.rc ~/.config/xfce4/panel/genmon-8.rc"
+printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
+  sudo -n env SEAT_DESKTOP=labwc bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" >/dev/null 2>&1
+assert_contains "...and under the old file name" \
+  "$(sudo -n cat "/home/$TESTUSER/.config/xfce4/panel/genmon-8.rc" 2>&1)" "panel-extraclock.sh"
+assert_success "...which is carried over to the new file name" -- sudo -n test -f "/home/$TESTUSER/.config/desktop-settings.conf"
+
 summarize_and_exit
