@@ -272,12 +272,15 @@ onboard_user() {
     return
   fi
 
+  # A timezone the account already has (from its other desktop) is the default, not the machine's.
+  tz_now="$(cat "$home/.config/timezone" 2>/dev/null || true)"
+  valid_tz "$tz_now" || tz_now="$DEFAULT_TZ"
   if [ "$NONINTERACTIVE" = y ]; then
-    tz="${TZ_FOR[$u]:-$DEFAULT_TZ}"
+    tz="${TZ_FOR[$u]:-$tz_now}"
   else
     while :; do
-      read -rp "Timezone for $u [${DEFAULT_TZ}]: " tz
-      tz="${tz:-$DEFAULT_TZ}"
+      read -rp "Timezone for $u [${tz_now}]: " tz
+      tz="${tz:-$tz_now}"
       valid_tz "$tz" && break
       warn "'$tz' isn't in /usr/share/zoneinfo (e.g. America/Chicago, Europe/Berlin, UTC) -- try again"
     done

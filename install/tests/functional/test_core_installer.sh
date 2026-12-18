@@ -119,6 +119,12 @@ assert_success "non-interactive run (--users/--host/--timezone, stdin closed) co
     --host="$HOST_USER" --users="$TESTUSER" "--timezone=$TESTUSER:America/Chicago" </dev/null
 assert_eq "--timezone=USER:TZ is what lands in that user's timezone file" \
   "$(sudo -n cat "/home/$TESTUSER/.config/timezone")" "America/Chicago"
+# A second setup of the account (a different desktop, or --force) keeps its timezone unless one is given.
+assert_success "a setup run without --timezone completes" -- \
+  sudo -n bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" --force-new-user-customizations \
+    --host="$HOST_USER" --users="$TESTUSER" </dev/null
+assert_eq "...and keeps the account's own timezone, not the machine's" \
+  "$(sudo -n cat "/home/$TESTUSER/.config/timezone")" "America/Chicago"
 
 # Regression test: the alias text contains a literal `&` (from
 # "... & disown"), which sed's replacement syntax treats as "insert
