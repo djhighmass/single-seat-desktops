@@ -215,6 +215,8 @@ This resets the named user(s)' core files — each existing file is backed
 up first as `<file>.bak-<timestamp>`, never silently discarded — and
 their saved `desktop-customize.sh` choices are applied again on top of the
 fresh base.
+Close the desktop first: on labwc a running panel's settings daemon writes its
+old panel layout back over the reset one when it exits.
 
 ## Title bars
 
