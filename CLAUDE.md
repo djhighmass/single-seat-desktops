@@ -6,14 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **single-seat-desktops**: an installer (`install/`) that turns existing Linux accounts on a Debian
 Linux Terminal VM (Android's Linux Terminal app / crosvm) into switchable,
-real-hardware wayfire desktops — one "host" account stays on weston as the
-stable base, every other onboarded account gets its own `wayfire`
-compositor, switched to one at a time via a `<user>-wayfire` alias. This is
-convenience isolation between trusted accounts (or trusted personas of one
-person) sharing one physical device — **not a security boundary**.
-Switching is authorized by the host account's own root access, not by
-proving you are the target account, so it is not appropriate for handing
-the device to a genuinely untrusted individual.
+real-hardware desktops (labwc by default, or wayfire) — one "host" account stays on
+weston as the stable base, every other onboarded account gets its own
+compositor, switched to one at a time via a `<user>-desktop` alias. One
+human, no isolation between accounts: attacks between accounts are out of scope
+(see "Security model" in `install/README.md`), so don't flag them or defend against
+them; bugs within one account's session or in root helpers are still in scope.
 
 Pure bash + systemd units/config, no build step. `install/README.md` has
 the full usage/architecture rationale; read it before making changes —
@@ -74,9 +72,9 @@ own header for the X11/Wayland detection + uid-remap details.
 **Before ever running `install/tests/disruptive/test_switch_desktop.sh`
 or manually invoking `/usr/local/bin/switch-desktop.sh` yourself as an
 agent**: check `cat /proc/$$/cgroup` first. If it shows a
-`wayfire-*.service` unit, your own process tree is nested inside a live
-wayfire session, and `switch-desktop.sh`'s own "stop any other onboarded
-user's wayfire" step will kill that cgroup — including you, mid-command.
+`seat-desktop-*.service` unit, your own process tree is nested inside a live
+desktop session, and `switch-desktop.sh`'s own "stop any other onboarded
+user's desktop" step will kill that cgroup — including you, mid-command.
 This happened for real in this project's history. Only proceed from a
 session that is not nested inside any wayfire unit, and even then treat
 it as visibly disruptive to whatever is currently on the real display.
@@ -84,10 +82,9 @@ it as visibly disruptive to whatever is currently on the real display.
 ## Architecture
 
 **Each desktop sits behind an adapter** (`install/desktops/<desktop>/`:
-`packages`, `setup`, `apply`, `session`; the installer's `SEAT_DESKTOP` picks it, default wayfire; installed scripts
+`packages`, `setup`, `apply`, `session`; the installer's `SEAT_DESKTOP` picks it, default labwc; installed scripts
 find it through `/usr/local/lib/desktop-customize/adapter`).
-The shared scripts never write a desktop's files themselves (so far an exception:
-`set-background.sh` still edits `wf-shell.ini` and restarts `wf-background`; milestone 3).
+The shared scripts never write a desktop's files themselves (`set-background.sh` asks the adapter's `apply --background`).
 
 **Core vs. personal customization are deliberately separate scripts, run
 by different people/privilege levels.** `10-install-wayfire-desktops.sh`
@@ -107,7 +104,7 @@ else is cheaply re-derived from it.
 
 **The switch mechanism has a hard invocation constraint.**
 `switch-desktop.sh` (deployed to `/usr/local/bin`, invoked via a
-`<user>-wayfire` alias in the host account's `.bash_aliases`) must be run
+`<user>-desktop` alias in the host account's `.bash_aliases`) must be run
 *directly by the host account*, never sudo'd into, never called from
 another account's shell. It calls plain `systemctl --user stop/start
 weston...`, which always targets whoever is *actually calling it* — not

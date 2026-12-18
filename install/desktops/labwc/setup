@@ -1,0 +1,61 @@
+#!/bin/bash
+# labwc adapter: this account's labwc and panel files. Run as root by the core
+# installer, from the repo only (it is not installed on the machine).
+#
+#   setup migrate <user> <home>     nothing to bring up to date yet
+#   setup configured <home>         exit 0 if setup finished
+#   setup create <user> <home>      write labwc's autostart and environment and the panel's
+#                                   layout; the helper scripts the panel runs are the caller's
+
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$HERE/../../lib/common.sh"
+
+create() {
+  local u="$1" home="$2" cfg panel_dir
+  cfg="$home/.config/labwc"
+  panel_dir="$home/.config/xfce4/xfconf/xfce-perchannel-xml"
+  ensure_user_dirs "$u" "$home" .config/labwc .config/xfce4/xfconf/xfce-perchannel-xml .config/xfce4/panel
+
+  backup_file "$cfg/environment"
+  write_owned_file "$u" "$cfg/environment" 644 <<'ENV'
+XDG_CURRENT_DESKTOP=labwc
+ENV
+
+  # labwc runs this file with sh at startup. fix-output-mode.sh pins the display's mode (crosvm's
+  # "preferred" mode follows the Terminal app's window). The standard /etc/xdg/autostart entries
+  # (lxpolkit among them) come from dex. A wallpaper is set with set-background.sh.
+  backup_file "$cfg/autostart"
+  write_owned_file "$u" "$cfg/autostart" 644 <<'AUTOSTART'
+/usr/local/bin/fix-output-mode.sh &
+dex --autostart --environment labwc &
+xfce4-panel &
+if [ -f "$HOME/.config/background.png" ]; then swaybg -i "$HOME/.config/background.png" -m fill; else swaybg -c 1d2430; fi &
+AUTOSTART
+
+  backup_file "$panel_dir/xfce4-panel.xml"
+  write_owned_file "$u" "$panel_dir/xfce4-panel.xml" 644 < "$HERE/xfce4-panel.xml.tmpl"
+
+  # The panel's command-output items (genmon plugins 5 to 8) keep their settings in rc files,
+  # and show only output wrapped in <txt>. 5 and 6 are updates and memory; 7 (weather) and 8
+  # (extra clocks) start empty and are filled by apply.
+  local id cmd period
+  # (Keep genmon-6 last, and the only file apply never writes: `configured` checks for it.)
+  for id in 7 8 5 6; do
+    case "$id" in
+      5) cmd="sh -c 'printf \"<txt>%s </txt>\" \"\$(\"$home/.local/bin/panel-apt-updates.sh\")\"'"; period=1800000 ;;
+      6) cmd="sh -c 'printf \"<txt>%s </txt>\" \"\$(\"$home/.local/bin/panel-ram.sh\")\"'"; period=10000 ;;
+      *) cmd="printf <txt></txt>"; period=60000 ;;
+    esac
+    backup_file "$home/.config/xfce4/panel/genmon-$id.rc"
+    printf 'Command=%s\nUseLabel=0\nText=\nUpdatePeriod=%s\n' "$cmd" "$period" \
+      | write_owned_file "$u" "$home/.config/xfce4/panel/genmon-$id.rc" 644
+  done
+}
+
+case "${1:-}" in
+  migrate) ;;
+  configured) [ -f "$2/.config/xfce4/panel/genmon-6.rc" ] ;;
+  create) create "$2" "$3" ;;
+  *) echo "usage: setup migrate|configured|create ..." >&2; exit 1 ;;
+esac

@@ -15,6 +15,6 @@ as_ut /usr/local/bin/desktop-customize.sh --apply >/dev/null 2>&1
 desktop_stop
 desktop_start || { fail "the desktop did not restart"; summarize_and_exit; exit; }
 wait_for 20 'window_geom terminator >/dev/null'
-assert_eq "a terminal opens by itself after the restart" "$(window_count terminator)" "1"
+assert_eq "a terminal is started by itself after the restart (its process; labwc has no window list)" "$(window_count terminator)" "1"
 shot startup
 summarize_and_exit

@@ -65,12 +65,14 @@ summarize_and_exit() {
 }
 
 # use_support -- point desktop-customize.sh at the files the installer puts in
-# /usr/local/lib/desktop-customize: the weather helpers and the wayfire adapter.
+# /usr/local/lib/desktop-customize: the weather helpers and a desktop's adapter.
 use_support() {
   local f="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   export SUPPORT="$SCRATCH/support"
   mkdir -p "$SUPPORT/desktops"
   cp "$f/files/owf-update-weather.sh.tmpl" "$f/files/panel-weather.sh" "$f/files/owf-weather.service" "$f/files/owf-weather.timer" "$SUPPORT/"
-  cp -r "$f/desktops/wayfire" "$SUPPORT/desktops/"
-  ln -sfn desktops/wayfire "$SUPPORT/adapter"
+  # The desktop: wayfire unless a test asks for another (use_support labwc).
+  local desk="${1:-wayfire}"
+  cp -r "$f/desktops/$desk" "$SUPPORT/desktops/"
+  ln -sfn "desktops/$desk" "$SUPPORT/adapter"
 }

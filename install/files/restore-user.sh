@@ -18,6 +18,7 @@
 # right there instead of moving on to the conf-file and background
 # restores that follow, which are each already guarded by a proper if.
 set -uo pipefail
+rc=0
 
 ARCHIVE="${1:?usage: restore-user.sh <archive>}"
 [ -f "$ARCHIVE" ] || { echo "no such file: $ARCHIVE" >&2; exit 1; }
@@ -33,13 +34,17 @@ mkdir -p "$HOME/.config"
 [ -f "$STAGE/desktop-settings.conf" ] || [ ! -f "$STAGE/wayfire-customize.conf" ] || mv "$STAGE/wayfire-customize.conf" "$STAGE/desktop-settings.conf"
 if [ -f "$STAGE/desktop-settings.conf" ]; then
   cp "$STAGE/desktop-settings.conf" "$HOME/.config/desktop-settings.conf"
-  /usr/local/bin/desktop-customize.sh --apply
+  /usr/local/bin/desktop-customize.sh --apply || rc=1
 else
   echo "no saved customization in this archive -- leaving current settings as they are"
 fi
 
 if [ -f "$STAGE/background.png" ]; then
-  /usr/local/bin/set-background.sh --file "$STAGE/background.png"
+  /usr/local/bin/set-background.sh --file "$STAGE/background.png" || rc=1
 fi
 
+if [ "$rc" -ne 0 ]; then
+  echo "restored from $ARCHIVE, but some of it could not be applied (see above)" >&2
+  exit 1
+fi
 echo "restored from $ARCHIVE"

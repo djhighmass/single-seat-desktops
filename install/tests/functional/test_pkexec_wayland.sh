@@ -6,7 +6,7 @@
 # actually connect to the caller's live compositor and not just start.
 # Runs a real client (wlr-randr, which only lists outputs) against WHICHEVER
 # compositor actually owns the display right now -- droid's weston if nobody's
-# switched away from it, or an onboarded user's live wayfire-*.service
+# switched away from it, or an onboarded user's live seat-desktop-*.service
 # otherwise: only one compositor is ever live at a time on this box, and it can
 # legitimately be someone's desktop mid-session. It reports "failed to connect"
 # when it can't reach one, which is what distinguishes "the env got through"
@@ -36,10 +36,9 @@ find_live_compositor_user() {
       systemctl --user is-active --quiet weston.service 2>/dev/null && { echo "$host_user"; return; }
   fi
   local unit target_user
-  unit="$(sudo -n systemctl list-units 'wayfire-*.service' --no-legend 2>/dev/null | awk '{print $1; exit}')"
+  unit="$(sudo -n systemctl list-units 'seat-desktop-*.service' 'wayfire-*.service' --no-legend 2>/dev/null | awk '{print $1; exit}')"
   [ -n "$unit" ] || return 1
-  target_user="${unit#wayfire-}"
-  target_user="${target_user%.service}"
+  target_user="$(sed -E 's/^(seat-desktop|wayfire)-//; s/\.service$//' <<<"$unit")"
   echo "$target_user"
 }
 

@@ -217,12 +217,18 @@ main() {
 
   make_helpers
   echo
-  echo "Applied. The autostart-terminal change applies next time this desktop starts."
-  WANT_TERMINAL="$WANT_TERMINAL" WEATHER_CMD="$WEATHER_CMD" CLOCK_CMD="$CLOCK_CMD" "$ADAPTER/apply"
+  local rc=0
+  WANT_TERMINAL="$WANT_TERMINAL" WEATHER_CMD="$WEATHER_CMD" CLOCK_CMD="$CLOCK_CMD" "$ADAPTER/apply" || rc=1
+  if [ "$rc" = 0 ]; then
+    echo "Applied. The autostart-terminal change applies next time this desktop starts."
+  else
+    echo "Some of it could not be applied (see above)." >&2
+  fi
   # Opened from the menu, the window closes when this exits: let it be read.
   if [ "$mode" = prompt ] && [ -t 0 ]; then
     read -rp "Press Enter to close."
   fi
+  return $rc
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then

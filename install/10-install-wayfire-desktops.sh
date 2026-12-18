@@ -1,6 +1,6 @@
 #!/bin/bash
 # 10-install-wayfire-desktops.sh -- turn already-existing Linux accounts
-# into switchable, real-DRM wayfire desktops on an Android Linux Terminal
+# into switchable, real-DRM desktops on an Android Linux Terminal
 # (Debian/crosvm) box. Run 00-create-users.sh first for any account that
 # doesn't exist yet -- this script only wires up accounts that already
 # exist, it never creates one.
@@ -15,12 +15,11 @@
 # the system default. Any invalid value aborts before the system changes.
 #
 # Model: one "host" account (default droid) stays on weston permanently as
-# the stable base. Every other selected account gets its own wayfire
-# compositor, switched to one at a time via a "<user>-wayfire" alias in
-# the host's .bash_aliases, which stops weston and starts that user's
-# wayfire directly on real hardware. Only one compositor owns the display
-# at a time -- this is convenience isolation between trusted accounts on
-# one physical device, not a security boundary.
+# the stable base. Every other selected account gets its own compositor
+# (SEAT_DESKTOP: labwc, the default, or wayfire), switched to one at a time
+# via a "<user>-desktop" alias in the host's .bash_aliases, which stops
+# weston and starts that user's compositor directly on real hardware. Only one compositor owns the display
+# at a time. Security model: see README.md.
 #
 # This script only sets up the CORE desktop: enough for a working,
 # switchable session with a panel, background, policy agent, and app
@@ -40,17 +39,21 @@
 # re-prompting and overwriting it (their desktop-customize.sh choices
 # live in a separate file and are untouched either way).
 # Pass --force-new-user-customizations to regenerate a user's core files
-# anyway (each is backed up with a timestamp before being overwritten) --
-# they'll need to re-run desktop-customize.sh afterwards to reapply their
-# personal extras on top of the fresh base.
+# anyway (each is backed up with a timestamp before being overwritten); their
+# saved desktop-customize.sh choices are applied again on top of the fresh base.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 # shellcheck source=lib/common.sh
 source lib/common.sh
 
-# The desktop to install: its adapter is in desktops/.
-SEAT_DESKTOP="${SEAT_DESKTOP:-wayfire}"
+# The desktop to install: its adapter is in desktops/. The machine has one adapter, so a
+# re-run keeps the installed one unless SEAT_DESKTOP says otherwise; a new machine gets labwc.
+installed_desktop="$(basename "$(readlink /usr/local/lib/desktop-customize/adapter 2>/dev/null)")"
+[ -n "$installed_desktop" ] && [ -d "desktops/$installed_desktop" ] || installed_desktop=
+# (no link, but switch-desktop.sh is deployed: installed before adapters existed, so wayfire)
+[ -n "$installed_desktop" ] || ! [ -f /usr/local/bin/switch-desktop.sh ] || installed_desktop=wayfire
+SEAT_DESKTOP="${SEAT_DESKTOP:-${installed_desktop:-labwc}}"
 ADAPTER="$PWD/desktops/$SEAT_DESKTOP"
 for f in packages setup apply session; do
   [ -f "$ADAPTER/$f" ] || die "no desktop '$SEAT_DESKTOP' here (missing desktops/$SEAT_DESKTOP/$f)"
@@ -128,7 +131,7 @@ if [ "$NONINTERACTIVE" = y ]; then
   done
 else
   echo
-  echo "Existing accounts available to onboard as wayfire desktops:"
+  echo "Existing accounts available to onboard as desktops:"
   for i in "${!CANDIDATES[@]}"; do printf "  %d) %s\n" "$((i + 1))" "${CANDIDATES[$i]}"; done
   read -rp "Which to include (numbers, space-separated, or 'all'): " -a picks
 
@@ -265,17 +268,19 @@ onboard_user() {
 
   if [ "$FORCE_CUSTOMIZATIONS" != y ] && "$ADAPTER/setup" configured "$home"; then
     log "$u already has a desktop config -- keeping it (only missing core settings were added)."
-    log "(re-run with --force-new-user-customizations to reset $u's core desktop --"
-    log " they'll need to re-run desktop-customize.sh afterwards for their extras)"
+    log "(re-run with --force-new-user-customizations to reset $u's core desktop)"
     return
   fi
 
+  # A timezone the account already has (from its other desktop) is the default, not the machine's.
+  tz_now="$(cat "$home/.config/timezone" 2>/dev/null || true)"
+  valid_tz "$tz_now" || tz_now="$DEFAULT_TZ"
   if [ "$NONINTERACTIVE" = y ]; then
-    tz="${TZ_FOR[$u]:-$DEFAULT_TZ}"
+    tz="${TZ_FOR[$u]:-$tz_now}"
   else
     while :; do
-      read -rp "Timezone for $u [${DEFAULT_TZ}]: " tz
-      tz="${tz:-$DEFAULT_TZ}"
+      read -rp "Timezone for $u [${tz_now}]: " tz
+      tz="${tz:-$tz_now}"
       valid_tz "$tz" && break
       warn "'$tz' isn't in /usr/share/zoneinfo (e.g. America/Chicago, Europe/Berlin, UTC) -- try again"
     done
@@ -289,6 +294,21 @@ onboard_user() {
   install -o "$u" -g "$u" -m 755 files/panel-ram.sh "$home/.local/bin/panel-ram.sh"
 
   "$ADAPTER/setup" create "$u" "$home"
+
+  # Choices the account saved earlier (weather, clocks, terminal) are applied again: a different
+  # desktop's files start empty.
+  # (An account that only has the file's old name is included: desktop-customize.sh copies it forward.)
+  if [ -f "$home/.config/desktop-settings.conf" ] || [ -f "$home/.config/wayfire-customize.conf" ]; then
+    for _ in 1 2 3 4 5 6; do [ -S "/run/user/$uid/bus" ] && break; sleep 0.5; done   # the weather timer needs it
+    runuser -u "$u" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/bin/desktop-customize.sh --apply </dev/null >/dev/null \
+      || warn "$u's saved choices could not be applied -- they can run desktop-customize.sh"
+  fi
+
+  # A background picked under the other desktop is shown by this one too.
+  if [ -f "$home/.config/background.png" ]; then
+    runuser -u "$u" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/lib/desktop-customize/adapter/apply --background "$home/.config/background.png" </dev/null >/dev/null \
+      || warn "$u's saved background could not be applied -- they can pick it again with set-background.sh"
+  fi
 
   log "$u has the core desktop. They can run 'desktop-customize.sh' (or use"
   log "Customize Desktop in their own app menu) to add a startup terminal, weather"
@@ -313,7 +333,7 @@ touch "$ALIASES_FILE"
 backup_file "$ALIASES_FILE"
 
 for u in "${SELECTED[@]}"; do
-  line="alias ${u}-wayfire='/usr/local/bin/switch-desktop.sh ${u} & disown; sudo su - ${u}'"
+  line="alias ${u}-desktop='/usr/local/bin/switch-desktop.sh ${u} & disown; sudo su - ${u}'"
   # Filter the old line out and append fresh, rather than sed-replacing it
   # in place -- the alias text contains a literal & (from "... & disown"),
   # which sed's replacement syntax treats as "the whole matched line" if
@@ -321,7 +341,8 @@ for u in "${SELECTED[@]}"; do
   # overwriting it, corrupting the line further on every re-run for an
   # already-aliased user.
   tmp_aliases="$(mktemp)"
-  grep -v "^alias ${u}-wayfire=" "$ALIASES_FILE" > "$tmp_aliases" || true
+  # (<user>-wayfire: the old alias name.)
+  grep -v -e "^alias ${u}-wayfire=" -e "^alias ${u}-desktop=" "$ALIASES_FILE" > "$tmp_aliases" || true
   mv "$tmp_aliases" "$ALIASES_FILE"
   echo "$line" >> "$ALIASES_FILE"
 done
@@ -332,12 +353,13 @@ chown "${HOST_USER}:$(id -gn "$HOST_USER")" "$ALIASES_FILE"
 echo
 log "Done. From ${HOST_USER}'s own terminal (not sudo'd into), run:"
 for u in "${SELECTED[@]}"; do
-  echo "    ${u}-wayfire"
+  echo "    ${u}-desktop"
 done
+echo "(An older *-wayfire alias is replaced by *-desktop.)"
 echo
-log "Each stops weston and starts that user's own wayfire compositor on real DRM."
+log "Each stops weston and starts that user's own compositor on real DRM."
 log "Exiting the 'sudo su - <user>' shell it drops you into does NOT kill the compositor"
-log "(that's what linger is for) -- run another *-wayfire alias, or restart weston.socket"
+log "(that's what linger is for) -- run another *-desktop alias, or restart weston.socket"
 log "+ weston.service yourself as ${HOST_USER}, to switch again."
 log "Each onboarded user can run desktop-customize.sh (or use Customize Desktop"
 log "in their own app menu) to add a startup terminal, weather or clocks, and Change"

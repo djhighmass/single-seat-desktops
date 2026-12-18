@@ -8,9 +8,9 @@
 #
 # Stops the host's weston.socket + weston.service (releasing DRM master
 # and disarming socket-activation respawn), stops any *other* onboarded
-# user's wayfire that might still be running (seatd only lets one client
-# hold the seat at a time), and starts wayfire directly on real hardware
-# as <target-user>, using that user's own ~/.config/wayfire.ini.
+# user's desktop that might still be running (seatd only lets one client
+# hold the seat at a time), and starts the desktop directly on real hardware
+# as <target-user>, using that user's own desktop config.
 #
 # wayfire is launched via `systemd-run -p PAMName=login`, not plain
 # `sudo -u <user>`. A plain sudo'd process has no logind session at all
@@ -18,7 +18,7 @@
 # pkexec can't find the user's own lxpolkit registered as an agent for a
 # session that doesn't exist, so it falls back to a textual auth prompt --
 # and that prompt then tries to open the calling shell's leftover
-# controlling terminal (whatever pty originally ran the `<user>-wayfire`
+# controlling terminal (whatever pty originally ran the `<user>-desktop`
 # alias), which it isn't the foreground process group of, so the kernel
 # just parks it forever in stopped ("T") state. That's the "invalid
 # session for pid" / apt-asks-which-user-to-authenticate-as failure mode.
@@ -30,8 +30,8 @@
 # X11/nested-Wayland backend by a stale DISPLAY/WAYLAND_DISPLAY export in
 # the target user's own shell startup files.
 #
-# No confirm-window timeout: once wayfire is up it stays up indefinitely.
-# The only automatic rollback is if wayfire itself exits/crashes, so
+# No confirm-window timeout: once the desktop is up it stays up indefinitely.
+# The only automatic rollback is if the compositor itself exits/crashes, so
 # you're never stranded with zero compositor running.
 #
 # Detaches from its own stdio so it keeps running even if the invoking
@@ -48,8 +48,8 @@ set -uo pipefail
 
 TARGET_USER="${1:?usage: switch-desktop.sh <target-user>}"
 LOG="/tmp/switch-desktop-${TARGET_USER}.log"
-WAYFIRE_LOG="/tmp/${TARGET_USER}-wayfire.log"
-UNIT="wayfire-${TARGET_USER}.service"
+DESKTOP_LOG="/tmp/${TARGET_USER}-desktop.log"
+UNIT="seat-desktop-${TARGET_USER}.service"
 # The desktop's adapter starts the compositor (installed by the core installer).
 SESSION="/usr/local/lib/desktop-customize/adapter/session"
 GENERATION_FILE="/tmp/switch-desktop.current"
@@ -72,7 +72,7 @@ sudo -n rm -f "$LOG" "$GENERATION_FILE"
 exec >"$LOG" 2>&1 </dev/null
 echo "=== switch-desktop start $(date) : target=${TARGET_USER} ==="
 # Claim ourselves as the current switch attempt. If someone runs another
-# *-wayfire alias before this one's monitor loop below even notices, that
+# *-desktop alias before this one's monitor loop below even notices, that
 # newer invocation's own "stop any other onboarded user's wayfire" step
 # stops OUR unit too -- which would otherwise look indistinguishable from
 # our own target crashing, and trigger a rollback to weston that races
@@ -83,8 +83,9 @@ echo "$$" > "$GENERATION_FILE"
 TARGET_UID="$(id -u "$TARGET_USER")" || { echo "no such user: $TARGET_USER"; exit 1; }
 TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 
-echo "stopping any other onboarded user's wayfire (seatd allows only one active seat client)"
-sudo -n systemctl stop --quiet 'wayfire-*.service' 2>/dev/null
+echo "stopping any other onboarded user's desktop (seatd allows only one active seat client)"
+# (wayfire-*: the old unit names.)
+sudo -n systemctl stop --quiet 'seat-desktop-*.service' 'wayfire-*.service' 2>/dev/null
 # Belt-and-suspenders: also reap any raw `wayfire` process not managed by
 # one of our systemd units (e.g. one left over from before this script
 # managed launches this way, or one that somehow escaped its unit). A
@@ -92,7 +93,7 @@ sudo -n systemctl stop --quiet 'wayfire-*.service' 2>/dev/null
 # the weston rollback -- fail with "Device or resource busy", so it's
 # worth being thorough here rather than assuming the unit-based stop
 # above always covers it.
-sudo -n pkill -9 -x wayfire 2>/dev/null
+for c in wayfire labwc; do sudo -n pkill -9 -x "$c" 2>/dev/null; done
 sleep 1
 
 echo "clearing any stale wayland-* socket/lock files for ${TARGET_USER} so it always binds wayland-0"
@@ -144,7 +145,7 @@ echo "connector state stable=${stable_secs}s waited=${waited}s: $(connector_snap
 TARGET_TZ="$(sudo -n -u "$TARGET_USER" cat "${TARGET_HOME}/.config/timezone" 2>/dev/null || echo UTC)"
 echo "using timezone ${TARGET_TZ} for ${TARGET_USER} (from ${TARGET_HOME}/.config/timezone, defaults to UTC)"
 
-echo "starting wayfire as ${TARGET_USER} (uid ${TARGET_UID}) directly on DRM, as systemd unit ${UNIT}"
+echo "starting the desktop as ${TARGET_USER} (uid ${TARGET_UID}) directly on DRM, as systemd unit ${UNIT}"
 sudo -n systemctl reset-failed "$UNIT" 2>/dev/null
 # wayfire's own stdout/stderr are fully-buffered when not attached to a
 # tty, so if it crashes, whatever it hadn't flushed yet is lost -- `stdbuf
@@ -152,14 +153,14 @@ sudo -n systemctl reset-failed "$UNIT" 2>/dev/null
 # instead of vanishing. StandardOutput=file: (with StandardError=inherit,
 # so both streams share the same fd/offset instead of two independent
 # writers racing on the same file) puts wayfire's *own* output in
-# $WAYFIRE_LOG -- redirecting systemd-run's own stdout, as before, only
+# $DESKTOP_LOG -- redirecting systemd-run's own stdout, as before, only
 # ever captured its "Running as unit: ..." message, not wayfire's.
 sudo -n systemd-run \
   --uid="$TARGET_UID" --gid="$TARGET_UID" \
   -p PAMName=login \
-  --unit="wayfire-${TARGET_USER}" \
+  --unit="seat-desktop-${TARGET_USER}" \
   --collect \
-  --property=StandardOutput=file:"${WAYFIRE_LOG}" \
+  --property=StandardOutput=file:"${DESKTOP_LOG}" \
   --property=StandardError=inherit \
   --setenv=XDG_RUNTIME_DIR="/run/user/${TARGET_UID}" \
   --setenv=HOME="$TARGET_HOME" \
@@ -169,7 +170,7 @@ sudo -n systemd-run \
   --setenv=WLR_DRM_NO_ATOMIC=1 \
   --setenv=TZ="$TARGET_TZ" \
   -- stdbuf -oL -eL bash -lc "cd '${TARGET_HOME}'; unset DISPLAY WAYLAND_DISPLAY; exec '${SESSION}'"
-echo "launched as ${UNIT} -- wayfire's own log is ${WAYFIRE_LOG} (or: journalctl -u ${UNIT})"
+echo "launched as ${UNIT} -- the compositor's own log is ${DESKTOP_LOG} (or: journalctl -u ${UNIT})"
 
 rollback() {
   echo "rolling back to weston: $1"
@@ -190,5 +191,5 @@ if [ "$(cat "$GENERATION_FILE" 2>/dev/null)" != "$$" ]; then
   exit 0
 fi
 
-rollback "wayfire process exited on its own after ${i}s"
+rollback "the desktop process exited on its own after ${i}s"
 exit 1

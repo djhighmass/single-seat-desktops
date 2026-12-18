@@ -1,4 +1,5 @@
 #!/bin/bash
 # Run the real installer against this container. `cd` matters: the
 # installer sources lib/common.sh relative to its own location.
-exec sudo /repo/install/10-install-wayfire-desktops.sh "$@"
+# The nested session runs wayfire, whatever the installer's default desktop is.
+exec sudo env SEAT_DESKTOP="${SEAT_DESKTOP:-wayfire}" /repo/install/10-install-wayfire-desktops.sh "$@"

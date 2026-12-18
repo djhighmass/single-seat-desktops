@@ -44,7 +44,7 @@ lib/testlib.sh           shared assert helpers + scratch-dir setup
 functional/               real scripts, real execution, mostly no sudo
 ../../apps/tests/         the optional apps layer's test; run.sh runs it with functional/
 disruptive/               real switch-desktop.sh calls -- never auto-run
-usability/                a real wayfire desktop in a container, driven with a pointer and keyboard
+usability/                a real wayfire or labwc desktop in a container, driven with a pointer and keyboard
 .personal_pattern         gitignored -- see test_repo_hygiene.sh
 ```
 
@@ -57,6 +57,12 @@ their devices vanish, so a headless desktop never gives windows keyboard focus),
 `grim` takes screenshots, `tesseract` reads the panel and menu, and wayfire's IPC
 reports window state. `SHOTS_DIR=dir` keeps the screenshots. A `known problem`
 line is behaviour that is wrong today; it does not fail the run.
+
+`DESK=labwc usability/run.sh` runs labwc instead (default wayfire; the installer gets
+`SEAT_DESKTOP`). labwc cannot be asked where a window is, so `lib_labwc.sh` replaces
+the wayfire helpers: the tests' window is `probe.py`, a magenta window with labwc's
+title bar, found by colour in a screenshot (the `lwc_*.sh` tests), and the title-bar
+buttons are at measured offsets. The panel, background and startup tests are shared.
 
 ## Implemented
 
@@ -91,6 +97,10 @@ line is behaviour that is wrong today; it does not fail the run.
   `--exclude` honoured, differing files kept as
   `.pre-restore-<time>`, dry run writes nothing, the backup is never
   modified, and the CLI refuses a missing backup or unknown option.
+- **functional/test_labwc_adapter.sh** -- the labwc adapter through the real
+  `desktop-customize.sh`: the startup terminal in labwc's autostart and the weather and
+  clock items in the panel's genmon settings are applied, re-applied and turned off, the
+  user's own lines are kept, and (as root) `setup create` writes a complete account.
 - **functional/test_wayfire_full_repaint.sh** -- checks the wayfire adapter's `session`
   script starts wayfire with `-R` (text and syntax only; the real launch is the
   disruptive test).

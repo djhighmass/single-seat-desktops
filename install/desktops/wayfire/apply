@@ -6,6 +6,7 @@
 #                      WANT_TERMINAL=y|n   open a terminal at startup
 #                      WEATHER_CMD         panel command for weather, or empty for none
 #                      CLOCK_CMD           panel command for extra clocks, or empty
+#   apply --background FILE   show FILE as the background now (it is already ~/.config/background.png)
 #   apply --ready    exit 0 if this account's wayfire is set up, else say so and exit 1
 #   apply --detect   print y or n: does this desktop open a terminal at startup now?
 #
@@ -61,6 +62,24 @@ command_output_icon_position_extraclock = left
   fi
 }
 
+set_background() {
+  # wf-background reads its image only at startup, so it is restarted.
+  if ! grep -q '^\[background\]' "$WFSHELL_INI" 2>/dev/null; then
+    printf '\n[background]\nimage = %s\n' "$1" >> "$WFSHELL_INI" || return 1
+  elif ! grep -q '^image *=' "$WFSHELL_INI"; then
+    sed -i "/^\[background\]/a image = $1" "$WFSHELL_INI" || return 1
+  else
+    sed -i "s|^image *=.*|image = $1|" "$WFSHELL_INI" || return 1
+  fi
+  [ -n "${WAYLAND_DISPLAY:-}" ] || return 0
+  pkill -u "$UID" -x wf-background 2>/dev/null
+  for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$UID" -x wf-background >/dev/null || break; sleep 0.1; done
+  setsid wf-background </dev/null &   # own session: it outlives this terminal
+  local pid=$!   # the new process itself, not any wf-background
+  disown
+  sleep 1; kill -0 "$pid" 2>/dev/null
+}
+
 restart_panel_if_running() {
   if [ -n "${WAYLAND_DISPLAY:-}" ] && pgrep -x wf-panel >/dev/null 2>&1; then
     # wf-shell-supervisor.sh restarts its own panel; starting one here too
@@ -82,10 +101,11 @@ case "${1:-}" in
   --detect)
     grep -q '^term1 = ' "$WAYFIRE_INI" 2>/dev/null && echo y || echo n
     ;;
+  --background) set_background "${2:?usage: apply --background FILE}" ;;
   "")
     apply_wayfire_ini
     apply_wfshell_ini
     restart_panel_if_running
     ;;
-  *) echo "usage: apply [--ready|--detect]" >&2; exit 1 ;;
+  *) echo "usage: apply [--ready|--detect|--background FILE]" >&2; exit 1 ;;
 esac
