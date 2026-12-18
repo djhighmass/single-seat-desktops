@@ -97,6 +97,7 @@ run_installer() {
 }
 
 run_installer
+assert_success "the settings-file helper is installed for the shared scripts" -- test -f /usr/local/lib/desktop-customize/settings-file.sh
 assert_success "wayfire.ini was generated for the throwaway account" -- \
   sudo -n test -f "/home/$TESTUSER/.config/wayfire.ini"
 before="$(sudo -n cat "/home/$TESTUSER/.config/wf-shell.ini")"

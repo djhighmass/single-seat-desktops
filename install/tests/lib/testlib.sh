@@ -70,7 +70,7 @@ use_support() {
   local f="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   export SUPPORT="$SCRATCH/support"
   mkdir -p "$SUPPORT/desktops"
-  cp "$f/files/owf-update-weather.sh.tmpl" "$f/files/panel-weather.sh" "$f/files/owf-weather.service" "$f/files/owf-weather.timer" "$SUPPORT/"
+  cp "$f/files/settings-file.sh" "$f/files/owf-update-weather.sh.tmpl" "$f/files/panel-weather.sh" "$f/files/owf-weather.service" "$f/files/owf-weather.timer" "$SUPPORT/"
   # The desktop: wayfire unless a test asks for another (use_support labwc).
   local desk="${1:-wayfire}"
   cp -r "$f/desktops/$desk" "$SUPPORT/desktops/"

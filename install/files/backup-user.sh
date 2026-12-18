@@ -24,15 +24,17 @@
 # whether there was nothing worth backing up) ever run.
 set -uo pipefail
 
+SUPPORT="${SUPPORT:-/usr/local/lib/desktop-customize}"
+# shellcheck source=settings-file.sh
+source "$SUPPORT/settings-file.sh" || { echo "no $SUPPORT/settings-file.sh -- run the core installer first" >&2; exit 1; }
+
 OUT="${1:-$HOME/wayfire-backup.tar.gz}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
 # Settings saved under the old name (before they were desktop-neutral) go in under the new one.
-if [ -f "$HOME/.config/desktop-settings.conf" ]; then
-  cp "$HOME/.config/desktop-settings.conf" "$STAGE/"
-elif [ -f "$HOME/.config/wayfire-customize.conf" ]; then
-  cp "$HOME/.config/wayfire-customize.conf" "$STAGE/desktop-settings.conf"
+if f="$(saved_settings "$HOME/.config/desktop-settings.conf" "$HOME/.config/$OLD_SETTINGS_NAME")"; then
+  cp "$f" "$STAGE/desktop-settings.conf"
 fi
 [ -f "$HOME/.config/timezone" ] && cp "$HOME/.config/timezone" "$STAGE/"
 [ -f "$HOME/.config/background.png" ] && cp "$HOME/.config/background.png" "$STAGE/"

@@ -30,8 +30,10 @@
 set -uo pipefail
 
 CONF="${CONF:-$HOME/.config/desktop-settings.conf}"
-OLD_CONF="${OLD_CONF:-$(dirname "$CONF")/wayfire-customize.conf}"   # before the settings were desktop-neutral
 SUPPORT="${SUPPORT:-/usr/local/lib/desktop-customize}"
+# shellcheck source=settings-file.sh
+source "$SUPPORT/settings-file.sh" || { echo "no $SUPPORT/settings-file.sh -- run the core installer first" >&2; exit 1; }
+OLD_CONF="${OLD_CONF:-$(dirname "$CONF")/$OLD_SETTINGS_NAME}"
 ADAPTER="$SUPPORT/adapter"   # the installer links this to the chosen desktop
 
 confirm() {
@@ -189,8 +191,7 @@ main() {
   case "${1:-}" in
     --show)
       # Read-only: the old file is read as it is, not copied.
-      for f in "$CONF" "$OLD_CONF"; do [ -f "$f" ] && { cat "$f"; exit 0; }; done
-      echo "no saved customization yet -- run desktop-customize.sh"
+      if f="$(saved_settings "$CONF" "$OLD_CONF")"; then cat "$f"; else echo "no saved customization yet -- run desktop-customize.sh"; fi
       exit 0
       ;;
     --apply) mode=apply ;;
@@ -199,10 +200,7 @@ main() {
   esac
 
   # Choices saved before the settings were desktop-neutral carry over (the old file stays).
-  if [ ! -f "$CONF" ] && [ -f "$OLD_CONF" ]; then
-    # Rename only after a complete copy (a partial $CONF would be taken as the saved choices); own temp file per launch.
-    tmp="$(mktemp "$CONF.XXXXXX")" && cp -p "$OLD_CONF" "$tmp" && mv "$tmp" "$CONF" || { rm -f "${tmp:-}"; echo "could not copy $OLD_CONF to $CONF" >&2; exit 1; }
-  fi
+  adopt_old_settings "$CONF" "$OLD_CONF" || exit 1
   load_defaults
 
   if [ "$mode" = prompt ]; then

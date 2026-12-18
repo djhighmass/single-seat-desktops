@@ -20,6 +20,10 @@
 set -uo pipefail
 rc=0
 
+SUPPORT="${SUPPORT:-/usr/local/lib/desktop-customize}"
+# shellcheck source=settings-file.sh
+source "$SUPPORT/settings-file.sh" || { echo "no $SUPPORT/settings-file.sh -- run the core installer first" >&2; exit 1; }
+
 ARCHIVE="${1:?usage: restore-user.sh <archive>}"
 [ -f "$ARCHIVE" ] || { echo "no such file: $ARCHIVE" >&2; exit 1; }
 
@@ -31,9 +35,8 @@ mkdir -p "$HOME/.config"
 [ -f "$STAGE/timezone" ] && cp "$STAGE/timezone" "$HOME/.config/timezone"
 
 # Older archives hold the settings under their old name.
-[ -f "$STAGE/desktop-settings.conf" ] || [ ! -f "$STAGE/wayfire-customize.conf" ] || mv "$STAGE/wayfire-customize.conf" "$STAGE/desktop-settings.conf"
-if [ -f "$STAGE/desktop-settings.conf" ]; then
-  cp "$STAGE/desktop-settings.conf" "$HOME/.config/desktop-settings.conf"
+if f="$(saved_settings "$STAGE/desktop-settings.conf" "$STAGE/$OLD_SETTINGS_NAME")"; then
+  cp "$f" "$HOME/.config/desktop-settings.conf"
   /usr/local/bin/desktop-customize.sh --apply || rc=1
 else
   echo "no saved customization in this archive -- leaving current settings as they are"
