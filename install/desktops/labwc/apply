@@ -47,7 +47,11 @@ write_genmon() {
 apply_panel() {
   local running=n n=25 pid rc=0 panel_env=()
   pid="$(pgrep -u "$UID" -x xfce4-panel | head -1)"
-  [ -n "$pid" ] && { mapfile -d '' -t panel_env < "/proc/$pid/environ"; } 2>/dev/null
+  if [ -n "$pid" ]; then
+    { mapfile -d '' -t panel_env < "/proc/$pid/environ"; } 2>/dev/null
+    # (a panel that cannot be stopped would save its old settings over the new ones)
+    [ "${#panel_env[@]}" -gt 0 ] || [ ! -d "/proc/$pid" ] || { echo "can't read the running panel's environment -- close the panel or switch desktops, then apply again" >&2; return 1; }
+  fi
   if [ "${#panel_env[@]}" -gt 0 ]; then
     running=y
     pkill -u "$UID" -x xfce4-panel

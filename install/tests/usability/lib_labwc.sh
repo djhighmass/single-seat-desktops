@@ -27,7 +27,7 @@ desktop_start() {
     before="$(screen_hash)"; click 640 398
     wait_stable_screen 10; [ "$(screen_hash)" != "$before" ] || echo "note: the polkit dialog did not close" >&2
   }
-  wait_for 40 '[[ "$(panel_text)" == *free* ]]' || echo "note: the panel never showed its memory item" >&2
+  wait_for 40 '[[ "$(panel_text)" == *free* ]]' || { echo "the panel never showed its memory item" >&2; return 1; }
 }
 
 # (a failed screenshot is an error, not a screen)
@@ -84,7 +84,7 @@ for y in range(h):
     while b % 3: b = row.rfind(pat, 0, b)
     xs += [a // 3, b // 3 + 1]; ys.append(y)
 if xs: x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys) + 1; print("1|Probe|Probe|%d|%d|%d|%d|False|%s" % (x0, y0, x1 - x0, y1 - y0, x1 - x0 == w))
-else: print("1|Probe|Probe|0|0|0|0|True|False")' < "$SHOTS/windows.ppm"
+else: print("1|Probe|Probe|0|0|0|0|True|False")' < "$SHOTS/windows.ppm" || return 1
   fi
   pgrep -u "$UT" -f 'terminator|x-terminal-emulator' >/dev/null && echo "2|terminator|terminator|0|0|0|0|False|False"
   return 0

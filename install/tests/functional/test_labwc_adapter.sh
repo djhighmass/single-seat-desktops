@@ -82,6 +82,17 @@ out="$(GENMON_DIR=/proc/none/genmon bash "$FILES/desktop-customize.sh" --apply 2
 assert_eq "an apply that cannot write the panel files fails" "$rc" "1"
 assert_contains "...and says so, not 'Applied.'" "$out" "could not be applied"
 
+# --- a running panel that cannot be stopped is not written over ---
+# (a process that is not dumpable: its environment cannot be read, even by its owner)
+python3 -c 'import ctypes, time; ctypes.CDLL(None).prctl(4, 0); time.sleep(60)' & hidden=$!
+wait_hidden() { for _ in $(seq 20); do [ -r "/proc/$hidden/environ" ] || return 0; sleep 0.1; done; return 1; }
+wait_hidden || fail "the test process stayed readable"
+mkdir -p "$SCRATCH/bin2"; printf '#!/bin/sh\necho %s\n' "$hidden" > "$SCRATCH/bin2/pgrep"; chmod +x "$SCRATCH/bin2/pgrep"
+before="$(cat "$GENMON_DIR/genmon-8.rc")"
+assert_failure "a panel whose environment cannot be read fails the apply" -- env PATH="$SCRATCH/bin2:$PATH" WANT_TERMINAL=n WEATHER_CMD="" CLOCK_CMD="/x/clock.sh" "$SUPPORT/adapter/apply"
+assert_eq "...and leaves the panel files as they were" "$(cat "$GENMON_DIR/genmon-8.rc")" "$before"
+kill "$hidden" 2>/dev/null
+
 # --- the background: nothing to restart outside a session, and no failure ---
 assert_success "showing a background outside a session is not an error" -- "$SUPPORT/adapter/apply" --background "$SCRATCH/none.png"
 printf 'fakeimage' > "$HOME/.config/background.png"
