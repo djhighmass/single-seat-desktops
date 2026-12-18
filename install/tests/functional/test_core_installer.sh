@@ -49,7 +49,8 @@ ALIASES_FILE="$HOST_HOME/.bash_aliases"
 ADAPTER_LINK=/usr/local/lib/desktop-customize/adapter
 prev_adapter="$(readlink "$ADAPTER_LINK" 2>/dev/null)"
 cleanup() {
-  if [ -n "$prev_adapter" ]; then sudo -n ln -sfn "$prev_adapter" "$ADAPTER_LINK"; else sudo -n rm -f "$ADAPTER_LINK"; fi
+  # A machine from before adapters had wayfire; the new switch-desktop.sh needs a link.
+  sudo -n ln -sfn "${prev_adapter:-desktops/wayfire}" "$ADAPTER_LINK"
   # onboard_user() calls loginctl enable-linger, which keeps a systemd
   # --user instance running independent of any login session -- userdel
   # refuses to remove an account still "in use" by it, so it has to be
@@ -163,5 +164,12 @@ printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
 assert_contains "...and under the old file name" \
   "$(sudo -n cat "/home/$TESTUSER/.config/xfce4/panel/genmon-8.rc" 2>&1)" "panel-extraclock.sh"
 assert_success "...which is carried over to the new file name" -- sudo -n test -f "/home/$TESTUSER/.config/desktop-settings.conf"
+
+# A background picked under one desktop is shown by the other one after the change.
+sudo -n -u "$TESTUSER" bash -c "printf x > ~/.config/background.png; rm -f ~/.config/wayfire.ini ~/.config/wf-shell.ini"
+printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
+  sudo -n env SEAT_DESKTOP=wayfire bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" >/dev/null 2>&1
+assert_contains "a background saved under the other desktop is set on the new one" \
+  "$(sudo -n cat "/home/$TESTUSER/.config/wf-shell.ini" 2>&1)" "image = /home/$TESTUSER/.config/background.png"
 
 summarize_and_exit

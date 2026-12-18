@@ -304,6 +304,12 @@ onboard_user() {
       || warn "$u's saved choices could not be applied -- they can run desktop-customize.sh"
   fi
 
+  # A background picked under the other desktop is shown by this one too.
+  if [ -f "$home/.config/background.png" ]; then
+    runuser -u "$u" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/lib/desktop-customize/adapter/apply --background "$home/.config/background.png" </dev/null >/dev/null \
+      || warn "$u's saved background could not be applied -- they can pick it again with set-background.sh"
+  fi
+
   log "$u has the core desktop. They can run 'desktop-customize.sh' (or use"
   log "Customize Desktop in their own app menu) to add a startup terminal, weather"
   log "or clocks, on their own terms."
