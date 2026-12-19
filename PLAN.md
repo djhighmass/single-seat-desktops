@@ -30,9 +30,10 @@ working.
 | 1 | App cleanup | Done |
 | 2 | Desktop adapter and usability tests | Done |
 | 3 | labwc and quick setup | Done |
-| 4a | Settings file name handled once | In progress |
-| 4b | One adapter entry point | Next |
-| 4c | Wayfire files and `WLR_*` into the wayfire adapter | After 4b |
+| 4a | Settings file name handled once | Done |
+| 4b-1 | The installed adapter half: one `adapter` script (`apply`, `session`) | In progress |
+| 4b-2 | The installer's adapter half: `packages` into `setup`, with stub tests | Next |
+| 4c | Wayfire files and `WLR_*` into the wayfire adapter | After 4b-2 |
 | 4d | Neutral names | After 4c |
 | 5 | Adapter robustness (behaviour fixes) | Later |
 
@@ -97,8 +98,12 @@ Each part leaves all tests passing on both desktops. None changes behaviour.
 - **4a**: the old settings file name (`wayfire-customize.conf`) is written in one helper
   (`files/settings-file.sh`), used by the customizer, backup, restore and the installer.
   Done when the old name appears in that helper only (and the README, tests, and the old command's shim).
-- **4b**: one adapter entry point instead of four scripts; tests with a stub adapter.
-  Done when the shared scripts talk to the adapter only through it.
+- **4b-1**: `desktops/<d>/apply` and `session` become one installed script, `adapter`
+  (`adapter apply ...`, `adapter session`); the installed link points at it. The customizer,
+  `set-background.sh`, `switch-desktop.sh` and the installer call it so. A stub adapter test covers the
+  shared scripts. Done when no shared script runs `adapter/apply` or `adapter/session`.
+- **4b-2**: `packages` becomes a `setup` subcommand; a stub-setup test covers the installer's calls.
+  Done when the installer talks to the desktop only through `setup` and `adapter`.
 - **4c**: `wayfire.ini.tmpl` and the wayfire panel helpers move into the wayfire adapter; the adapter
   sets `WLR_*` and names its compositor process, which `switch-desktop.sh` stops.
   Done when no shared script names a desktop's file or process.
