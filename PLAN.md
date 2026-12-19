@@ -29,8 +29,15 @@ working.
 |---|---|---|
 | 1 | App cleanup | Done |
 | 2 | Desktop adapter and usability tests | Done |
-| 3 | labwc and quick setup | In progress (part 1 merged; labwc adapter in part 2) |
-| 4 | Adapter cleanups | Next, right after part 2 |
+| 3 | labwc and quick setup | Done |
+| 4a | Settings file name handled once | In progress |
+| 4b | One adapter entry point | Next |
+| 4c | Wayfire files and `WLR_*` into the wayfire adapter | After 4b |
+| 4d | Neutral names | After 4c |
+| 5 | Adapter robustness (behaviour fixes) | Later |
+
+Milestone 4 is a refactor with no behaviour change, in four pull requests, one a day.
+Each pull request says in its description what is and is not in it.
 
 ### 1. App cleanup
 
@@ -83,15 +90,25 @@ Done when: the usability tests pass on labwc and still pass on wayfire; one
 settings file drives both; a new container follows the guide with no manual
 file edits.
 
-### 4. Adapter cleanups
+### 4. Adapter cleanups (4a to 4d)
 
-- One adapter entry point instead of four scripts; tests with a stub adapter.
-- `WLR_*` environment set by the adapter, not by `switch-desktop.sh`.
-- `wayfire.ini.tmpl` and the wayfire panel helpers move into the wayfire adapter.
-- The old-name migration (settings file, command, desktop entry) is written once, not in three scripts.
-- Neutral names in the remaining scripts and docs (the installer, its comments).
+Each part leaves all tests passing on both desktops. None changes behaviour.
 
-Done when: all tests pass on both desktops and no shared script names a desktop.
+- **4a**: the old settings file name (`wayfire-customize.conf`) is written in one helper
+  (`files/settings-file.sh`), used by the customizer, backup, restore and the installer.
+  Done when the old name appears in that helper only (and the README, tests, and the old command's shim).
+- **4b**: one adapter entry point instead of four scripts; tests with a stub adapter.
+  Done when the shared scripts talk to the adapter only through it.
+- **4c**: `wayfire.ini.tmpl` and the wayfire panel helpers move into the wayfire adapter; the adapter
+  sets `WLR_*` and names its compositor process, which `switch-desktop.sh` stops.
+  Done when no shared script names a desktop's file or process.
+- **4d**: neutral names in the remaining scripts, comments and docs.
+
+Not in 4a to 4d: write failures reported by the adapters' apply, `systemctl` results checked in the
+customizer, a labwc panel supervisor, partly prepared accounts after a subset install, the wayfire
+wallpaper `sed`, a "shown after the next restart" message, installed shared files replaced atomically
+(an interrupted installer re-run can leave the commands without their helper until it is re-run),
+`restore-user.sh` checking the copy of the saved settings before applying them. These are milestone 5.
 
 ## Phone acceptance (after milestone 3)
 

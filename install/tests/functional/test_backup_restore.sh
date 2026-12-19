@@ -38,6 +38,7 @@ EOF
   printf '\x89PNG\r\n\x1a\nfaketestimage' > "$home/.config/background.png"
 }
 
+use_support   # (the scripts find the settings-file helper through SUPPORT)
 # --- B.1: backup contains only source-of-truth files ---
 setup_customized_home "$SRC_HOME"
 HOME="$SRC_HOME" bash "$FILES/backup-user.sh" "$ARCHIVE" >/dev/null
@@ -48,7 +49,6 @@ assert_eq "the archive contains exactly the source-of-truth files, nothing gener
   "$manifest" "$(printf './\n./background.png\n./desktop-settings.conf\n./timezone\n')"
 
 # --- B.2 / B.3: restore onto a fresh, differently-located home ---
-use_support
 
 mkdir -p "$DST_HOME/.config"
 cp "$FILES/wayfire.ini.tmpl" "$DST_HOME/.config/wayfire.ini"

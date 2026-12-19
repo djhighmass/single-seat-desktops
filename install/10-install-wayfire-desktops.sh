@@ -46,6 +46,8 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 # shellcheck source=lib/common.sh
 source lib/common.sh
+# shellcheck source=files/settings-file.sh
+source files/settings-file.sh
 
 # The desktop to install: its adapter is in desktops/. The machine has one adapter, so a
 # re-run keeps the installed one unless SEAT_DESKTOP says otherwise; a new machine gets labwc.
@@ -208,6 +210,10 @@ done
 # application directories), and neither tool needs root to run.
 log "installing shared app-menu tools (background picker, desktop customizer)"
 install -d -o root -g root -m 755 /usr/local/share/applications
+# The helper the commands below source goes in first, so a run that stops partway never leaves
+# commands without it.
+install -d -o root -g root -m 755 /usr/local/lib/desktop-customize
+install -o root -g root -m 644 files/settings-file.sh /usr/local/lib/desktop-customize/settings-file.sh
 install -o root -g root -m 755 files/set-background.sh /usr/local/bin/set-background.sh
 install -o root -g root -m 755 files/fix-output-mode.sh /usr/local/bin/fix-output-mode.sh
 install -o root -g root -m 755 files/wf-shell-supervisor.sh /usr/local/bin/wf-shell-supervisor.sh
@@ -298,7 +304,7 @@ onboard_user() {
   # Choices the account saved earlier (weather, clocks, terminal) are applied again: a different
   # desktop's files start empty.
   # (An account that only has the file's old name is included: desktop-customize.sh copies it forward.)
-  if [ -f "$home/.config/desktop-settings.conf" ] || [ -f "$home/.config/wayfire-customize.conf" ]; then
+  if saved_settings "$home/.config/desktop-settings.conf" "$home/.config/$OLD_SETTINGS_NAME" >/dev/null; then
     for _ in 1 2 3 4 5 6; do [ -S "/run/user/$uid/bus" ] && break; sleep 0.5; done   # the weather timer needs it
     runuser -u "$u" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/bin/desktop-customize.sh --apply </dev/null >/dev/null \
       || warn "$u's saved choices could not be applied -- they can run desktop-customize.sh"
