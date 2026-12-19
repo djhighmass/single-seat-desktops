@@ -210,6 +210,10 @@ done
 # application directories), and neither tool needs root to run.
 log "installing shared app-menu tools (background picker, desktop customizer)"
 install -d -o root -g root -m 755 /usr/local/share/applications
+# The helper the commands below source goes in first, so a run that stops partway never leaves
+# commands without it.
+install -d -o root -g root -m 755 /usr/local/lib/desktop-customize
+install -o root -g root -m 644 files/settings-file.sh /usr/local/lib/desktop-customize/settings-file.sh
 install -o root -g root -m 755 files/set-background.sh /usr/local/bin/set-background.sh
 install -o root -g root -m 755 files/fix-output-mode.sh /usr/local/bin/fix-output-mode.sh
 install -o root -g root -m 755 files/wf-shell-supervisor.sh /usr/local/bin/wf-shell-supervisor.sh
@@ -240,7 +244,6 @@ rm -rf /usr/local/lib/wayfire-customize   # the old name of this directory
 install -o root -g root -m 755 "$ADAPTER"/{apply,session} "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP/"
 # The installed scripts find the chosen desktop through this link.
 ln -sfn "desktops/$SEAT_DESKTOP" /usr/local/lib/desktop-customize/adapter
-install -o root -g root -m 644 files/settings-file.sh /usr/local/lib/desktop-customize/settings-file.sh
 install -o root -g root -m 644 files/owf-update-weather.sh.tmpl /usr/local/lib/desktop-customize/owf-update-weather.sh.tmpl
 install -o root -g root -m 644 files/panel-weather.sh /usr/local/lib/desktop-customize/panel-weather.sh
 install -o root -g root -m 644 files/owf-weather.service /usr/local/lib/desktop-customize/owf-weather.service
