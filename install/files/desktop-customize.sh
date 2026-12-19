@@ -16,7 +16,7 @@
 #   desktop-customize.sh --apply  re-applies saved answers, no prompts
 #   desktop-customize.sh --show   prints saved answers and exits
 #
-# The choices are desktop-neutral. The desktop's adapter ($SUPPORT/adapter/apply)
+# The choices are desktop-neutral. The desktop's adapter ($SUPPORT/adapter apply)
 # writes them into that desktop's own files, touching only a marked block or a single
 # well-known line -- everything the core installer put there stays untouched.
 #
@@ -58,7 +58,7 @@ load_defaults() {
   WANT_TERMINAL="${WANT_TERMINAL:-$WANT_FOOT}"
   # With neither saved, it is whatever the desktop does now.
   if [ -z "$WANT_TERMINAL" ]; then
-    WANT_TERMINAL="$("$ADAPTER/apply" --detect)"
+    WANT_TERMINAL="$("$ADAPTER" apply --detect)"
   fi
 }
 
@@ -185,8 +185,8 @@ make_helpers() {
 }
 
 main() {
-  [ -x "$ADAPTER/apply" ] || { echo "no desktop adapter in $SUPPORT -- run the core installer first" >&2; exit 1; }
-  "$ADAPTER/apply" --ready || exit 1
+  [ -f "$ADAPTER" ] && [ -x "$ADAPTER" ] || { echo "no desktop adapter in $SUPPORT -- run the core installer first" >&2; exit 1; }
+  "$ADAPTER" apply --ready || exit 1
   local mode=prompt
   case "${1:-}" in
     --show)
@@ -216,7 +216,7 @@ main() {
   make_helpers
   echo
   local rc=0
-  WANT_TERMINAL="$WANT_TERMINAL" WEATHER_CMD="$WEATHER_CMD" CLOCK_CMD="$CLOCK_CMD" "$ADAPTER/apply" || rc=1
+  WANT_TERMINAL="$WANT_TERMINAL" WEATHER_CMD="$WEATHER_CMD" CLOCK_CMD="$CLOCK_CMD" "$ADAPTER" apply || rc=1
   if [ "$rc" = 0 ]; then
     echo "Applied. The autostart-terminal change applies next time this desktop starts."
   else

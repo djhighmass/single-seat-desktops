@@ -173,4 +173,14 @@ printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
 assert_contains "a background saved under the other desktop is set on the new one" \
   "$(sudo -n cat "/home/$TESTUSER/.config/wf-shell.ini" 2>&1)" "image = /home/$TESTUSER/.config/background.png"
 
+# A machine from before the entry point (the link points at the desktop's folder, with apply and
+# session files in it): a re-run keeps its desktop and moves it to the entry point.
+sudo -n bash -c "cd /usr/local/lib/desktop-customize && ln -sfn desktops/wayfire adapter && touch desktops/wayfire/apply desktops/wayfire/session"
+printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
+  sudo -n bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" >/dev/null 2>&1
+assert_eq "a re-run keeps the desktop an older install linked and points at its adapter" \
+  "$(readlink /usr/local/lib/desktop-customize/adapter)" "desktops/wayfire/adapter"
+assert_eq "...and removes the files the adapter replaced" \
+  "$(ls /usr/local/lib/desktop-customize/desktops/wayfire)" "adapter"
+
 summarize_and_exit

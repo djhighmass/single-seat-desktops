@@ -103,7 +103,7 @@ rebuilding a personal environment from scratch after
 `--force-new-user-customizations` resets the core files, or on a fresh
 account. `desktop-customize.sh --apply` re-applies saved answers with no
 prompts; `--show` prints them. The choices are desktop-neutral: the
-desktop's adapter (`desktops/<desktop>/apply`) writes them into that
+desktop's adapter (`desktops/<desktop>/adapter apply`) writes them into that
 desktop's own files. Choices saved before this as `wayfire-customize.conf`
 are copied to the new file on first run (the old one is left alone), and
 `wayfire-customize.sh` still works as the old name.
@@ -232,9 +232,9 @@ On a Pixel 9 Pro XL, with Wayfire's software renderer on crosvm's virtio-gpu, ty
 in a shell or `cat` made the word being typed flicker: erased and retyped on screen
 while the text itself arrived correctly. Plain weston did not do it, and neither did
 voice typing or another keyboard app change it. Starting Wayfire with `-R` (full-output
-repaint) cured it. The wayfire adapter's `session` file now passes `-R` (about 0.15 of
+repaint) cured it. The wayfire adapter's `session` now passes `-R` (about 0.15 of
 one core idle); delete it from the installed
-`/usr/local/lib/desktop-customize/desktops/wayfire/session` if you don't see the
+`/usr/local/lib/desktop-customize/desktops/wayfire/adapter` if you don't see the
 problem. It looks like a damage / buffer-age problem with partial repaints; seen on one
 phone.
 
@@ -366,8 +366,9 @@ install/
   desktops/<desktop>/             an adapter, labwc (the default) or wayfire (one folder per desktop; the installer's SEAT_DESKTOP picks it):
     packages                      its Debian packages
     setup                         its per-user config (labwc: autostart, panel layout; wayfire: wayfire.ini, wf-shell.ini)
-    apply                         writes the neutral choices into them, restarts the panel, shows a background
-    session                       starts the compositor (used by switch-desktop.sh)
+    adapter                       installed on the machine: `adapter apply` writes the neutral choices into them,
+                                  restarts the panel, shows a background; `adapter session` starts the
+                                  compositor (used by switch-desktop.sh)
   files/
     switch-desktop.sh             deployed to /usr/local/bin
     49-self-auth.rules            deployed to /etc/polkit-1/rules.d

@@ -74,5 +74,5 @@ use_support() {
   # The desktop: wayfire unless a test asks for another (use_support labwc).
   local desk="${1:-wayfire}"
   cp -r "$f/desktops/$desk" "$SUPPORT/desktops/"
-  ln -sfn "desktops/$desk" "$SUPPORT/adapter"
+  ln -sfn "desktops/$desk/adapter" "$SUPPORT/adapter"
 }

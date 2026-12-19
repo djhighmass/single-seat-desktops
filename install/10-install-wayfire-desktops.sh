@@ -51,13 +51,14 @@ source files/settings-file.sh
 
 # The desktop to install: its adapter is in desktops/. The machine has one adapter, so a
 # re-run keeps the installed one unless SEAT_DESKTOP says otherwise; a new machine gets labwc.
-installed_desktop="$(basename "$(readlink /usr/local/lib/desktop-customize/adapter 2>/dev/null)")"
+installed_desktop="$(readlink /usr/local/lib/desktop-customize/adapter 2>/dev/null || true)"   # desktops/<desktop>/adapter (or desktops/<desktop>, from before)
+installed_desktop="${installed_desktop%/adapter}"; installed_desktop="${installed_desktop##*/}"
 [ -n "$installed_desktop" ] && [ -d "desktops/$installed_desktop" ] || installed_desktop=
 # (no link, but switch-desktop.sh is deployed: installed before adapters existed, so wayfire)
 [ -n "$installed_desktop" ] || ! [ -f /usr/local/bin/switch-desktop.sh ] || installed_desktop=wayfire
 SEAT_DESKTOP="${SEAT_DESKTOP:-${installed_desktop:-labwc}}"
 ADAPTER="$PWD/desktops/$SEAT_DESKTOP"
-for f in packages setup apply session; do
+for f in packages setup adapter; do
   [ -f "$ADAPTER/$f" ] || die "no desktop '$SEAT_DESKTOP' here (missing desktops/$SEAT_DESKTOP/$f)"
 done
 
@@ -241,9 +242,10 @@ install -o root -g root -m 644 files/local.pkexec-wayland.policy /usr/share/polk
 
 install -d -o root -g root -m 755 "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP"
 rm -rf /usr/local/lib/wayfire-customize   # the old name of this directory
-install -o root -g root -m 755 "$ADAPTER"/{apply,session} "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP/"
+install -o root -g root -m 755 "$ADAPTER/adapter" "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP/"
 # The installed scripts find the chosen desktop through this link.
-ln -sfn "desktops/$SEAT_DESKTOP" /usr/local/lib/desktop-customize/adapter
+ln -sfn "desktops/$SEAT_DESKTOP/adapter" /usr/local/lib/desktop-customize/adapter
+rm -f /usr/local/lib/desktop-customize/desktops/*/{apply,session}   # the files the adapter replaced
 install -o root -g root -m 644 files/owf-update-weather.sh.tmpl /usr/local/lib/desktop-customize/owf-update-weather.sh.tmpl
 install -o root -g root -m 644 files/panel-weather.sh /usr/local/lib/desktop-customize/panel-weather.sh
 install -o root -g root -m 644 files/owf-weather.service /usr/local/lib/desktop-customize/owf-weather.service
@@ -312,7 +314,7 @@ onboard_user() {
 
   # A background picked under the other desktop is shown by this one too.
   if [ -f "$home/.config/background.png" ]; then
-    runuser -u "$u" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/lib/desktop-customize/adapter/apply --background "$home/.config/background.png" </dev/null >/dev/null \
+    runuser -u "$u" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" /usr/local/lib/desktop-customize/adapter apply --background "$home/.config/background.png" </dev/null >/dev/null \
       || warn "$u's saved background could not be applied -- they can pick it again with set-background.sh"
   fi
 

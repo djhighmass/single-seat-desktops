@@ -1,4 +1,0 @@
-#!/bin/bash
-# labwc adapter: start this account's compositor. Run as the user by switch-desktop.sh's
-# systemd unit; replaces itself with labwc, so the unit tracks it.
-exec stdbuf -oL -eL labwc
