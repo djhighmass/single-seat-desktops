@@ -106,7 +106,9 @@ Each part leaves all tests passing on both desktops. None changes behaviour.
 
 Not in 4a to 4d: write failures reported by the adapters' apply, `systemctl` results checked in the
 customizer, a labwc panel supervisor, partly prepared accounts after a subset install, the wayfire
-wallpaper `sed`, a "shown after the next restart" message. These are milestone 5.
+wallpaper `sed`, a "shown after the next restart" message, installed shared files replaced atomically
+(an interrupted installer re-run can leave the commands without their helper until it is re-run),
+`restore-user.sh` checking the copy of the saved settings before applying them. These are milestone 5.
 
 ## Phone acceptance (after milestone 3)
 
