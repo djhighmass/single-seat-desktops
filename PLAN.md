@@ -37,7 +37,7 @@ working.
 | 4d | Neutral names | After 4c |
 | 5 | Adapter robustness (behaviour fixes) | Later |
 
-Milestone 4 is a refactor with no behaviour change, in four pull requests, one a day.
+Milestone 4 is a refactor with no behaviour change, in five pull requests (4a, 4b-1, 4b-2, 4c, 4d), one a day.
 Each pull request says in its description what is and is not in it.
 
 ### 1. App cleanup
@@ -111,7 +111,7 @@ Each part leaves all tests passing on both desktops. None changes behaviour.
 
 Not in 4a to 4d: write failures reported by the adapters' apply, `systemctl` results checked in the
 customizer, a labwc panel supervisor, partly prepared accounts after a subset install, the wayfire
-wallpaper `sed`, a "shown after the next restart" message, installed shared files replaced atomically
+(an interrupted installer re-run can leave the commands without their helper, or the adapter link and its callers on different versions, until it is re-run),
 (an interrupted installer re-run can leave the commands without their helper until it is re-run),
 `restore-user.sh` checking the copy of the saved settings before applying them. These are milestone 5.
 
