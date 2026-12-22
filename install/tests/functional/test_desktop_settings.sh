@@ -103,6 +103,6 @@ assert_eq "...with a failure status" "$([ "$rc" -ne 0 ] && echo failed || echo o
 
 # --- a background that cannot be written is reported ---
 assert_failure "wayfire: a background that cannot be written fails" -- \
-  env -u WAYLAND_DISPLAY WFSHELL_INI=/proc/none/wf-shell.ini "$SUPPORT/adapter/apply" --background "$SCRATCH/none.png"
+  env -u WAYLAND_DISPLAY WFSHELL_INI=/proc/none/wf-shell.ini "$SUPPORT/adapter" apply --background "$SCRATCH/none.png"
 
 summarize_and_exit

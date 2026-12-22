@@ -26,12 +26,12 @@ CONF="$HOME/.config/desktop-settings.conf"
 unset WAYLAND_DISPLAY
 
 # --- not set up yet ---
-assert_failure "an account with no labwc files is not ready" -- "$SUPPORT/adapter/apply" --ready
+assert_failure "an account with no labwc files is not ready" -- "$SUPPORT/adapter" apply --ready
 mkdir -p "$(dirname "$AUTOSTART")"
 printf 'dex --autostart --environment labwc &\nmy-own-program &\n' > "$AUTOSTART"
 autostart_before="$(cat "$AUTOSTART")"
-assert_success "...and one with an autostart file is" -- "$SUPPORT/adapter/apply" --ready
-assert_eq "no startup terminal is detected before the choice" "$("$SUPPORT/adapter/apply" --detect)" "n"
+assert_success "...and one with an autostart file is" -- "$SUPPORT/adapter" apply --ready
+assert_eq "no startup terminal is detected before the choice" "$("$SUPPORT/adapter" apply --detect)" "n"
 
 # --- the choices, applied ---
 cat > "$CONF" <<'EOC'
@@ -46,7 +46,7 @@ EOC
 out="$(bash "$FILES/desktop-customize.sh" --apply 2>&1)"
 assert_eq "applying the choices succeeds" "$?" "0"
 assert_eq "a startup terminal is in the autostart file once" "$(grep -c 'x-terminal-emulator' "$AUTOSTART")" "1"
-assert_eq "...and detected" "$("$SUPPORT/adapter/apply" --detect)" "y"
+assert_eq "...and detected" "$("$SUPPORT/adapter" apply --detect)" "y"
 assert_contains "...and the user's own lines are kept" "$(cat "$AUTOSTART")" "my-own-program &"
 assert_contains "the weather item runs the weather helper, its output in <txt>" "$(cat "$GENMON_DIR/genmon-7.rc")" "panel-weather.sh"
 assert_contains "...wrapped so the panel shows it" "$(cat "$GENMON_DIR/genmon-7.rc")" "<txt>"
@@ -72,7 +72,7 @@ assert_eq "applying twice leaves one startup terminal" "$(grep -c 'x-terminal-em
 printf 'WANT_TERMINAL=n\nWANT_WEATHER=n\nWANT_CLOCK=n\n' > "$CONF"
 bash "$FILES/desktop-customize.sh" --apply >/dev/null 2>&1
 assert_eq "turning them off restores the autostart file exactly" "$(cat "$AUTOSTART")" "$autostart_before"
-assert_eq "...and no terminal is detected" "$("$SUPPORT/adapter/apply" --detect)" "n"
+assert_eq "...and no terminal is detected" "$("$SUPPORT/adapter" apply --detect)" "n"
 assert_eq "...and the weather item shows nothing" "$(grep '^Command=' "$GENMON_DIR/genmon-7.rc")" "Command=printf <txt></txt>"
 assert_eq "...and so does the extra clocks item" "$(grep '^Command=' "$GENMON_DIR/genmon-8.rc")" "Command=printf <txt></txt>"
 
@@ -89,7 +89,7 @@ wait_hidden() { for _ in $(seq 20); do { : < "/proc/$hidden/environ"; } 2>/dev/n
 if wait_hidden; then
   mkdir -p "$SCRATCH/bin2"; printf '#!/bin/sh\necho %s\n' "$hidden" > "$SCRATCH/bin2/pgrep"; chmod +x "$SCRATCH/bin2/pgrep"
   before="$(cat "$GENMON_DIR"/genmon-7.rc "$GENMON_DIR"/genmon-8.rc)"
-  assert_failure "a panel whose environment cannot be read fails the apply" -- env PATH="$SCRATCH/bin2:$PATH" WANT_TERMINAL=n WEATHER_CMD="" CLOCK_CMD="/x/clock.sh" "$SUPPORT/adapter/apply"
+  assert_failure "a panel whose environment cannot be read fails the apply" -- env PATH="$SCRATCH/bin2:$PATH" WANT_TERMINAL=n WEATHER_CMD="" CLOCK_CMD="/x/clock.sh" "$SUPPORT/adapter" apply
   assert_eq "...and leaves the panel files as they were" "$(cat "$GENMON_DIR"/genmon-7.rc "$GENMON_DIR"/genmon-8.rc)" "$before"
 else
   echo "  skip - the test process stays readable here (root with ptrace rights)"
@@ -97,7 +97,7 @@ fi
 kill "$hidden" 2>/dev/null
 
 # --- the background: nothing to restart outside a session, and no failure ---
-assert_success "showing a background outside a session is not an error" -- "$SUPPORT/adapter/apply" --background "$SCRATCH/none.png"
+assert_success "showing a background outside a session is not an error" -- "$SUPPORT/adapter" apply --background "$SCRATCH/none.png"
 printf 'fakeimage' > "$HOME/.config/background.png"
 assert_success "picking the saved background again works" -- bash "$FILES/set-background.sh" --file "$HOME/.config/background.png"
 

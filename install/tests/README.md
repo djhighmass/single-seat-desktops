@@ -102,7 +102,7 @@ buttons are at measured offsets. The panel, background and startup tests are sha
   clock items in the panel's genmon settings are applied, re-applied and turned off, the
   user's own lines are kept, and (as root) `setup create` writes a complete account.
 - **functional/test_wayfire_full_repaint.sh** -- checks the wayfire adapter's `session`
-  script starts wayfire with `-R` (text and syntax only; the real launch is the
+  starts wayfire with `-R` (text and syntax only; the real launch is the
   disruptive test).
 - **functional/test_backup_restore.sh** -- runs the real
   `backup-user.sh`/`restore-user.sh` against scratch `$HOME` directories

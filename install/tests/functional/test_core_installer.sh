@@ -49,8 +49,10 @@ ALIASES_FILE="$HOST_HOME/.bash_aliases"
 ADAPTER_LINK=/usr/local/lib/desktop-customize/adapter
 prev_adapter="$(readlink "$ADAPTER_LINK" 2>/dev/null)"
 cleanup() {
-  # A machine from before adapters had wayfire; the new switch-desktop.sh needs a link.
-  sudo -n ln -sfn "${prev_adapter:-desktops/wayfire}" "$ADAPTER_LINK"
+  # A machine from before adapters had wayfire; the link must end in /adapter (the installer's shape now,
+  # also for a link saved in the older shape, a desktop's folder).
+  prev_adapter="${prev_adapter:-desktops/wayfire}"
+  sudo -n ln -sfn "${prev_adapter%/adapter}/adapter" "$ADAPTER_LINK"
   # onboard_user() calls loginctl enable-linger, which keeps a systemd
   # --user instance running independent of any login session -- userdel
   # refuses to remove an account still "in use" by it, so it has to be
@@ -172,5 +174,15 @@ printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
   sudo -n env SEAT_DESKTOP=wayfire bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" >/dev/null 2>&1
 assert_contains "a background saved under the other desktop is set on the new one" \
   "$(sudo -n cat "/home/$TESTUSER/.config/wf-shell.ini" 2>&1)" "image = /home/$TESTUSER/.config/background.png"
+
+# A machine from before the entry point (the link points at the desktop's folder, with apply and
+# session files in it): a re-run keeps its desktop and moves it to the entry point.
+sudo -n bash -c "cd /usr/local/lib/desktop-customize && ln -sfn desktops/wayfire adapter && touch desktops/wayfire/apply desktops/wayfire/session"
+printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
+  sudo -n bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" >/dev/null 2>&1
+assert_eq "a re-run keeps the desktop an older install linked and points at its adapter" \
+  "$(readlink /usr/local/lib/desktop-customize/adapter)" "desktops/wayfire/adapter"
+assert_eq "...and removes the files the adapter replaced" \
+  "$(ls /usr/local/lib/desktop-customize/desktops/wayfire)" "adapter"
 
 summarize_and_exit

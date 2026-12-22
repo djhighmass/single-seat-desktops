@@ -82,9 +82,10 @@ it as visibly disruptive to whatever is currently on the real display.
 ## Architecture
 
 **Each desktop sits behind an adapter** (`install/desktops/<desktop>/`:
-`packages`, `setup`, `apply`, `session`; the installer's `SEAT_DESKTOP` picks it, default labwc; installed scripts
+`packages`, `setup` (repo only, run by the installer) and `adapter` (installed; `adapter apply`, `adapter session`);
+the installer's `SEAT_DESKTOP` picks it, default labwc; installed scripts
 find it through `/usr/local/lib/desktop-customize/adapter`).
-The shared scripts never write a desktop's files themselves (`set-background.sh` asks the adapter's `apply --background`).
+The shared scripts never write a desktop's files themselves (`set-background.sh` asks `adapter apply --background`).
 
 **Core vs. personal customization are deliberately separate scripts, run
 by different people/privilege levels.** `10-install-wayfire-desktops.sh`

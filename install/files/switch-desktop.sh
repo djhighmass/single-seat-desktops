@@ -51,11 +51,11 @@ LOG="/tmp/switch-desktop-${TARGET_USER}.log"
 DESKTOP_LOG="/tmp/${TARGET_USER}-desktop.log"
 UNIT="seat-desktop-${TARGET_USER}.service"
 # The desktop's adapter starts the compositor (installed by the core installer).
-SESSION="/usr/local/lib/desktop-customize/adapter/session"
+ADAPTER="/usr/local/lib/desktop-customize/adapter"
 GENERATION_FILE="/tmp/switch-desktop.current"
 
-# Before anything is touched (a running switch's token included): no session script, no switch.
-[ -x "$SESSION" ] || { echo "FATAL: $SESSION is missing -- run the core installer again." >&2; exit 1; }
+# Before anything is touched (a running switch's token included): no adapter, no switch.
+[ -f "$ADAPTER" ] && [ -x "$ADAPTER" ] || { echo "FATAL: $ADAPTER is missing -- run the core installer again." >&2; exit 1; }
 
 # These land in /tmp named after the target user, readable only by whoever
 # creates them (the host account) thanks to the umask below -- other
@@ -169,7 +169,7 @@ sudo -n systemd-run \
   --setenv=WLR_NO_HARDWARE_CURSORS=1 \
   --setenv=WLR_DRM_NO_ATOMIC=1 \
   --setenv=TZ="$TARGET_TZ" \
-  -- stdbuf -oL -eL bash -lc "cd '${TARGET_HOME}'; unset DISPLAY WAYLAND_DISPLAY; exec '${SESSION}'"
+  -- stdbuf -oL -eL bash -lc "cd '${TARGET_HOME}'; unset DISPLAY WAYLAND_DISPLAY; exec '${ADAPTER}' session"
 echo "launched as ${UNIT} -- the compositor's own log is ${DESKTOP_LOG} (or: journalctl -u ${UNIT})"
 
 rollback() {

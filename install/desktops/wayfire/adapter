@@ -1,14 +1,18 @@
 #!/bin/bash
 # wayfire adapter: apply the desktop-neutral choices to wayfire's own files.
-# Run as the user, by desktop-customize.sh (never by hand).
+# Installed on the machine; run as the user.
 #
-#   apply            write the choices given in the environment:
+#   adapter session   start this account's compositor (switch-desktop.sh's systemd unit runs this)
+#
+# What desktop-customize.sh and set-background.sh call (never by hand):
+#
+#   adapter apply            write the choices given in the environment:
 #                      WANT_TERMINAL=y|n   open a terminal at startup
 #                      WEATHER_CMD         panel command for weather, or empty for none
 #                      CLOCK_CMD           panel command for extra clocks, or empty
-#   apply --background FILE   show FILE as the background now (it is already ~/.config/background.png)
-#   apply --ready    exit 0 if this account's wayfire is set up, else say so and exit 1
-#   apply --detect   print y or n: does this desktop open a terminal at startup now?
+#   adapter apply --background FILE   show FILE as the background now (it is already ~/.config/background.png)
+#   adapter apply --ready    exit 0 if this account's wayfire is set up, else say so and exit 1
+#   adapter apply --detect   print y or n: does this desktop open a terminal at startup now?
 #
 # Only a single `term1 =` line in wayfire.ini and a marked block in wf-shell.ini are
 # touched. WAYFIRE_INI and WFSHELL_INI are overridden only by install/tests/.
@@ -94,18 +98,36 @@ restart_panel_if_running() {
   fi
 }
 
+apply_main() {
+  case "${1:-}" in
+    --ready)
+      [ -f "$WAYFIRE_INI" ] || { echo "no $WAYFIRE_INI -- run the core installer for this account first" >&2; exit 1; }
+      ;;
+    --detect)
+      grep -q '^term1 = ' "$WAYFIRE_INI" 2>/dev/null && echo y || echo n
+      ;;
+    --background) set_background "${2:?usage: adapter apply --background FILE}" ;;
+    "")
+      apply_wayfire_ini
+      apply_wfshell_ini
+      restart_panel_if_running
+      ;;
+    *) echo "usage: adapter apply [--ready|--detect|--background FILE]" >&2; exit 1 ;;
+  esac
+}
+
+# Start this account's compositor. Run as the user by switch-desktop.sh's systemd unit;
+# replaces itself with the compositor, so the unit tracks it.
+session_main() {
+  export WAYFIRE_CONFIG_FILE="$HOME/.config/wayfire.ini"
+  # -R (--damage-rerender) repaints the whole output each frame. Without it, on a phone VM
+  # (pixman renderer, virtio-gpu) the word being typed is erased and retyped on screen.
+  # Costs about 0.15 of one core idle; delete -R if you don't see the problem.
+  exec stdbuf -oL -eL wayfire -R
+}
+
 case "${1:-}" in
-  --ready)
-    [ -f "$WAYFIRE_INI" ] || { echo "no $WAYFIRE_INI -- run the core installer for this account first" >&2; exit 1; }
-    ;;
-  --detect)
-    grep -q '^term1 = ' "$WAYFIRE_INI" 2>/dev/null && echo y || echo n
-    ;;
-  --background) set_background "${2:?usage: apply --background FILE}" ;;
-  "")
-    apply_wayfire_ini
-    apply_wfshell_ini
-    restart_panel_if_running
-    ;;
-  *) echo "usage: apply [--ready|--detect|--background FILE]" >&2; exit 1 ;;
+  apply) shift; apply_main "$@" ;;
+  session) session_main ;;
+  *) echo "usage: adapter apply [--ready|--detect|--background FILE] | adapter session" >&2; exit 1 ;;
 esac
