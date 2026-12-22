@@ -58,7 +58,7 @@ installed_desktop="${installed_desktop%/adapter}"; installed_desktop="${installe
 [ -n "$installed_desktop" ] || ! [ -f /usr/local/bin/switch-desktop.sh ] || installed_desktop=wayfire
 SEAT_DESKTOP="${SEAT_DESKTOP:-${installed_desktop:-labwc}}"
 ADAPTER="$PWD/desktops/$SEAT_DESKTOP"
-for f in packages setup adapter; do
+for f in setup adapter; do
   [ -f "$ADAPTER/$f" ] || die "no desktop '$SEAT_DESKTOP' here (missing desktops/$SEAT_DESKTOP/$f)"
 done
 
@@ -172,7 +172,7 @@ fi
 log "installing shared prerequisites"
 # inotify-tools: wayland-share-check.sh waits for weston.socket with inotifywait.
 # shellcheck disable=SC2046
-pkg_ensure $(cat "$ADAPTER/packages") seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools
+pkg_ensure $("$ADAPTER/setup" packages) seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools
 ensure_terminal
 
 command -v curl >/dev/null || die "curl failed to install -- check apt/network and re-run"

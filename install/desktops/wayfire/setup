@@ -2,6 +2,7 @@
 # wayfire adapter: this account's wayfire config files. Run as root by the core
 # installer, from the repo only (it is not installed on the machine).
 #
+#   setup packages                  print its Debian packages
 #   setup migrate <user> <home>     add the current core settings to an existing wayfire.ini
 #   setup configured <home>         exit 0 if wayfire.ini exists
 #   setup create <user> <home>      write a new wayfire.ini and wf-shell.ini (the panel's
@@ -105,9 +106,10 @@ create() {
 }
 
 case "${1:-}" in
+  packages) echo wayfire wf-shell ;;
   # WAYFIRE_INI is overridden only by install/tests/.
   migrate) ensure_core_wayfire_ini "$2" "${WAYFIRE_INI:-$3/.config/wayfire.ini}" ;;
   configured) [ -f "$2/.config/wayfire.ini" ] ;;
   create) create "$2" "$3" ;;
-  *) echo "usage: setup migrate|configured|create ..." >&2; exit 1 ;;
+  *) echo "usage: setup packages|migrate|configured|create ..." >&2; exit 1 ;;
 esac

@@ -2,6 +2,7 @@
 # labwc adapter: this account's labwc and panel files. Run as root by the core
 # installer, from the repo only (it is not installed on the machine).
 #
+#   setup packages                  print its Debian packages
 #   setup migrate <user> <home>     nothing to bring up to date yet
 #   setup configured <home>         exit 0 if setup finished
 #   setup create <user> <home>      write labwc's autostart and environment and the panel's
@@ -54,8 +55,9 @@ AUTOSTART
 }
 
 case "${1:-}" in
+  packages) echo labwc xfce4-panel xfce4-genmon-plugin xfce4-pulseaudio-plugin xfce4-whiskermenu-plugin swaybg ;;
   migrate) ;;
   configured) [ -f "$2/.config/xfce4/panel/genmon-6.rc" ] ;;
   create) create "$2" "$3" ;;
-  *) echo "usage: setup migrate|configured|create ..." >&2; exit 1 ;;
+  *) echo "usage: setup packages|migrate|configured|create ..." >&2; exit 1 ;;
 esac
