@@ -73,7 +73,7 @@ assert_eq "the desktop has a real logind session (the pkexec/lxpolkit fix)" "$se
 # screen on virtio-gpu + pixman. The static test only checks the script text;
 # this checks the command line of the wayfire that actually came up.
 # The unit is active before its login shell has exec'd the compositor, so wait for it.
-DESKTOP_NAME="$(basename "$(readlink -f /usr/local/lib/desktop-customize/adapter)")"
+DESKTOP_NAME="$(basename "$(dirname "$(readlink -f /usr/local/lib/desktop-customize/adapter)")")"   # .../desktops/<desktop>/adapter
 wf_real=
 for _ in $(seq 20); do
   wf_real="$(pgrep -u "$TESTUSER" -x "$DESKTOP_NAME" | head -1)"

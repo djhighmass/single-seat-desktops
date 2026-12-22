@@ -49,8 +49,10 @@ ALIASES_FILE="$HOST_HOME/.bash_aliases"
 ADAPTER_LINK=/usr/local/lib/desktop-customize/adapter
 prev_adapter="$(readlink "$ADAPTER_LINK" 2>/dev/null)"
 cleanup() {
-  # A machine from before adapters had wayfire; the new switch-desktop.sh needs a link.
-  sudo -n ln -sfn "${prev_adapter:-desktops/wayfire}" "$ADAPTER_LINK"
+  # A machine from before adapters had wayfire; the link must end in /adapter (the installer's shape now,
+  # also for a link saved in the older shape, a desktop's folder).
+  prev_adapter="${prev_adapter:-desktops/wayfire}"
+  sudo -n ln -sfn "${prev_adapter%/adapter}/adapter" "$ADAPTER_LINK"
   # onboard_user() calls loginctl enable-linger, which keeps a systemd
   # --user instance running independent of any login session -- userdel
   # refuses to remove an account still "in use" by it, so it has to be
