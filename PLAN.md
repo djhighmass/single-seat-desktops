@@ -31,8 +31,8 @@ working.
 | 2 | Desktop adapter and usability tests | Done |
 | 3 | labwc and quick setup | Done |
 | 4a | Settings file name handled once | Done |
-| 4b-1 | The installed adapter half: one `adapter` script (`apply`, `session`) | In progress |
-| 4b-2 | The installer's adapter half: `packages` into `setup`, with stub tests | Next |
+| 4b-1 | The installed adapter half: one `adapter` script (`apply`, `session`) | Done |
+| 4b-2 | The installer's adapter half: `packages` into `setup`, with stub tests | In progress |
 | 4c | Wayfire files and `WLR_*` into the wayfire adapter | After 4b-2 |
 | 4d | Neutral names | After 4c |
 | 5 | Adapter robustness (behaviour fixes) | Later |
