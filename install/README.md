@@ -364,8 +364,8 @@ install/
   10-install-wayfire-desktops.sh  core installer (no personal-taste prompts)
   lib/common.sh                   shared shell helpers
   desktops/<desktop>/             an adapter, labwc (the default) or wayfire (one folder per desktop; the installer's SEAT_DESKTOP picks it):
-    packages                      its Debian packages
-    setup                         its per-user config (labwc: autostart, panel layout; wayfire: wayfire.ini, wf-shell.ini)
+    setup                         `setup packages` lists its Debian packages; the rest is its per-user config
+                                  (labwc: autostart, panel layout; wayfire: wayfire.ini, wf-shell.ini)
     adapter                       installed on the machine: `adapter apply` writes the neutral choices into them,
                                   restarts the panel, shows a background; `adapter session` starts the
                                   compositor (used by switch-desktop.sh)

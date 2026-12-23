@@ -49,6 +49,8 @@ ALIASES_FILE="$HOST_HOME/.bash_aliases"
 ADAPTER_LINK=/usr/local/lib/desktop-customize/adapter
 prev_adapter="$(readlink "$ADAPTER_LINK" 2>/dev/null)"
 cleanup() {
+  sudo -n rm -rf /usr/local/lib/desktop-customize/desktops/stub
+  sudo -n rm -rf "$SCRATCH"   # this trap replaces the one in testlib.sh; the stub run leaves root-owned files in it
   # A machine from before adapters had wayfire; the link must end in /adapter (the installer's shape now,
   # also for a link saved in the older shape, a desktop's folder).
   prev_adapter="${prev_adapter:-desktops/wayfire}"
@@ -184,5 +186,36 @@ assert_eq "a re-run keeps the desktop an older install linked and points at its 
   "$(readlink /usr/local/lib/desktop-customize/adapter)" "desktops/wayfire/adapter"
 assert_eq "...and removes the files the adapter replaced" \
   "$(ls /usr/local/lib/desktop-customize/desktops/wayfire)" "adapter"
+
+# The installer talks to a desktop only through its `setup` (packages, migrate, configured, create) and
+# its `adapter`. A stub desktop records the calls; a copy of the installer finds it in its own folder.
+STUBINST="$SCRATCH/install"; STUBLOG="$SCRATCH/setup.log"
+cp -r "$INSTALL_DIR" "$STUBINST"
+mkdir -p "$STUBINST/desktops/stub"
+cat > "$STUBINST/desktops/stub/setup" <<'STUB'
+#!/bin/bash
+echo "$*" >> "$STUBLOG"
+case "${1:-}" in
+  packages) echo jq ;;
+  configured) [ -f "$STUBLOG.configured" ] ;;
+esac
+STUB
+# The adapter is a real one: the installer publishes it to the machine, where other accounts' tools use it.
+cp "$INSTALL_DIR/desktops/wayfire/adapter" "$STUBINST/desktops/stub/adapter"
+chmod 755 "$STUBINST/desktops/stub/setup"
+stub_run() {
+  printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
+    sudo -n env SEAT_DESKTOP=stub STUBLOG="$STUBLOG" bash "$STUBINST/10-install-wayfire-desktops.sh" "$@" >/dev/null 2>&1
+}
+stub_run
+assert_contains "the installer asks the desktop for its packages" "$(sudo -n cat "$STUBLOG")" "packages"
+assert_contains "...lets it migrate the account's files" "$(sudo -n cat "$STUBLOG")" "migrate $TESTUSER /home/$TESTUSER"
+assert_contains "...asks whether the account is configured" "$(sudo -n cat "$STUBLOG")" "configured /home/$TESTUSER"
+assert_contains "...and has it create the files when not" "$(sudo -n cat "$STUBLOG")" "create $TESTUSER /home/$TESTUSER"
+sudo -n rm -f "$STUBLOG"; sudo -n touch "$STUBLOG.configured"
+stub_run
+assert_eq "a configured account is not created again" "$(sudo -n grep -c '^create' "$STUBLOG")" "0"
+# Put the machine's own adapter back now, so nothing else is left using the stub's folder.
+sudo -n ln -sfn desktops/wayfire/adapter "$ADAPTER_LINK"; sudo -n rm -rf /usr/local/lib/desktop-customize/desktops/stub
 
 summarize_and_exit
