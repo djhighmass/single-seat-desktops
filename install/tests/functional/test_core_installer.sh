@@ -50,6 +50,7 @@ ADAPTER_LINK=/usr/local/lib/desktop-customize/adapter
 prev_adapter="$(readlink "$ADAPTER_LINK" 2>/dev/null)"
 cleanup() {
   sudo -n rm -rf /usr/local/lib/desktop-customize/desktops/stub
+  sudo -n rm -rf "$SCRATCH"   # this trap replaces the one in testlib.sh; the stub run leaves root-owned files in it
   # A machine from before adapters had wayfire; the link must end in /adapter (the installer's shape now,
   # also for a link saved in the older shape, a desktop's folder).
   prev_adapter="${prev_adapter:-desktops/wayfire}"
