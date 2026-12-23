@@ -200,8 +200,9 @@ case "${1:-}" in
   configured) [ -f "$STUBLOG.configured" ] ;;
 esac
 STUB
-printf '#!/bin/bash\n[ "${1:-} ${2:-}" = "apply --detect" ] && echo n\nexit 0\n' > "$STUBINST/desktops/stub/adapter"
-chmod 755 "$STUBINST/desktops/stub/setup" "$STUBINST/desktops/stub/adapter"
+# The adapter is a real one: the installer publishes it to the machine, where other accounts' tools use it.
+cp "$INSTALL_DIR/desktops/wayfire/adapter" "$STUBINST/desktops/stub/adapter"
+chmod 755 "$STUBINST/desktops/stub/setup"
 stub_run() {
   printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
     sudo -n env SEAT_DESKTOP=stub STUBLOG="$STUBLOG" bash "$STUBINST/10-install-wayfire-desktops.sh" "$@" >/dev/null 2>&1
@@ -214,5 +215,7 @@ assert_contains "...and has it create the files when not" "$(sudo -n cat "$STUBL
 sudo -n rm -f "$STUBLOG"; sudo -n touch "$STUBLOG.configured"
 stub_run
 assert_eq "a configured account is not created again" "$(sudo -n grep -c '^create' "$STUBLOG")" "0"
+# Put the machine's own adapter back now, so nothing else is left using the stub's folder.
+sudo -n ln -sfn desktops/wayfire/adapter "$ADAPTER_LINK"; sudo -n rm -rf /usr/local/lib/desktop-customize/desktops/stub
 
 summarize_and_exit
