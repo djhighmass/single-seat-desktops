@@ -368,7 +368,8 @@ install/
                                   (labwc: autostart, panel layout; wayfire: wayfire.ini, wf-shell.ini)
     adapter                       installed on the machine: `adapter apply` writes the neutral choices into them,
                                   restarts the panel, shows a background; `adapter session` starts the
-                                  compositor (used by switch-desktop.sh)
+                                  compositor with its `WLR_*` settings and `adapter compositors` names its
+                                  process (both used by switch-desktop.sh)
   files/
     switch-desktop.sh             deployed to /usr/local/bin
     49-self-auth.rules            deployed to /etc/polkit-1/rules.d

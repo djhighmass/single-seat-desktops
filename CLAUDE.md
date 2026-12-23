@@ -82,7 +82,7 @@ it as visibly disruptive to whatever is currently on the real display.
 ## Architecture
 
 **Each desktop sits behind an adapter** (`install/desktops/<desktop>/`:
-`setup` (repo only, run by the installer: `setup packages|migrate|configured|create`) and `adapter` (installed; `adapter apply`, `adapter session`);
+`setup` (repo only, run by the installer: `setup packages|migrate|configured|create`) and `adapter` (installed; `adapter apply`, `adapter session`, `adapter compositors`);
 the installer's `SEAT_DESKTOP` picks it, default labwc; installed scripts
 find it through `/usr/local/lib/desktop-customize/adapter`).
 The shared scripts never write a desktop's files themselves (`set-background.sh` asks `adapter apply --background`).

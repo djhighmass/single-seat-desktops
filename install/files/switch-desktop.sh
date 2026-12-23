@@ -26,9 +26,8 @@
 # logind session id, which is enough for pkexec to route through the
 # session's own lxpolkit GUI agent instead of ever reaching that fallback.
 #
-# WLR_BACKENDS is forced explicitly so wlroots can't be misled into an
-# X11/nested-Wayland backend by a stale DISPLAY/WAYLAND_DISPLAY export in
-# the target user's own shell startup files.
+# The adapter's `session` sets the WLR_* variables (the backends explicitly, so wlroots
+# can't be misled into an X11/nested-Wayland one by the user's own shell startup files).
 #
 # No confirm-window timeout: once the desktop is up it stays up indefinitely.
 # The only automatic rollback is if the compositor itself exits/crashes, so
@@ -93,7 +92,11 @@ sudo -n systemctl stop --quiet 'seat-desktop-*.service' 'wayfire-*.service' 2>/d
 # the weston rollback -- fail with "Device or resource busy", so it's
 # worth being thorough here rather than assuming the unit-based stop
 # above always covers it.
-for c in wayfire labwc; do sudo -n pkill -9 -x "$c" 2>/dev/null; done
+# (Each installed desktop's adapter names its compositor process.)
+for a in /usr/local/lib/desktop-customize/desktops/*/adapter; do
+  [ -x "$a" ] || continue
+  for c in $("$a" compositors 2>/dev/null); do sudo -n pkill -9 -x "$c" 2>/dev/null; done
+done
 sleep 1
 
 echo "clearing any stale wayland-* socket/lock files for ${TARGET_USER} so it always binds wayland-0"
@@ -164,10 +167,6 @@ sudo -n systemd-run \
   --property=StandardError=inherit \
   --setenv=XDG_RUNTIME_DIR="/run/user/${TARGET_UID}" \
   --setenv=HOME="$TARGET_HOME" \
-  --setenv=WLR_BACKENDS=drm,libinput \
-  --setenv=WLR_RENDERER=pixman \
-  --setenv=WLR_NO_HARDWARE_CURSORS=1 \
-  --setenv=WLR_DRM_NO_ATOMIC=1 \
   --setenv=TZ="$TARGET_TZ" \
   -- stdbuf -oL -eL bash -lc "cd '${TARGET_HOME}'; unset DISPLAY WAYLAND_DISPLAY; exec '${ADAPTER}' session"
 echo "launched as ${UNIT} -- the compositor's own log is ${DESKTOP_LOG} (or: journalctl -u ${UNIT})"

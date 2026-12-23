@@ -243,6 +243,11 @@ install -o root -g root -m 644 files/local.pkexec-wayland.policy /usr/share/polk
 install -d -o root -g root -m 755 "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP"
 rm -rf /usr/local/lib/wayfire-customize   # the old name of this directory
 install -o root -g root -m 755 "$ADAPTER/adapter" "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP/"
+# Desktops installed earlier keep their adapter current too: switch-desktop.sh asks each for its compositor.
+for d in /usr/local/lib/desktop-customize/desktops/*/; do
+  d="${d%/}"; d="${d##*/}"
+  [ -f "desktops/$d/adapter" ] && install -o root -g root -m 755 "desktops/$d/adapter" "/usr/local/lib/desktop-customize/desktops/$d/"
+done
 # The installed scripts find the chosen desktop through this link.
 ln -sfn "desktops/$SEAT_DESKTOP/adapter" /usr/local/lib/desktop-customize/adapter
 rm -f /usr/local/lib/desktop-customize/desktops/*/{apply,session}   # the files the adapter replaced
