@@ -32,12 +32,13 @@ working.
 | 3 | labwc and quick setup | Done |
 | 4a | Settings file name handled once | Done |
 | 4b-1 | The installed adapter half: one `adapter` script (`apply`, `session`) | Done |
-| 4b-2 | The installer's adapter half: `packages` into `setup`, with stub tests | In progress |
-| 4c | Wayfire files and `WLR_*` into the wayfire adapter | After 4b-2 |
-| 4d | Neutral names | After 4c |
+| 4b-2 | The installer's adapter half: `packages` into `setup`, with stub tests | Done |
+| 4c-1 | `WLR_*` into each adapter's `session`; `adapter compositors` for `switch-desktop.sh` | In progress |
+| 4c-2 | Wayfire-only files (`wayfire.ini.tmpl`, `wf-shell-supervisor.sh`) into the wayfire adapter | After 4c-1 |
+| 4d | Neutral names | After 4c-2 |
 | 5 | Adapter robustness (behaviour fixes) | Later |
 
-Milestone 4 is a refactor with no behaviour change, in five pull requests (4a, 4b-1, 4b-2, 4c, 4d), one a day.
+Milestone 4 is a refactor with no behaviour change, in six pull requests (4a, 4b-1, 4b-2, 4c-1, 4c-2, 4d), one a day.
 Each pull request says in its description what is and is not in it.
 
 ### 1. App cleanup
@@ -104,9 +105,12 @@ Each part leaves all tests passing on both desktops. None changes behaviour.
   shared scripts. Done when no shared script runs `adapter/apply` or `adapter/session`.
 - **4b-2**: `packages` becomes a `setup` subcommand; a stub-setup test covers the installer's calls.
   Done when the installer talks to the desktop only through `setup` and `adapter`.
-- **4c**: `wayfire.ini.tmpl` and the wayfire panel helpers move into the wayfire adapter; the adapter
-  sets `WLR_*` and names its compositor process, which `switch-desktop.sh` stops.
-  Done when no shared script names a desktop's file or process.
+- **4c-1**: each adapter's `session` sets the `WLR_*` variables, and `adapter compositors` names its
+  compositor process; `switch-desktop.sh` stops what the installed adapters name. A test runs both
+  adapters' `session` against a stub. Done when `switch-desktop.sh` names no `WLR_*` and no compositor.
+- **4c-2**: `wayfire.ini.tmpl` and `wf-shell-supervisor.sh` move into `desktops/wayfire/`, installed
+  with the wayfire adapter (`wayland-share-check.sh` and `fix-output-mode.sh` stay: the host's weston and
+  both desktops use them). Done when no shared file is wayfire's.
 - **4d**: neutral names in the remaining scripts, comments and docs.
 
 Not in 4a to 4d: write failures reported by the adapters' apply, `systemctl` results checked in the
