@@ -3,6 +3,7 @@
 # Installed on the machine; run as the user.
 #
 #   adapter session   start this account's compositor (switch-desktop.sh's systemd unit runs this)
+#   adapter compositors   print the compositor's process name(s), for switch-desktop.sh to stop
 #
 # What desktop-customize.sh and set-background.sh call (never by hand):
 #
@@ -110,11 +111,15 @@ apply_main() {
 # Start this account's compositor. Run as the user by switch-desktop.sh's systemd unit;
 # replaces itself with the compositor, so the unit tracks it.
 session_main() {
+  # Software rendering on a phone VM with no GPU acceleration. The backends are set explicitly so
+  # wlroots can't be misled into an X11 or nested-Wayland one by a stale DISPLAY/WAYLAND_DISPLAY.
+  export WLR_BACKENDS=drm,libinput WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 WLR_DRM_NO_ATOMIC=1
   exec stdbuf -oL -eL labwc
 }
 
 case "${1:-}" in
   apply) shift; apply_main "$@" ;;
   session) session_main ;;
-  *) echo "usage: adapter apply [--ready|--detect|--background FILE] | adapter session" >&2; exit 1 ;;
+  compositors) echo labwc ;;
+  *) echo "usage: adapter apply [--ready|--detect|--background FILE] | adapter session | adapter compositors" >&2; exit 1 ;;
 esac
