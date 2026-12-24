@@ -157,11 +157,11 @@ assert_eq "the host still owns its .bash_aliases after the installer rewrote it"
 # Changing the desktop: the account's saved choices are applied to the new desktop's files.
 # (This installs labwc on the box, so it is for a container or a throwaway machine.)
 sudo -n -u "$TESTUSER" bash -c "printf 'WANT_CLOCK=y\nCLOCK_SPEC=UTC:Etc/UTC\n' > ~/.config/desktop-settings.conf"
-# (the wayfire adapter installed earlier is an old one, without `compositors`)
-sudo -n bash -c "printf '#!/bin/bash\nexit 1\n' > /usr/local/lib/desktop-customize/desktops/wayfire/adapter"
+# (a machine that never had the wayfire adapter, as one from before adapters existed)
+sudo -n rm -rf /usr/local/lib/desktop-customize/desktops/wayfire
 printf '%s\n%s\n%s\n' "$HOST_USER" "$index" "Etc/UTC" | \
   sudo -n env SEAT_DESKTOP=labwc bash "$INSTALL_DIR/10-install-wayfire-desktops.sh" >/dev/null 2>&1
-assert_eq "a desktop installed earlier keeps a current adapter, for switch-desktop.sh to ask" \
+assert_eq "installing one desktop installs every adapter, so switch-desktop.sh finds the other one's compositor" \
   "$(/usr/local/lib/desktop-customize/desktops/wayfire/adapter compositors)" "wayfire"
 assert_contains "a saved clock choice is applied to the new desktop" \
   "$(sudo -n cat "/home/$TESTUSER/.config/xfce4/panel/genmon-8.rc" 2>&1)" "panel-extraclock.sh"

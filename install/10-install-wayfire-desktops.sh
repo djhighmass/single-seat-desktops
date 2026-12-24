@@ -240,13 +240,13 @@ install -o root -g root -m 755 files/pkexec-wayland /usr/local/bin/pkexec-waylan
 install -o root -g root -m 755 files/pkexec-wayland-helper /usr/local/bin/pkexec-wayland-helper
 install -o root -g root -m 644 files/local.pkexec-wayland.policy /usr/share/polkit-1/actions/local.pkexec-wayland.policy
 
-install -d -o root -g root -m 755 "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP"
 rm -rf /usr/local/lib/wayfire-customize   # the old name of this directory
-install -o root -g root -m 755 "$ADAPTER/adapter" "/usr/local/lib/desktop-customize/desktops/$SEAT_DESKTOP/"
-# Desktops installed earlier keep their adapter current too: switch-desktop.sh asks each for its compositor.
-for d in /usr/local/lib/desktop-customize/desktops/*/; do
-  d="${d%/}"; d="${d##*/}"
-  [ -f "desktops/$d/adapter" ] && install -o root -g root -m 755 "desktops/$d/adapter" "/usr/local/lib/desktop-customize/desktops/$d/"
+# Every desktop's adapter is installed, not only the chosen one: switch-desktop.sh asks each for the
+# compositor to stop, so a process left by another desktop (or an older install) is still found.
+for a in desktops/*/adapter; do
+  d="${a%/adapter}"; d="${d##*/}"
+  install -d -o root -g root -m 755 "/usr/local/lib/desktop-customize/desktops/$d"
+  install -o root -g root -m 755 "$a" "/usr/local/lib/desktop-customize/desktops/$d/"
 done
 # The installed scripts find the chosen desktop through this link.
 ln -sfn "desktops/$SEAT_DESKTOP/adapter" /usr/local/lib/desktop-customize/adapter
