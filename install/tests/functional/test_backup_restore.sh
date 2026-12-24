@@ -22,7 +22,7 @@ ARCHIVE="$SCRATCH/backup.tar.gz"
 setup_customized_home() {
   local home="$1"
   mkdir -p "$home/.config"
-  cp "$FILES/wayfire.ini.tmpl" "$home/.config/wayfire.ini"
+  cp "$FILES/../desktops/wayfire/wayfire.ini.tmpl" "$home/.config/wayfire.ini"
   echo "[panel]" > "$home/.config/wf-shell.ini"
   echo "Australia/Brisbane" > "$home/.config/timezone"
   cat > "$home/.config/desktop-settings.conf" <<'EOF'
@@ -51,7 +51,7 @@ assert_eq "the archive contains exactly the source-of-truth files, nothing gener
 # --- B.2 / B.3: restore onto a fresh, differently-located home ---
 
 mkdir -p "$DST_HOME/.config"
-cp "$FILES/wayfire.ini.tmpl" "$DST_HOME/.config/wayfire.ini"
+cp "$FILES/../desktops/wayfire/wayfire.ini.tmpl" "$DST_HOME/.config/wayfire.ini"
 echo "[panel]" > "$DST_HOME/.config/wf-shell.ini"
 
 PATH="$SCRATCH/bin:$PATH"
@@ -94,7 +94,7 @@ assert_eq "backing up the restored account matches the original backup's conf" \
 # --- B.5: partial backup (background only) degrades gracefully ---
 PARTIAL_HOME="$SCRATCH/partial-home"
 mkdir -p "$PARTIAL_HOME/.config"
-cp "$FILES/wayfire.ini.tmpl" "$PARTIAL_HOME/.config/wayfire.ini"
+cp "$FILES/../desktops/wayfire/wayfire.ini.tmpl" "$PARTIAL_HOME/.config/wayfire.ini"
 echo "[panel]" > "$PARTIAL_HOME/.config/wf-shell.ini"
 printf 'onlyabackground' > "$PARTIAL_HOME/.config/background.png"
 
@@ -103,7 +103,7 @@ HOME="$PARTIAL_HOME" bash "$FILES/backup-user.sh" "$PARTIAL_ARCHIVE" >/dev/null
 
 RESTORE_TARGET="$SCRATCH/restore-target-home"
 mkdir -p "$RESTORE_TARGET/.config"
-cp "$FILES/wayfire.ini.tmpl" "$RESTORE_TARGET/.config/wayfire.ini"
+cp "$FILES/../desktops/wayfire/wayfire.ini.tmpl" "$RESTORE_TARGET/.config/wayfire.ini"
 echo "[panel]" > "$RESTORE_TARGET/.config/wf-shell.ini"
 
 assert_success "restoring a background-only backup doesn't crash" -- \
@@ -118,7 +118,7 @@ printf '#!/bin/bash\nexit 1\n' > "$SCRATCH/bin/failing.sh"; chmod +x "$SCRATCH/b
 for step in desktop-customize set-background; do
   sed "s|$SCRATCH/bin/$step.sh|$SCRATCH/bin/failing.sh|" "$SCRATCH/restore-user.sh" > "$SCRATCH/restore-failing.sh"
   h="$SCRATCH/fail-home-$step"; mkdir -p "$h/.config"   # a base desktop, so only the stubbed step fails
-  cp "$FILES/wayfire.ini.tmpl" "$h/.config/wayfire.ini"; echo "[panel]" > "$h/.config/wf-shell.ini"
+  cp "$FILES/../desktops/wayfire/wayfire.ini.tmpl" "$h/.config/wayfire.ini"; echo "[panel]" > "$h/.config/wf-shell.ini"
   out="$(HOME="$h" bash "$SCRATCH/restore-failing.sh" "$ARCHIVE" 2>&1)"; rc=$?
   assert_eq "a failed $step makes the restore exit 1" "$rc" "1"
   assert_contains "...and says some of it could not be applied" "$out" "could not be applied"

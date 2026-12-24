@@ -20,7 +20,7 @@ printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/bin/systemctl"; chmod +x "$SCRATCH/bin/
 
 INI="$HOME/.config/wayfire.ini" SHELL_INI="$HOME/.config/wf-shell.ini"
 OLD="$HOME/.config/wayfire-customize.conf" NEW="$HOME/.config/desktop-settings.conf"
-cp "$FILES/wayfire.ini.tmpl" "$INI"
+cp "$FILES/../desktops/wayfire/wayfire.ini.tmpl" "$INI"
 # Settings of the user's own, in and around the places the adapter writes.
 printf '[panel]\nwidgets_left = menu spacing4\nmy_own_setting = keep\n' > "$SHELL_INI"
 printf '\n[my-own-section]\nmy_key = keep\n' >> "$INI"
@@ -50,7 +50,7 @@ C="$SCRATCH/concurrent"; mkdir -p "$C"; cp "$OLD" "$C/old.conf"; chmod 640 "$C/o
 other_group="$(id -Gn | tr ' ' '\n' | grep -vx "$(id -gn)" | head -1)"
 [ -n "$other_group" ] && chgrp "$other_group" "$C/old.conf"
 for n in 1 2 3 4 5 6; do
-  cp "$FILES/wayfire.ini.tmpl" "$C/wayfire$n.ini"; : > "$C/wf-shell$n.ini"
+  cp "$FILES/../desktops/wayfire/wayfire.ini.tmpl" "$C/wayfire$n.ini"; : > "$C/wf-shell$n.ini"
   CONF="$C/new.conf" OLD_CONF="$C/old.conf" WAYFIRE_INI="$C/wayfire$n.ini" WFSHELL_INI="$C/wf-shell$n.ini" bash "$FILES/desktop-customize.sh" --apply >/dev/null 2>&1 &
   pids+=($!)
 done

@@ -139,9 +139,9 @@ assert_eq "an explicit preferred_decoration_mode is left as is" "$(sudo -n cat "
 assert_eq "...and an unchanged file is not backed up" "$(bak_count "$CSD")" "0"
 
 NEW="$H/.config/new-account.ini"
-sudo -n -u "$TESTUSER" tee "$NEW" < ../../files/wayfire.ini.tmpl >/dev/null
+sudo -n -u "$TESTUSER" tee "$NEW" < ../../desktops/wayfire/wayfire.ini.tmpl >/dev/null
 migrate_file "$NEW"
-assert_eq "a new account's file needs no update on a re-run" "$(sudo -n cat "$NEW")" "$(cat ../../files/wayfire.ini.tmpl)"
+assert_eq "a new account's file needs no update on a re-run" "$(sudo -n cat "$NEW")" "$(cat ../../desktops/wayfire/wayfire.ini.tmpl)"
 assert_eq "...so none is backed up" "$(bak_count "$NEW")" "0"
 
 NOCORE="$H/.config/no-core.ini"

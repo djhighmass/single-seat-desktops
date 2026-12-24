@@ -3,6 +3,7 @@
 # installer, from the repo only (it is not installed on the machine).
 #
 #   setup packages                  print its Debian packages
+#   setup install                   install the panel supervisor wayfire.ini autostarts
 #   setup migrate <user> <home>     add the current core settings to an existing wayfire.ini
 #   setup configured <home>         exit 0 if wayfire.ini exists
 #   setup create <user> <home>      write a new wayfire.ini and wf-shell.ini (the panel's
@@ -83,7 +84,7 @@ ensure_core_wayfire_ini() {
 create() {
   local u="$1" home="$2"
   backup_file "$home/.config/wayfire.ini"
-  install -o "$u" -g "$u" -m 644 "$HERE/../../files/wayfire.ini.tmpl" "$home/.config/wayfire.ini"
+  install -o "$u" -g "$u" -m 644 "$HERE/wayfire.ini.tmpl" "$home/.config/wayfire.ini"
   {
     echo "[panel]"
     echo "widgets_left = menu spacing4 launchers window-list"
@@ -108,8 +109,9 @@ create() {
 case "${1:-}" in
   packages) echo wayfire wf-shell ;;
   # WAYFIRE_INI is overridden only by install/tests/.
+  install) install -o root -g root -m 755 "$HERE/wf-shell-supervisor.sh" "$CORE_SHELL_CMD" ;;
   migrate) ensure_core_wayfire_ini "$2" "${WAYFIRE_INI:-$3/.config/wayfire.ini}" ;;
   configured) [ -f "$2/.config/wayfire.ini" ] ;;
   create) create "$2" "$3" ;;
-  *) echo "usage: setup packages|migrate|configured|create ..." >&2; exit 1 ;;
+  *) echo "usage: setup packages|install|migrate|configured|create ..." >&2; exit 1 ;;
 esac

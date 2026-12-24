@@ -20,7 +20,7 @@ FILES="$(cd ../../files && pwd)"
 BIN="$SCRATCH/bin"
 export HOME="$SCRATCH"
 mkdir -p "$BIN" "$HOME/.config"
-cp "$FILES/wayfire.ini.tmpl" "$HOME/.config/wayfire.ini"
+cp "$FILES/../desktops/wayfire/wayfire.ini.tmpl" "$HOME/.config/wayfire.ini"
 echo "[panel]" > "$HOME/.config/wf-shell.ini"
 use_support
 printf '%s\n' WANT_TERMINAL=n WANT_WEATHER=n WANT_CLOCK=n > "$HOME/.config/desktop-settings.conf"
@@ -52,7 +52,7 @@ trap 'kill $sup $compositor 2>/dev/null; pkill -x wf-panel; rm -rf "$SCRATCH"' E
 sleep 60 & compositor=$!
 LOG="$SCRATCH/supervisor.log" PANEL_CMD="$BIN/wf-panel" BACKGROUND_CMD="sleep 60" \
   FIX_OUTPUT_CMD=true ENV_PUBLISH_CMD=true PORTAL_RESET_CMD=true \
-  COMPOSITOR_PID="$compositor" RESTART_DELAY=0.1 bash "$FILES/wf-shell-supervisor.sh" &
+  COMPOSITOR_PID="$compositor" RESTART_DELAY=0.1 bash "$FILES/../desktops/wayfire/wf-shell-supervisor.sh" &
 sup=$!
 wait_for_starts 1
 first="$(pgrep -x wf-panel)"
