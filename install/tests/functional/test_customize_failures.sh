@@ -14,7 +14,9 @@ mkdir -p "$HOME/.config" "$SCRATCH/bin"
 use_support
 printf '[autostart]\n' > "$HOME/.config/wayfire.ini"
 # systemctl fails the one command named in FAIL.
-printf '#!/bin/sh\n[ "$2" != "$FAIL" ]\n' > "$SCRATCH/bin/systemctl"; chmod +x "$SCRATCH/bin/systemctl"
+# Without the stub the checks below would reach the real user manager.
+{ printf '#!/bin/sh\n[ "$2" != "$FAIL" ]\n' > "$SCRATCH/bin/systemctl" && chmod +x "$SCRATCH/bin/systemctl"; } ||
+  { echo "cannot install the systemctl stub" >&2; exit 1; }
 export PATH="$SCRATCH/bin:$PATH" FAIL=none
 
 # choose <weather y|n> <clock y|n>
