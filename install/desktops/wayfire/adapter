@@ -59,7 +59,8 @@ command_output_icon_position_extraclock = left
 "
   fi
   if [ -n "$extra" ]; then
-    printf '%s\n' "$BEGIN_MARK" "$extra" "$END_MARK" >> "$WFSHELL_INI" || return 1
+    # The block names its own section: the end of the file may be in [background].
+    printf '%s\n' "$BEGIN_MARK" "[panel]" "$extra" "$END_MARK" >> "$WFSHELL_INI" || return 1
   fi
 }
 

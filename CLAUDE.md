@@ -95,8 +95,8 @@ minimal `wayfire.ini`/`wf-shell.ini` (via the adapter's `setup`) — no terminal
 launchers. `desktop-customize.sh` (no root, run by the account itself,
 any time) layers those personal choices on top: the adapter's `apply` rewrites a single
 `term1 =` line in `wayfire.ini` and a marker-delimited block
-(`# --- wayfire-customize: begin/end managed block ---`) appended to
-`wf-shell.ini`. Never hand-edit inside that block or the `term1` line —
+(`# --- wayfire-customize: begin/end managed block ---`, with its own `[panel]` header)
+appended to `wf-shell.ini`. Never hand-edit inside that block or the `term1` line —
 regenerate via `desktop-customize.sh --apply` instead, which reads
 `~/.config/desktop-settings.conf` as its source of truth.
 `backup-user.sh`/`restore-user.sh` back up exactly that conf file (plus
