@@ -66,4 +66,17 @@ blocked "an unwritable clock script fails the apply" "$HOME/.local/bin/panel-ext
 choose n n
 blocked "a clock script that cannot be removed fails the apply" "$HOME/.local/bin/panel-extraclock.sh"
 
+# Weather wanted, but no coordinates to fetch it for.
+choose y y
+sed -i '/^WEATHER_L/d' "$HOME/.config/desktop-settings.conf"
+assert_failure "weather with no coordinates fails the apply" -- apply
+assert_contains "...and the clock is still applied" "$(cat "$HOME/.config/wf-shell.ini")" "command_output_extraclock"
+
+# The choices cannot be saved (a directory, which even root can't write). Enter keeps every choice.
+choose n n
+rm "$HOME/.config/desktop-settings.conf"; mkdir "$HOME/.config/desktop-settings.conf"
+out="$(printf '\n\n\n' | bash ../../files/desktop-customize.sh 2>&1)"; status=$?
+assert_eq "choices that cannot be saved fail the run" "$status" "1"
+assert_contains "...saying so" "$out" "could not be saved"
+
 summarize_and_exit

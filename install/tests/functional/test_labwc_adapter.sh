@@ -80,7 +80,7 @@ assert_eq "...and so does the extra clocks item" "$(grep '^Command=' "$GENMON_DI
 printf 'WANT_TERMINAL=n\nWANT_WEATHER=n\nWANT_CLOCK=n\n' > "$CONF"
 out="$(GENMON_DIR=/proc/none/genmon bash "$FILES/desktop-customize.sh" --apply 2>&1)"; rc=$?
 assert_eq "an apply that cannot write the panel files fails" "$rc" "1"
-assert_contains "...and says so, not 'Applied.'" "$out" "could not be applied"
+assert_contains "...and says so, not 'Applied.'" "$out" "Some of it failed"
 
 # --- a running panel that cannot be stopped is not written over ---
 # (a process that is not dumpable: its environment cannot be read, even by its owner)

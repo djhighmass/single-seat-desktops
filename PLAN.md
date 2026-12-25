@@ -117,7 +117,7 @@ Not in 4a to 4d: write failures reported by the adapters' apply, a labwc panel s
 wallpaper `sed`, a "shown after the next restart" message, installed shared files replaced atomically
 (an interrupted installer re-run can leave the commands without their helper, or the adapter link and
 its callers on different versions, until it is re-run), `restore-user.sh` checking the copy of the
-saved settings before applying them, the customizer reporting a failed save of the choices. These are
+saved settings before applying them. These are
 milestone 5.
 
 Also milestone 5, older wayfire problems: a failed append losing the panel's earlier items
