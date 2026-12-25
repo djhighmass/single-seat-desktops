@@ -35,8 +35,8 @@ working.
 | 4b-2 | The installer's adapter half: `packages` into `setup`, with stub tests | Done |
 | 4c-1 | `WLR_*` into each adapter's `session`; `adapter compositors` for `switch-desktop.sh` | Done |
 | 4c-2 | Wayfire-only files (`wayfire.ini.tmpl`, `wf-shell-supervisor.sh`) into the wayfire adapter | Done |
-| 4d | Neutral names | In progress |
-| 5 | Adapter robustness (behaviour fixes) | Later |
+| 4d | Neutral names | Done |
+| 5 | Adapter robustness (behaviour fixes) | In progress |
 
 Milestone 4 is a refactor with no behaviour change, in six pull requests (4a, 4b-1, 4b-2, 4c-1, 4c-2, 4d), one a day.
 Each pull request says in its description what is and is not in it.
@@ -115,9 +115,16 @@ Each part leaves all tests passing on both desktops. None changes behaviour.
 
 Not in 4a to 4d: write failures reported by the adapters' apply, `systemctl` results checked in the
 customizer, a labwc panel supervisor, partly prepared accounts after a subset install, the wayfire
-(an interrupted installer re-run can leave the commands without their helper, or the adapter link and its callers on different versions, until it is re-run),
-(an interrupted installer re-run can leave the commands without their helper until it is re-run),
-`restore-user.sh` checking the copy of the saved settings before applying them. These are milestone 5.
+wallpaper `sed`, a "shown after the next restart" message, installed shared files replaced atomically
+(an interrupted installer re-run can leave the commands without their helper, or the adapter link and
+its callers on different versions, until it is re-run), `restore-user.sh` checking the copy of the
+saved settings before applying them, the customizer reporting a failed save of the choices. These are
+milestone 5.
+
+Also milestone 5, older wayfire problems: weather and extra clocks written under `[background]` in
+`wf-shell.ini` once a background has been picked; a failed append losing the panel's earlier items
+(with atomic replacement); a startup terminal silently skipped when `wayfire.ini` has no
+`[autostart]`; a panel that fails to restart not reported.
 
 ## Phone acceptance (after milestone 3)
 
