@@ -145,24 +145,28 @@ prompt_answers() {
 }
 
 # The weather and clock helpers belong to no desktop; the adapter only learns their
-# panel commands.
+# panel commands. Returns 1 if any of it failed, after trying the rest.
 make_helpers() {
+  local rc=0
   WEATHER_CMD="" CLOCK_CMD=""
   install -d -m 755 "$HOME/.local/bin"
 
   if [ "$WANT_WEATHER" = y ] && [ -n "$WEATHER_LAT" ] && [ -n "$WEATHER_LON" ]; then
-    sed "s|__LAT__|${WEATHER_LAT}|; s|__LON__|${WEATHER_LON}|" "$SUPPORT/owf-update-weather.sh.tmpl" > "$HOME/.local/bin/owf-update-weather.sh"
-    chmod 755 "$HOME/.local/bin/owf-update-weather.sh"
-    install -m 755 "$SUPPORT/panel-weather.sh" "$HOME/.local/bin/panel-weather.sh"
-
-    install -d -m 755 "$HOME/.config/systemd/user"
-    install -m 644 "$SUPPORT/owf-weather.service" "$HOME/.config/systemd/user/owf-weather.service"
-    install -m 644 "$SUPPORT/owf-weather.timer" "$HOME/.config/systemd/user/owf-weather.timer"
-    systemctl --user daemon-reload
-    systemctl --user enable --now owf-weather.timer
+    { sed "s|__LAT__|${WEATHER_LAT}|; s|__LON__|${WEATHER_LON}|" "$SUPPORT/owf-update-weather.sh.tmpl" > "$HOME/.local/bin/owf-update-weather.sh" &&
+      chmod 755 "$HOME/.local/bin/owf-update-weather.sh" &&
+      install -m 755 "$SUPPORT/panel-weather.sh" "$HOME/.local/bin/panel-weather.sh" &&
+      install -d -m 755 "$HOME/.config/systemd/user" &&
+      install -m 644 "$SUPPORT/owf-weather.service" "$HOME/.config/systemd/user/owf-weather.service" &&
+      install -m 644 "$SUPPORT/owf-weather.timer" "$HOME/.config/systemd/user/owf-weather.timer"; } || rc=1
+    { systemctl --user daemon-reload && systemctl --user enable --now owf-weather.timer; } ||
+      { echo "could not start the weather timer" >&2; rc=1; }
     WEATHER_CMD="$HOME/.local/bin/panel-weather.sh"
   else
-    systemctl --user disable --now owf-weather.timer >/dev/null 2>&1 || true
+    # With no timer installed there is nothing to disable, so that failure is expected.
+    if ! systemctl --user disable --now owf-weather.timer >/dev/null 2>&1 &&
+      [ -f "$HOME/.config/systemd/user/owf-weather.timer" ]; then
+      echo "could not stop the weather timer" >&2; rc=1
+    fi
   fi
 
   if [ "$WANT_CLOCK" = y ] && [ -n "$CLOCK_SPEC" ]; then
@@ -173,15 +177,13 @@ make_helpers() {
       tzname="${e#*:}"
       clock_fmt+="\"${label} \$(TZ=${tzname} date +%H:%M)  \" "
     done
-    {
-      echo '#!/bin/bash'
-      echo "printf '%s' $clock_fmt"
-    } > "$HOME/.local/bin/panel-extraclock.sh"
-    chmod 755 "$HOME/.local/bin/panel-extraclock.sh"
+    { printf '%s\n' '#!/bin/bash' "printf '%s' $clock_fmt" > "$HOME/.local/bin/panel-extraclock.sh" &&
+      chmod 755 "$HOME/.local/bin/panel-extraclock.sh"; } || rc=1
     CLOCK_CMD="$HOME/.local/bin/panel-extraclock.sh"
   else
-    rm -f "$HOME/.local/bin/panel-extraclock.sh"
+    rm -f "$HOME/.local/bin/panel-extraclock.sh" || rc=1
   fi
+  return $rc
 }
 
 main() {
@@ -213,9 +215,9 @@ main() {
     exit 1
   fi
 
-  make_helpers
-  echo
   local rc=0
+  make_helpers || rc=1
+  echo
   WANT_TERMINAL="$WANT_TERMINAL" WEATHER_CMD="$WEATHER_CMD" CLOCK_CMD="$CLOCK_CMD" "$ADAPTER" apply || rc=1
   if [ "$rc" = 0 ]; then
     echo "Applied. The autostart-terminal change applies next time this desktop starts."

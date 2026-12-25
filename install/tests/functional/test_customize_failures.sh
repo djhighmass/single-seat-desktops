@@ -1,0 +1,69 @@
+#!/bin/bash
+# FUNCTIONAL TEST -- desktop-customize.sh --apply exits non-zero when it cannot write a weather
+# or clock helper or set up the weather timer, and still applies the other choices.
+#
+# No -e: assert_* tallies each result and lets the later checks still run.
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+source ../lib/testlib.sh
+
+echo "test_customize_failures:"
+
+export HOME="$SCRATCH/home"
+mkdir -p "$HOME/.config" "$SCRATCH/bin"
+use_support
+printf '[autostart]\n' > "$HOME/.config/wayfire.ini"
+# systemctl fails the one command named in FAIL.
+# Without the stub the checks below would reach the real user manager.
+{ printf '#!/bin/sh\n[ "$2" != "$FAIL" ]\n' > "$SCRATCH/bin/systemctl" && chmod +x "$SCRATCH/bin/systemctl"; } ||
+  { echo "cannot install the systemctl stub" >&2; exit 1; }
+export PATH="$SCRATCH/bin:$PATH" FAIL=none
+
+# choose <weather y|n> <clock y|n>
+choose() {
+  printf '%s\n' WANT_TERMINAL=n "WANT_WEATHER=$1" WEATHER_LAT=10.0 WEATHER_LON=20.0 "WANT_CLOCK=$2" CLOCK_SPEC=TOK:Asia/Tokyo \
+    > "$HOME/.config/desktop-settings.conf"
+  : > "$HOME/.config/wf-shell.ini"
+}
+apply() { bash ../../files/desktop-customize.sh --apply >/dev/null 2>&1; }
+# blocked <message> <path>: with a directory where a file belongs (even root can't write it).
+blocked() {
+  rm -rf "$HOME/.local" "$HOME/.config/systemd"
+  mkdir -p "$2"
+  assert_failure "$1" -- apply
+  rm -rf "$2"
+}
+
+choose n n
+FAIL=disable
+assert_success "weather off with no timer installed is not a failure" -- apply
+
+choose y y
+FAIL=none
+assert_success "everything working is a success" -- apply
+
+for FAIL in enable daemon-reload; do
+  choose y y
+  assert_failure "a failed $FAIL fails the apply" -- apply
+  assert_contains "...and the clock is still applied" "$(cat "$HOME/.config/wf-shell.ini")" "command_output_extraclock"
+done
+
+choose n n
+FAIL=disable
+assert_failure "an installed timer that cannot be disabled fails the apply" -- apply
+FAIL=none
+
+choose y n
+blocked "an unwritable weather script fails the apply" "$HOME/.local/bin/owf-update-weather.sh"
+
+choose y n
+rm -rf "$HOME/.config/systemd"; : > "$HOME/.config/systemd"
+assert_failure "unit files that cannot be written fail the apply" -- apply
+rm -f "$HOME/.config/systemd"
+
+choose n y
+blocked "an unwritable clock script fails the apply" "$HOME/.local/bin/panel-extraclock.sh"
+choose n n
+blocked "a clock script that cannot be removed fails the apply" "$HOME/.local/bin/panel-extraclock.sh"
+
+summarize_and_exit
