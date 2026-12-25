@@ -12,7 +12,7 @@
 # hold the seat at a time), and starts the desktop directly on real hardware
 # as <target-user>, using that user's own desktop config.
 #
-# wayfire is launched via `systemd-run -p PAMName=login`, not plain
+# The compositor is launched via `systemd-run -p PAMName=login`, not plain
 # `sudo -u <user>`. A plain sudo'd process has no logind session at all
 # (sd_pid_get_session() on it returns ENODATA), which breaks polkit:
 # pkexec can't find the user's own lxpolkit registered as an agent for a
@@ -38,11 +38,11 @@
 
 # No -e: the whole point of the monitor loop and rollback() at the
 # bottom is to be the safety net that always gets this box back to a
-# running weston if the switch to wayfire doesn't pan out. An
+# running weston if the switch doesn't pan out. An
 # unrelated step failing partway through (a sudo/systemctl call hitting
 # some edge case) must still fall through to that loop and rollback
 # instead of a global trap aborting the script early and leaving
-# neither weston nor wayfire actually running.
+# neither weston nor the new desktop actually running.
 set -uo pipefail
 
 TARGET_USER="${1:?usage: switch-desktop.sh <target-user>}"
@@ -72,7 +72,7 @@ exec >"$LOG" 2>&1 </dev/null
 echo "=== switch-desktop start $(date) : target=${TARGET_USER} ==="
 # Claim ourselves as the current switch attempt. If someone runs another
 # *-desktop alias before this one's monitor loop below even notices, that
-# newer invocation's own "stop any other onboarded user's wayfire" step
+# newer invocation's own "stop any other onboarded user's desktop" step
 # stops OUR unit too -- which would otherwise look indistinguishable from
 # our own target crashing, and trigger a rollback to weston that races
 # with the newer switch's own launch. Checking this file before rolling
@@ -110,7 +110,7 @@ sleep 1
 # if this script isn't actually running as the host account (its own
 # documented precondition), this silently no-ops against some unrelated
 # session instead of erroring, and weston never lets go of the seat.
-# Every following step still runs, but wayfire is doomed before it
+# Every following step still runs, but the new desktop is doomed before it
 # starts: seatd correctly refuses the new client since weston still
 # holds it, libseat falls back to its embedded seat backend (which needs
 # root and can't get it as a regular user), and it hangs for a fixed 10s
@@ -150,14 +150,14 @@ echo "using timezone ${TARGET_TZ} for ${TARGET_USER} (from ${TARGET_HOME}/.confi
 
 echo "starting the desktop as ${TARGET_USER} (uid ${TARGET_UID}) directly on DRM, as systemd unit ${UNIT}"
 sudo -n systemctl reset-failed "$UNIT" 2>/dev/null
-# wayfire's own stdout/stderr are fully-buffered when not attached to a
+# The compositor's own stdout/stderr are fully-buffered when not attached to a
 # tty, so if it crashes, whatever it hadn't flushed yet is lost -- `stdbuf
 # -oL -eL` forces line buffering so a crash's actual log lines make it out
 # instead of vanishing. StandardOutput=file: (with StandardError=inherit,
 # so both streams share the same fd/offset instead of two independent
-# writers racing on the same file) puts wayfire's *own* output in
+# writers racing on the same file) puts the compositor's *own* output in
 # $DESKTOP_LOG -- redirecting systemd-run's own stdout, as before, only
-# ever captured its "Running as unit: ..." message, not wayfire's.
+# ever captured its "Running as unit: ..." message, not the compositor's.
 sudo -n systemd-run \
   --uid="$TARGET_UID" --gid="$TARGET_UID" \
   -p PAMName=login \

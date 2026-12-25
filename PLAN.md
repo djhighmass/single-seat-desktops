@@ -34,8 +34,8 @@ working.
 | 4b-1 | The installed adapter half: one `adapter` script (`apply`, `session`) | Done |
 | 4b-2 | The installer's adapter half: `packages` into `setup`, with stub tests | Done |
 | 4c-1 | `WLR_*` into each adapter's `session`; `adapter compositors` for `switch-desktop.sh` | Done |
-| 4c-2 | Wayfire-only files (`wayfire.ini.tmpl`, `wf-shell-supervisor.sh`) into the wayfire adapter | In progress |
-| 4d | Neutral names | After 4c-2 |
+| 4c-2 | Wayfire-only files (`wayfire.ini.tmpl`, `wf-shell-supervisor.sh`) into the wayfire adapter | Done |
+| 4d | Neutral names | In progress |
 | 5 | Adapter robustness (behaviour fixes) | Later |
 
 Milestone 4 is a refactor with no behaviour change, in six pull requests (4a, 4b-1, 4b-2, 4c-1, 4c-2, 4d), one a day.

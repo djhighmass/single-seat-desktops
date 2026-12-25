@@ -1,5 +1,5 @@
 #!/bin/bash
-# 00-create-users.sh -- ensure the Linux accounts a wayfire multi-user
+# 00-create-users.sh -- ensure the Linux accounts a multi-user
 # desktop needs already exist, creating any that don't via adduser.
 #
 #   sudo ./00-create-users.sh alice bob carol
@@ -12,7 +12,7 @@
 # accounts are left completely untouched (including their sudo config) --
 # this script only ever adds new users, never modifies established ones.
 # Run 10-install-wayfire-desktops.sh afterwards to wire accounts up as
-# switchable wayfire desktops.
+# switchable desktops.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"

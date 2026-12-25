@@ -76,7 +76,7 @@ agent**: check `cat /proc/$$/cgroup` first. If it shows a
 desktop session, and `switch-desktop.sh`'s own "stop any other onboarded
 user's desktop" step will kill that cgroup — including you, mid-command.
 This happened for real in this project's history. Only proceed from a
-session that is not nested inside any wayfire unit, and even then treat
+session that is not nested inside any desktop unit, and even then treat
 it as visibly disruptive to whatever is currently on the real display.
 
 ## Architecture
@@ -110,7 +110,7 @@ else is cheaply re-derived from it.
 another account's shell. It calls plain `systemctl --user stop/start
 weston...`, which always targets whoever is *actually calling it* — not
 a named account. Getting this wrong doesn't fail loudly on its own: it
-silently no-ops, weston never releases the seat, and the next wayfire
+silently no-ops, weston never releases the seat, and the next desktop
 launch is doomed before it starts (seatd correctly refuses the new
 client, libseat falls back to an embedded seat backend that needs root
 and can't get it as a regular user, hangs a fixed 10s, segfaults). The
@@ -155,7 +155,7 @@ personal identifiers to scrub before this repo is public;
 cleanly if the file is absent. That pattern must never be hardcoded into
 a committed file — doing so would defeat the entire point of the check.
 
-Two test tiers by risk: `functional/` needs no live wayfire
+Two test tiers by risk: `functional/` needs no live desktop
 session and mostly no sudo (a couple do, and skip cleanly if it's
 unavailable); `disruptive/` actually calls `switch-desktop.sh` and
 visibly takes over the real display — see the invocation-constraint
