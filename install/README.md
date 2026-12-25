@@ -333,7 +333,7 @@ parent project for the full history):
   environment.** The compositor runs under `systemd-run`, so the user's service
   manager lacks `WAYLAND_DISPLAY`/`DISPLAY`; `xdg-desktop-portal-gtk`
   then fails and every GTK app waits out a 25s D-Bus timeout at startup.
-  The supervisor publishes them first (panel start: ~25s → ~0.4s).
+  On wayfire the supervisor publishes them first (panel start: ~25s → ~0.4s).
 - **Standard startup files run through `dex`.** wayfire doesn't read
   `/etc/xdg/autostart` itself; `dex --autostart` in `wayfire.ini` does, so an
   app that ships an entry there needs no desktop-specific setup. `lxpolkit` is
