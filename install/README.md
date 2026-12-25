@@ -34,7 +34,7 @@ cd install
 #    already exist without touching them.
 sudo ./00-create-users.sh alice bob carol
 
-# 2. Wire up whichever of those accounts you want as wayfire desktops.
+# 2. Wire up whichever of those accounts you want as desktops.
 sudo ./10-install-wayfire-desktops.sh
 ```
 
@@ -268,8 +268,8 @@ parent project for the full history):
   via `sudo <script>`.** Wrapping the whole script in `sudo` strips the
   host's own systemd `--user` D-Bus session, which is needed to stop and
   restart `weston.socket`/`weston.service`.
-- **wayfire is launched via `systemd-run -p PAMName=login`, not plain
-  `sudo -u <user> wayfire`.** A plainly-sudo'd process has no logind
+- **The compositor is launched via `systemd-run -p PAMName=login`, not plain
+  `sudo -u <user> <compositor>`.** A plainly-sudo'd process has no logind
   session at all (`sd_pid_get_session()` on it returns nothing), and
   without one, `pkexec` can't find the target user's own `lxpolkit`
   registered as an authentication agent for that (nonexistent) session.
@@ -330,10 +330,10 @@ parent project for the full history):
   `fix-output-mode.sh` after a restart, gives up on a crash loop, and
   logs to `~/.cache/wf-shell-supervisor.log`.
 - **Display variables are published to the user's activation
-  environment.** wayfire runs under `systemd-run`, so the user's service
+  environment.** The compositor runs under `systemd-run`, so the user's service
   manager lacks `WAYLAND_DISPLAY`/`DISPLAY`; `xdg-desktop-portal-gtk`
   then fails and every GTK app waits out a 25s D-Bus timeout at startup.
-  The supervisor publishes them first (panel start: ~25s → ~0.4s).
+  On wayfire the supervisor publishes them first (panel start: ~25s → ~0.4s).
 - **Standard startup files run through `dex`.** wayfire doesn't read
   `/etc/xdg/autostart` itself; `dex --autostart` in `wayfire.ini` does, so an
   app that ships an entry there needs no desktop-specific setup. `lxpolkit` is

@@ -1,17 +1,17 @@
 #!/bin/bash
 # fix-output-mode.sh -- forces the compositor's live output to its largest
 # mode in the orientation of the preferred mode (the Android window's
-# current shape), via wlr-randr, every time wayfire starts (run from
-# wayfire.ini's own [autostart]) and after wf-panel restarts.
+# current shape), via wlr-randr, every time the desktop starts (run from
+# the compositor's own autostart) and after wf-panel restarts.
 #
-# Necessary because wayfire's built-in "auto" mode setting follows
+# Necessary because the compositor's built-in "auto" mode setting follows
 # whatever mode crosvm's virtual display currently flags as "preferred"
 # -- which tracks the Android Linux Terminal app's own window state
 # (size, rotation, foreground/background) rather than the display's
 # real maximum, and can leave most of the desktop blank if the two
 # diverge. The connector's *name* isn't stable either -- it can rename
 # itself mid-session on a hotplug -- which rules out pinning a mode by
-# connector name in wayfire.ini at install time; this re-detects the
+# connector name in the compositor's config at install time; this re-detects the
 # live connector fresh on every compositor start instead.
 #
 # No -e: the retry loop below expects wlr-randr to keep failing

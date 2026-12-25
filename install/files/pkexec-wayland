@@ -7,7 +7,7 @@
 # it only conditionally retains DISPLAY/XAUTHORITY, and only for actions
 # that set the allow_gui annotation, never WAYLAND_DISPLAY or
 # XDG_RUNTIME_DIR. A native-Wayland GTK app run through plain pkexec
-# therefore falls back to X11/Xwayland, which (at least under wayfire)
+# therefore falls back to X11/Xwayland, which (at least under wayfire and labwc)
 # doesn't expose a usable Xauthority cookie to outside processes either --
 # so it just fails to start ("Authorization required, but no
 # authorization protocol specified"), with no window and no obvious

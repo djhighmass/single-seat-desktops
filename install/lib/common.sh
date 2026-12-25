@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Shared helpers for the wayfire multi-user desktop installer.
+# Shared helpers for the multi-user desktop installer.
 # Sourced by the numbered install/ scripts and by apps/lib.sh (the optional apps
 # layer), so a change here reaches it too.
 
