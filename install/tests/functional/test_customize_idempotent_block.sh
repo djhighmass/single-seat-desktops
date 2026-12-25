@@ -46,4 +46,19 @@ apply_with y WANT_SYNAPTIC=y
 assert_eq "an older file with a Synaptic choice still applies" "$(count_markers)" "1"
 assert_not_contains "...adding no button" "$(cat "$HOME/.config/wf-shell.ini")" "synaptic"
 
+# The section a line of wf-shell.ini is in.
+section_of() { awk -v want="$1" '/^\[/ { s = $0 } index($0, want) == 1 { print s }' "$HOME/.config/wf-shell.ini"; }
+
+printf '[panel]\n\n[background]\nimage = /x.png\n' > "$HOME/.config/wf-shell.ini"
+apply_with y
+assert_eq "with a background picked, the clock is still under [panel]" "$(section_of command_output_extraclock)" "[panel]"
+assert_eq "...and the picture stays under [background]" "$(section_of image)" "[background]"
+
+# A block an earlier version left at the end of the file moves.
+printf '%s\n' '[panel]' '[background]' 'image = /x.png' '# --- wayfire-customize: begin managed block (do not edit by hand) ---' \
+  'command_output_extraclock = /old' '# --- wayfire-customize: end managed block ---' > "$HOME/.config/wf-shell.ini"
+apply_with y
+assert_eq "a misplaced block moves under [panel]" "$(section_of command_output_extraclock)" "[panel]"
+assert_eq "...leaving one block" "$(count_markers)" "1"
+
 summarize_and_exit

@@ -121,8 +121,7 @@ its callers on different versions, until it is re-run), `restore-user.sh` checki
 saved settings before applying them, the customizer reporting a failed save of the choices. These are
 milestone 5.
 
-Also milestone 5, older wayfire problems: weather and extra clocks written under `[background]` in
-`wf-shell.ini` once a background has been picked; a failed append losing the panel's earlier items
+Also milestone 5, older wayfire problems: a failed append losing the panel's earlier items
 (with atomic replacement); a startup terminal silently skipped when `wayfire.ini` has no
 `[autostart]`; a panel that fails to restart not reported.
 
