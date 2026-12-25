@@ -12,7 +12,7 @@ source ../lib/testlib.sh
 
 echo "test_wf_shell_supervisor:"
 
-SCRIPT="$(cd ../.. && pwd)/files/wf-shell-supervisor.sh"
+SCRIPT="$(cd ../.. && pwd)/desktops/wayfire/wf-shell-supervisor.sh"
 BIN="$SCRATCH/bin"
 mkdir -p "$BIN"
 

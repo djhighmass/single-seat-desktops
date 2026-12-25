@@ -14,7 +14,7 @@ echo "test_customize_terminal:"
 
 export HOME="$SCRATCH"
 mkdir -p "$HOME/.config"
-cp ../../files/wayfire.ini.tmpl "$HOME/.config/wayfire.ini"
+cp ../../desktops/wayfire/wayfire.ini.tmpl "$HOME/.config/wayfire.ini"
 echo "[panel]" > "$HOME/.config/wf-shell.ini"
 use_support
 CONF="$HOME/.config/desktop-settings.conf"
@@ -74,7 +74,7 @@ assert_not_contains "...without waiting" "$out" "Press Enter"
 # Enter at every question keeps what's there. With nothing saved, that's
 # what the desktop does now.
 keep() { printf '\n\n\n' | PATH="$SCRATCH/bin:$PATH" bash ../../files/desktop-customize.sh 2>&1; }
-rm -f "$CONF"; cp ../../files/wayfire.ini.tmpl "$INI"
+rm -f "$CONF"; cp ../../desktops/wayfire/wayfire.ini.tmpl "$INI"
 out="$(keep)"
 assert_contains "with nothing saved, no startup terminal is shown as off" "$out" "Startup terminal: off"
 assert_eq "...and Enter doesn't add one" "$(terminal_lines)" "0"

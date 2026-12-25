@@ -26,7 +26,7 @@ if [ ! -r "$RENDER_NODE" ] || ! command -v wayfire >/dev/null; then
   exit 0
 fi
 
-TEMPLATE="$(cd ../.. && pwd)/files/wayfire.ini.tmpl"
+TEMPLATE="$(cd ../.. && pwd)/desktops/wayfire/wayfire.ini.tmpl"
 # XDG_RUNTIME_DIR must be a scratch directory, not inherited from the
 # invoking user's real one: this spawns a genuine second wayfire
 # process, and without its own runtime dir it shares the real one's

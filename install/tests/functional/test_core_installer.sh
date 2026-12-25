@@ -191,7 +191,7 @@ assert_eq "a re-run keeps the desktop an older install linked and points at its 
 assert_eq "...and removes the files the adapter replaced" \
   "$(ls /usr/local/lib/desktop-customize/desktops/wayfire)" "adapter"
 
-# The installer talks to a desktop only through its `setup` (packages, migrate, configured, create) and
+# The installer talks to a desktop only through its `setup` (packages, install, migrate, configured, create) and
 # its `adapter`. A stub desktop records the calls; a copy of the installer finds it in its own folder.
 STUBINST="$SCRATCH/install"; STUBLOG="$SCRATCH/setup.log"
 cp -r "$INSTALL_DIR" "$STUBINST"
@@ -213,6 +213,7 @@ stub_run() {
 }
 stub_run
 assert_contains "the installer asks the desktop for its packages" "$(sudo -n cat "$STUBLOG")" "packages"
+assert_contains "...has it install its own root-owned helpers" "$(sudo -n cat "$STUBLOG")" "install"
 assert_contains "...lets it migrate the account's files" "$(sudo -n cat "$STUBLOG")" "migrate $TESTUSER /home/$TESTUSER"
 assert_contains "...asks whether the account is configured" "$(sudo -n cat "$STUBLOG")" "configured /home/$TESTUSER"
 assert_contains "...and has it create the files when not" "$(sudo -n cat "$STUBLOG")" "create $TESTUSER /home/$TESTUSER"

@@ -364,16 +364,18 @@ install/
   10-install-wayfire-desktops.sh  core installer (no personal-taste prompts)
   lib/common.sh                   shared shell helpers
   desktops/<desktop>/             an adapter, labwc (the default) or wayfire (one folder per desktop; the installer's SEAT_DESKTOP picks it):
-    setup                         `setup packages` lists its Debian packages; the rest is its per-user config
+    setup                         `setup packages` lists its Debian packages, `setup install` installs its root-owned helpers; the rest is its per-user config
                                   (labwc: autostart, panel layout; wayfire: wayfire.ini, wf-shell.ini)
     adapter                       installed on the machine: `adapter apply` writes the neutral choices into them,
                                   restarts the panel, shows a background; `adapter session` starts the
                                   compositor with its `WLR_*` settings and `adapter compositors` names its
                                   process (both used by switch-desktop.sh)
+    wayfire only: wayfire.ini.tmpl (core per-user config, minimal) and wf-shell-supervisor.sh
+                                  (`setup install` puts it in /usr/local/bin; each wayfire.ini [autostart]
+                                  starts it; it keeps wf-panel/wf-background running)
   files/
     switch-desktop.sh             deployed to /usr/local/bin
     49-self-auth.rules            deployed to /etc/polkit-1/rules.d
-    wayfire.ini.tmpl              core per-user compositor config (minimal)
     panel-*.sh                    static panel widget scripts (core)
     desktop-customize.sh          deployed to /usr/local/bin -- run by any
                                    user, for themselves, no root needed
@@ -389,9 +391,6 @@ install/
                                    in per user at customize time
     panel-weather.sh              weather panel script, same deployment
     owf-weather.service/.timer    systemd --user units, same deployment
-    wf-shell-supervisor.sh        deployed to /usr/local/bin -- started from
-                                   each user's wayfire.ini [autostart];
-                                   keeps wf-panel/wf-background running
     set-background.sh             deployed to /usr/local/bin -- GUI (yad)
                                    wallpaper picker + restart, shared
     set-background.desktop        deployed once, same pattern as

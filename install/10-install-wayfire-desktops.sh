@@ -217,8 +217,8 @@ install -d -o root -g root -m 755 /usr/local/lib/desktop-customize
 install -o root -g root -m 644 files/settings-file.sh /usr/local/lib/desktop-customize/settings-file.sh
 install -o root -g root -m 755 files/set-background.sh /usr/local/bin/set-background.sh
 install -o root -g root -m 755 files/fix-output-mode.sh /usr/local/bin/fix-output-mode.sh
-install -o root -g root -m 755 files/wf-shell-supervisor.sh /usr/local/bin/wf-shell-supervisor.sh
 install -o root -g root -m 755 files/wayland-share-check.sh /usr/local/bin/wayland-share-check.sh
+"$ADAPTER/setup" install   # the desktop's own root-owned helpers
 install -o root -g root -m 644 files/set-background.desktop /usr/local/share/applications/set-background.desktop
 install -o root -g root -m 755 files/desktop-customize.sh /usr/local/bin/desktop-customize.sh
 install -o root -g root -m 755 files/wayfire-customize.sh /usr/local/bin/wayfire-customize.sh

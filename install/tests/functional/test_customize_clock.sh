@@ -17,7 +17,7 @@ echo "test_customize_clock:"
 
 export HOME="$SCRATCH"
 mkdir -p "$HOME/.config"
-cp ../../files/wayfire.ini.tmpl "$HOME/.config/wayfire.ini"
+cp ../../desktops/wayfire/wayfire.ini.tmpl "$HOME/.config/wayfire.ini"
 echo "[panel]" > "$HOME/.config/wf-shell.ini"
 use_support
 
