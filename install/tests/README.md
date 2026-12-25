@@ -101,6 +101,8 @@ buttons are at measured offsets. The panel, background and startup tests are sha
   `desktop-customize.sh`: the startup terminal in labwc's autostart and the weather and
   clock items in the panel's genmon settings are applied, re-applied and turned off, the
   user's own lines are kept, and (as root) `setup create` writes a complete account.
+- **functional/test_wayfire_apply_failures.sh** -- the wayfire adapter's `apply` exits non-zero
+  when it cannot write one of wayfire's files, and still writes the other.
 - **functional/test_adapter_session.sh** -- each adapter's `session` run against a stub `stdbuf`:
   it starts its compositor with the software-rendering `WLR_*` settings (over a stale
   `WLR_BACKENDS`), and `compositors` names the process.
