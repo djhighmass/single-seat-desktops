@@ -31,6 +31,7 @@ cat > "$BIN/wf-panel" <<EOF
 #!/bin/bash
 echo start >> "$SCRATCH/panel.starts"
 [ ! -e "$SCRATCH/broken" ] || exit 1
+[ ! -e "$SCRATCH/once" ] || { rm "$SCRATCH/once"; sleep 0.5; exit 1; }
 while :; do sleep 0.1; done
 EOF
 chmod +x "$BIN/wf-panel"
@@ -63,6 +64,10 @@ wait_for_starts 2
 assert_eq "under the supervisor, one panel is running afterwards" "$(running)" "1"
 assert_eq "...restarted once" "$(starts)" "2"
 assert_eq "...as a new process" "$([ "$(pgrep -x wf-panel)" != "$first" ] && echo new)" "new"
+
+# A replacement that exits, and then another from the supervisor that stays.
+: > "$SCRATCH/once"
+assert_success "a second replacement that stays counts" -- apply
 
 kill "$sup" "$compositor" 2>/dev/null
 wait "$sup" 2>/dev/null
