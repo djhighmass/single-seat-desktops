@@ -47,6 +47,17 @@ assert_contains "both configured labels appear in the real output" "$out" "TOK"
 expected_utc="$(TZ=Etc/UTC date +%H:%M)"
 assert_contains "the UTC entry shows the real current UTC time" "$out" "$expected_utc"
 
+# --- a label is printed as typed, never run ---
+labels=('A"B' "C'D" '$(>ran)' '`>ran`')
+spec=""
+for l in "${labels[@]}"; do spec+="${spec:+;}$l:Etc/UTC"; done
+sed -i '/^CLOCK_SPEC=/d' "$HOME/.config/desktop-settings.conf"
+printf 'CLOCK_SPEC=%q\n' "$spec" >> "$HOME/.config/desktop-settings.conf"
+bash ../../files/desktop-customize.sh --apply >/dev/null 2>/dev/null
+out="$(cd "$SCRATCH" && bash "$HOME/.local/bin/panel-extraclock.sh" 2>&1)"
+for l in "${labels[@]}"; do assert_contains "the label $l is shown as typed" "$out" "$l "; done
+assert_file_absent "no command in a label is run" "$SCRATCH/ran"
+
 # --- turning clocks back off should remove the script and the block ---
 sed -i 's/WANT_CLOCK=y/WANT_CLOCK=n/' "$HOME/.config/desktop-settings.conf"
 bash ../../files/desktop-customize.sh --apply >/dev/null 2>/dev/null

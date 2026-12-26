@@ -178,12 +178,14 @@ make_helpers() {
   fi
 
   if [ "$WANT_CLOCK" = y ] && [ -n "$CLOCK_SPEC" ]; then
-    local clock_fmt="" e label tzname entries
+    local clock_fmt="" e label tzname entries quoted
     IFS=';' read -ra entries <<< "$CLOCK_SPEC"
     for e in "${entries[@]}"; do
       label="${e%%:*}"
       tzname="${e#*:}"
-      clock_fmt+="\"${label} \$(TZ=${tzname} date +%H:%M)  \" "
+      # The label is quoted so the script prints it and never runs it.
+      printf -v quoted '%q' "$label "
+      clock_fmt+="$quoted\"\$(TZ=${tzname} date +%H:%M)  \" "
     done
     { printf '%s\n' '#!/bin/bash' "printf '%s' $clock_fmt" > "$HOME/.local/bin/panel-extraclock.sh" &&
       chmod 755 "$HOME/.local/bin/panel-extraclock.sh"; } || rc=1
