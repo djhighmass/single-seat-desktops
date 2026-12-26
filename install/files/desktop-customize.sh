@@ -63,17 +63,18 @@ load_defaults() {
 }
 
 # Written aside and renamed over, so a failed write keeps the previous choices.
+# The subshell: a write killed by a file size limit still reaches the cleanup.
 save_conf() {
   local tmp
   tmp="$(mktemp "$CONF.XXXXXX")" &&
-    printf '%s\n' \
+    (printf '%s\n' \
       "WANT_TERMINAL=$WANT_TERMINAL" \
       "WANT_WEATHER=$WANT_WEATHER" \
       "WEATHER_LOC=$(printf '%q' "$WEATHER_LOC")" \
       "WEATHER_LAT=$(printf '%q' "$WEATHER_LAT")" \
       "WEATHER_LON=$(printf '%q' "$WEATHER_LON")" \
       "WANT_CLOCK=$WANT_CLOCK" \
-      "CLOCK_SPEC=$(printf '%q' "$CLOCK_SPEC")" > "$tmp" &&
+      "CLOCK_SPEC=$(printf '%q' "$CLOCK_SPEC")" > "$tmp") &&
     mv -T "$tmp" "$CONF" || { rm -f "${tmp:-}"; return 1; }
 }
 
