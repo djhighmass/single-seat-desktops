@@ -94,8 +94,19 @@ restart_panel_if_running() {
     local supervisor supervised=n
     supervisor="$(pgrep -d, -f 'wf-shell-supervisor\.sh')"
     pgrep -P "${supervisor:-0}" -x wf-panel >/dev/null && supervised=y
+    local old new="" _
+    old="$(pgrep -x wf-panel)"
     pkill -x wf-panel
     [ "$supervised" = y ] || ( wf-panel & disown ) 2>/dev/null
+    # A new panel, still there a second later.
+    for _ in $(seq 100); do
+      new="$(pgrep -x wf-panel | grep -vxF "$old" | head -1)"
+      [ -z "$new" ] || break
+      sleep 0.1
+    done
+    sleep 1
+    [ -n "$new" ] && kill -0 "$new" 2>/dev/null ||
+      { echo "the panel did not come back -- switch desktops to restart it" >&2; return 1; }
   else
     echo "(wf-panel isn't running in this session, or WAYLAND_DISPLAY isn't set -- restart it yourself, or just switch desktops, to see panel changes.)"
   fi
@@ -114,7 +125,7 @@ apply_main() {
       rc=0
       apply_wayfire_ini || rc=1
       apply_wfshell_ini || rc=1
-      restart_panel_if_running
+      restart_panel_if_running || rc=1
       exit $rc
       ;;
     *) echo "usage: adapter apply [--ready|--detect|--background FILE]" >&2; exit 1 ;;
