@@ -113,7 +113,7 @@ are copied to the new file on first run (the old one is left alone), and
 `backup-user.sh [output-file]` bundles the account's source-of-truth
 preferences -- `desktop-settings.conf`, `timezone`, and `background.png`
 if set -- into one portable archive (default:
-`~/wayfire-backup.tar.gz`). Nothing generated (the weather-fetch script,
+`~/single-seat-desktop-backup.tar.gz`). Nothing generated (the weather-fetch script,
 the extra-clock script, `wf-shell.ini`'s managed block) is included --
 those are derived from the conf file and get rebuilt by re-applying it,
 so backing them up too would be redundant and could drift from whatever
