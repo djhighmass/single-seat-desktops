@@ -65,15 +65,20 @@ command_output_icon_position_extraclock = left
 }
 
 set_background() {
-  # wf-background reads its image only at startup, so it is restarted.
-  if ! grep -q '^\[background\]' "$WFSHELL_INI" 2>/dev/null; then
-    printf '\n[background]\nimage = %s\n' "$1" >> "$WFSHELL_INI" || return 1
-  elif ! grep -q '^image *=' "$WFSHELL_INI"; then
-    sed -i "/^\[background\]/a image = $1" "$WFSHELL_INI" || return 1
-  else
-    sed -i "s|^image *=.*|image = $1|" "$WFSHELL_INI" || return 1
-  fi
+  # Only [background]'s own image line, written aside and renamed over.
+  local tmp
+  [ -e "$WFSHELL_INI" ] || : > "$WFSHELL_INI" || return 1
+  tmp="$(mktemp "$WFSHELL_INI.XXXXXX")" && cp -p "$WFSHELL_INI" "$tmp" &&
+    awk -v line="image = $1" '
+      /^\[/ { bg = /^\[background\]/ }
+      bg && /^image[ \t]*=/ { next }
+      { print }
+      /^\[background\]/ && !done { print line; done = 1 }
+      END { if (!done) printf "\n[background]\n%s\n", line }
+    ' "$WFSHELL_INI" > "$tmp" &&
+    mv -T "$tmp" "$WFSHELL_INI" || { rm -f "${tmp:-}"; return 1; }
   [ -n "${WAYLAND_DISPLAY:-}" ] || return 0
+  # wf-background reads its image only at startup, so it is restarted.
   pkill -u "$UID" -x wf-background 2>/dev/null
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$UID" -x wf-background >/dev/null || break; sleep 0.1; done
   setsid wf-background </dev/null &   # own session: it outlives this terminal
