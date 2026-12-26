@@ -178,7 +178,8 @@ buttons are at measured offsets. The panel, background and startup tests are sha
   picker draws from *every* real account on the box, and a bug in this
   test itself could touch a real one) -- idempotent second run
   (byte-identical, no backup created), `--force-new-user-customizations`
-  backing up correctly, all against a disposable throwaway account whose
+  backing up correctly, a package list that fails or is empty stopping
+  the installer, all against a disposable throwaway account whose
   index in the installer's own candidate list is computed by exact
   username match, never `'all'`. **Actually run against this project's
   own shared box** (explicit go-ahead given, index verified by hand

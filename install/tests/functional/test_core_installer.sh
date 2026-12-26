@@ -220,6 +220,14 @@ assert_contains "...and has it create the files when not" "$(sudo -n cat "$STUBL
 sudo -n rm -f "$STUBLOG"; sudo -n touch "$STUBLOG.configured"
 stub_run
 assert_eq "a configured account is not created again" "$(sudo -n grep -c '^create' "$STUBLOG")" "0"
+# A package list that fails or is empty stops the installer before it does anything else.
+for body in 'echo jq; exit 1' 'exit 0'; do
+  printf '#!/bin/bash\necho "$*" >> "$STUBLOG"\n%s\n' "$body" > "$STUBINST/desktops/stub/setup"
+  sudo -n rm -f "$STUBLOG"
+  stub_run; status=$?
+  assert_eq "a package list that does '$body' fails the installer" "$status" "1"
+  assert_eq "...before any other step" "$(sudo -n cat "$STUBLOG")" "packages"
+done
 # Put the machine's own adapter back now, so nothing else is left using the stub's folder.
 sudo -n ln -sfn desktops/wayfire/adapter "$ADAPTER_LINK"; sudo -n rm -rf /usr/local/lib/desktop-customize/desktops/stub
 
