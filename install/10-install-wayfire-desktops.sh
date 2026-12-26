@@ -90,6 +90,10 @@ if [ "$NONINTERACTIVE" != y ] && { [ -n "$HOST_USER" ] || [ "${#TZ_FOR[@]}" -gt 
   die "--host/--timezone only apply with --users (non-interactive mode)"
 fi
 
+# Asked before anything changes; inside pkg_ensure's arguments a failure would go unnoticed.
+DESKTOP_PACKAGES="$("$ADAPTER/setup" packages)" && [ -n "$DESKTOP_PACKAGES" ] ||
+  die "desktops/$SEAT_DESKTOP/setup listed no packages -- nothing was changed"
+
 DEFAULT_TZ="$(cat /etc/timezone 2>/dev/null || echo UTC)"
 
 # An unknown zone name silently becomes UTC, so it is rejected up front.
@@ -171,8 +175,8 @@ fi
 # next thing to check here.
 log "installing shared prerequisites"
 # inotify-tools: wayland-share-check.sh waits for weston.socket with inotifywait.
-# shellcheck disable=SC2046
-pkg_ensure $("$ADAPTER/setup" packages) seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools
+# shellcheck disable=SC2086
+pkg_ensure $DESKTOP_PACKAGES seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools
 ensure_terminal
 
 command -v curl >/dev/null || die "curl failed to install -- check apt/network and re-run"

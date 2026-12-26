@@ -113,14 +113,14 @@ Each part leaves all tests passing on both desktops. None changes behaviour.
   both desktops use them). Done when no shared file is wayfire's.
 - **4d**: neutral names in the remaining scripts, comments and docs.
 
-Not in 4a to 4d: write failures reported by the adapters' apply, a labwc panel supervisor, partly prepared accounts after a subset install, a "shown after the next restart" message, an empty or failing `setup packages` not treated as an error, the default backup name (still `~/wayfire-backup.tar.gz`), installed shared files replaced atomically
+Not in 4a to 4d: write failures reported by the adapters' apply, a labwc panel supervisor, partly prepared accounts after a subset install, a "shown after the next restart" message, the default backup name (still `~/wayfire-backup.tar.gz`), installed shared files replaced atomically
 (an interrupted installer re-run can leave the commands without their helper, or the adapter link and
 its callers on different versions, until it is re-run), `restore-user.sh` checking the copy of the
 saved settings before applying them. These are
 milestone 5.
 
 Also milestone 5, older wayfire problems: a failed append losing the panel's earlier items
-(with atomic replacement); a panel that fails to restart not reported.
+(with atomic replacement).
 
 Later, usability coverage: volume, the updater icon, the Chrome local page.
 
