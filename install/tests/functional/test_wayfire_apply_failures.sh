@@ -31,6 +31,17 @@ assert_failure "an unwritable wf-shell.ini fails the apply" -- apply "" WFSHELL_
 assert_contains "...and the startup terminal is still written" "$(cat "$WAYFIRE_INI")" "term1 = "
 assert_failure "a block that cannot be appended fails the apply" -- apply /x/clock WFSHELL_INI="$SCRATCH/none/wf-shell.ini"
 
+# A file-size limit that the file without the block fits, and the new block does not.
+printf '[panel]\n' > "$WFSHELL_INI"; apply /x/clock
+before="$(cat "$WFSHELL_INI")"
+long="/x/$(printf '%02000d' 0)"
+assert_failure "a block written part way fails the apply" -- bash -c 'ulimit -f 1; WANT_TERMINAL=n WEATHER_CMD= CLOCK_CMD="$1" "$2" apply' _ "$long" "$SUPPORT/adapter"
+assert_eq "...keeping the panel's earlier items" "$(cat "$WFSHELL_INI")" "$before"
+assert_eq "...and leaving no temporary file" "$(ls "$WFSHELL_INI"*)" "$WFSHELL_INI"
+
+printf '[panel]\nmine = 1' > "$WFSHELL_INI"; apply /x/clock
+assert_eq "a last line with no newline is not joined to the block" "$(grep -c '^mine = 1$' "$WFSHELL_INI")" "1"
+
 # The terminal's log directory cannot be made.
 rm -rf "$HOME/.cache"; : > "$HOME/.cache"
 assert_failure "a startup terminal that cannot be set up fails the apply" -- apply ""

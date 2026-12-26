@@ -119,9 +119,6 @@ its callers on different versions, until it is re-run), `restore-user.sh` checki
 saved settings before applying them. These are
 milestone 5.
 
-Also milestone 5, older wayfire problems: a failed append losing the panel's earlier items
-(with atomic replacement).
-
 Later, usability coverage: volume, the updater icon, the Chrome local page.
 
 ## Phone acceptance (after milestone 3)
