@@ -56,6 +56,13 @@ assert_not_contains "...not foot" "$(grep '^term1 = ' "$INI")" "foot"
 apply WANT_FOOT=n FOOT_SIZE=quarter
 assert_eq "an older saved 'no' still doesn't" "$(terminal_lines)" "0"
 
+printf '[core]\nplugins = autostart\n' > "$INI"
+apply WANT_TERMINAL=y
+apply WANT_TERMINAL=y
+assert_eq "a wayfire.ini with no [autostart] gets the line under it" "$(grep -A1 '^\[autostart\]' "$INI" | grep -c '^term1 = ')" "1"
+assert_eq "...and one section, however often applied" "$(grep -c '^\[autostart\]' "$INI")" "1"
+cp ../../desktops/wayfire/wayfire.ini.tmpl "$INI"
+
 # Changing the terminal at the prompts saves the current form.
 printf 'WANT_FOOT=n\nFOOT_SIZE=full\n' > "$CONF"
 printf 'y\ny\nn\nn\n' | PATH="$SCRATCH/bin:$PATH" bash ../../files/desktop-customize.sh >/dev/null 2>&1
