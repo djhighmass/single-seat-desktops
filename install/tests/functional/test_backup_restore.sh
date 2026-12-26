@@ -131,4 +131,37 @@ REPO_ROOT="$(cd ../../.. && pwd)"
 assert_not_contains "no backup archive landed inside the repo" \
   "$(find "$REPO_ROOT" -name '*.tar.gz' 2>/dev/null)" "tar.gz"
 
+# --- B.7: a restore that cannot finish leaves the saved choices as they were ---
+KEEP_HOME="$SCRATCH/keep-home"
+setup_customized_home "$KEEP_HOME"
+printf 'WANT_TERMINAL=n\n' > "$KEEP_HOME/.config/desktop-settings.conf"
+keep_conf() { cat "$KEEP_HOME/.config/desktop-settings.conf"; }
+
+head -c 100 "$ARCHIVE" > "$SCRATCH/damaged.tar.gz"
+out="$(HOME="$KEEP_HOME" bash "$SCRATCH/restore-user.sh" "$SCRATCH/damaged.tar.gz" 2>&1)"; rc=$?
+assert_eq "a damaged archive fails the restore" "$rc" "1"
+assert_contains "...saying so" "$out" "could not read"
+assert_eq "...and keeps the saved choices" "$(keep_conf)" "WANT_TERMINAL=n"
+
+# A cp that runs out of room part way through the settings.
+mkdir "$SCRATCH/full"
+cat > "$SCRATCH/full/cp" <<EOF
+#!/bin/bash
+case "\${!#}" in */desktop-settings.conf*) printf 'WANT_' > "\${!#}"; exit 1 ;; esac
+exec $(command -v cp) "\$@"
+EOF
+chmod +x "$SCRATCH/full/cp"
+out="$(PATH="$SCRATCH/full:$PATH" HOME="$KEEP_HOME" bash "$SCRATCH/restore-user.sh" "$ARCHIVE" 2>&1)"; rc=$?
+assert_eq "settings that cannot be copied fail the restore" "$rc" "1"
+assert_eq "...keeping the saved choices" "$(keep_conf)" "WANT_TERMINAL=n"
+assert_eq "...with no temporary file left" "$(ls "$KEEP_HOME"/.config/desktop-settings.conf*)" "$KEEP_HOME/.config/desktop-settings.conf"
+
+# A backup's file mode does not open the settings to other accounts.
+mkdir "$SCRATCH/wide"
+printf 'WANT_TERMINAL=n\n' > "$SCRATCH/wide/desktop-settings.conf"
+chmod 666 "$SCRATCH/wide/desktop-settings.conf"
+tar -C "$SCRATCH/wide" -czf "$SCRATCH/wide.tar.gz" desktop-settings.conf
+HOME="$KEEP_HOME" bash "$SCRATCH/restore-user.sh" "$SCRATCH/wide.tar.gz" >/dev/null 2>&1
+assert_eq "restored settings are not opened to others" "$(find "$KEEP_HOME/.config/desktop-settings.conf" -perm /066)" ""
+
 summarize_and_exit
