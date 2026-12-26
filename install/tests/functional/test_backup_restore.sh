@@ -154,4 +154,12 @@ assert_eq "settings that cannot be copied fail the restore" "$rc" "1"
 assert_eq "...keeping the saved choices" "$(keep_conf)" "WANT_TERMINAL=n"
 assert_eq "...with no temporary file left" "$(ls "$KEEP_HOME"/.config/desktop-settings.conf*)" "$KEEP_HOME/.config/desktop-settings.conf"
 
+# A backup's file mode does not open the settings to other accounts.
+mkdir "$SCRATCH/wide"
+printf 'WANT_TERMINAL=n\n' > "$SCRATCH/wide/desktop-settings.conf"
+chmod 666 "$SCRATCH/wide/desktop-settings.conf"
+tar -C "$SCRATCH/wide" -czf "$SCRATCH/wide.tar.gz" desktop-settings.conf
+HOME="$KEEP_HOME" bash "$SCRATCH/restore-user.sh" "$SCRATCH/wide.tar.gz" >/dev/null 2>&1
+assert_eq "restored settings are not opened to others" "$(find "$KEEP_HOME/.config/desktop-settings.conf" -perm /066)" ""
+
 summarize_and_exit
