@@ -46,4 +46,13 @@ assert_eq "a last line with no newline is not joined to the block" "$(grep -c '^
 rm -rf "$HOME/.cache"; : > "$HOME/.cache"
 assert_failure "a startup terminal that cannot be set up fails the apply" -- apply ""
 
+# setup create: a panel file that cannot be written leaves no wayfire.ini.
+mkdir -p "$SCRATCH/half/.config" "$SCRATCH/stub"
+printf '#!/bin/bash\n[[ "${!#}" != */wf-shell.ini ]] && exec %s "$@"\nexit 1\n' "$(command -v install)" > "$SCRATCH/stub/install"
+chmod +x "$SCRATCH/stub/install"
+assert_failure "a setup that cannot write the panel file fails" -- \
+  env PATH="$SCRATCH/stub:$PATH" ../../desktops/wayfire/setup create "$(id -un)" "$SCRATCH/half"
+assert_failure "...and the account does not count as configured" -- \
+  ../../desktops/wayfire/setup configured "$SCRATCH/half"
+
 summarize_and_exit

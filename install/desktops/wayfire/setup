@@ -83,8 +83,6 @@ ensure_core_wayfire_ini() {
 
 create() {
   local u="$1" home="$2"
-  backup_file "$home/.config/wayfire.ini"
-  install -o "$u" -g "$u" -m 644 "$HERE/wayfire.ini.tmpl" "$home/.config/wayfire.ini"
   {
     echo "[panel]"
     echo "widgets_left = menu spacing4 launchers window-list"
@@ -104,6 +102,9 @@ create() {
     echo "command_output_icon_size_ram = 0"
     echo "command_output_icon_position_ram = left"
   } | { backup_file "$home/.config/wf-shell.ini"; write_owned_file "$u" "$home/.config/wf-shell.ini" 644; }
+  # Last: `configured` checks for it, so an interrupted setup is redone on a re-run.
+  backup_file "$home/.config/wayfire.ini"
+  install -o "$u" -g "$u" -m 644 "$HERE/wayfire.ini.tmpl" "$home/.config/wayfire.ini"
 }
 
 case "${1:-}" in
