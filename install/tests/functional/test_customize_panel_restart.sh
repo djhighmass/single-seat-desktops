@@ -1,6 +1,7 @@
 #!/bin/bash
 # FUNCTIONAL TEST (no sudo) -- applying a customization restarts the panel and
-# leaves exactly one, whether or not wf-shell-supervisor.sh is looking after it.
+# leaves exactly one, whether or not wf-shell-supervisor.sh is looking after it, and
+# fails if no new panel stays up.
 # Runs the real desktop-customize.sh and supervisor with a stand-in wf-panel.
 #
 # No -e: assert_* tallies each result and lets the later checks still run.
@@ -29,6 +30,8 @@ printf '%s\n' WANT_TERMINAL=n WANT_WEATHER=n WANT_CLOCK=n > "$HOME/.config/deskt
 cat > "$BIN/wf-panel" <<EOF
 #!/bin/bash
 echo start >> "$SCRATCH/panel.starts"
+[ ! -e "$SCRATCH/broken" ] || exit 1
+[ ! -e "$SCRATCH/once" ] || { rm "$SCRATCH/once"; sleep 0.5; exit 1; }
 while :; do sleep 0.1; done
 EOF
 chmod +x "$BIN/wf-panel"
@@ -41,7 +44,7 @@ wait_for_starts() {
 }
 apply() {
   PATH="$BIN:$PATH" WAYLAND_DISPLAY=wayland-test timeout 20 \
-    bash "$FILES/desktop-customize.sh" --apply >/dev/null 2>&1 </dev/null
+    bash "$FILES/desktop-customize.sh" --apply </dev/null
 }
 
 sup="" compositor=""
@@ -56,11 +59,15 @@ LOG="$SCRATCH/supervisor.log" PANEL_CMD="$BIN/wf-panel" BACKGROUND_CMD="sleep 60
 sup=$!
 wait_for_starts 1
 first="$(pgrep -x wf-panel)"
-apply
+apply >/dev/null 2>&1
 wait_for_starts 2
 assert_eq "under the supervisor, one panel is running afterwards" "$(running)" "1"
 assert_eq "...restarted once" "$(starts)" "2"
 assert_eq "...as a new process" "$([ "$(pgrep -x wf-panel)" != "$first" ] && echo new)" "new"
+
+# A replacement that exits, and then another from the supervisor that stays.
+: > "$SCRATCH/once"
+assert_success "a second replacement that stays counts" -- apply
 
 kill "$sup" "$compositor" 2>/dev/null
 wait "$sup" 2>/dev/null
@@ -73,9 +80,16 @@ sleep 0.5
 : > "$SCRATCH/panel.starts"
 "$BIN/wf-panel" >/dev/null 2>&1 &
 wait_for_starts 1
-apply
+apply >/dev/null 2>&1
 wait_for_starts 2
 assert_eq "without a supervisor, one panel is running afterwards" "$(running)" "1"
 assert_eq "...restarted once" "$(starts)" "2"
+
+# --- a new panel that exits at once ----------------------------------
+
+: > "$SCRATCH/broken"
+out="$(apply 2>&1)"; status=$?
+assert_eq "a panel that does not come back fails the apply" "$status" "1"
+assert_contains "...saying so" "$out" "the panel did not come back"
 
 summarize_and_exit

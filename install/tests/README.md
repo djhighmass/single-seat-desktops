@@ -76,7 +76,7 @@ buttons are at measured offsets. The panel, background and startup tests are sha
   question keeps the current settings.
 - **functional/test_customize_panel_restart.sh** -- `desktop-customize.sh
   --apply` leaves exactly one panel, with and without the real supervisor
-  (stand-in `wf-panel`; skips if a real one is running).
+  (stand-in `wf-panel`; skips if a real one is running), and fails if no new panel stays up.
 - **functional/test_customize_failures.sh** -- `desktop-customize.sh --apply` exits non-zero
   when a weather or clock helper cannot be written, the weather timer cannot be set up or weather
   has no coordinates, and still applies the other choices; so does a run that cannot save them, which keeps the
