@@ -78,7 +78,8 @@ buttons are at measured offsets. The panel, background and startup tests are sha
   (stand-in `wf-panel`; skips if a real one is running).
 - **functional/test_customize_failures.sh** -- `desktop-customize.sh --apply` exits non-zero
   when a weather or clock helper cannot be written, the weather timer cannot be set up or weather
-  has no coordinates, and still applies the other choices; so does a run that cannot save them.
+  has no coordinates, and still applies the other choices; so does a run that cannot save them, which keeps the
+  previous ones.
 - **functional/test_customize_weather.sh** -- generates the per-user
   weather fetcher, then runs *that* generated script for real against a
   stub `curl`. Covers both the happy path and the jq-null-handling
