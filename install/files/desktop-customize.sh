@@ -162,6 +162,8 @@ make_helpers() {
       { echo "could not start the weather timer" >&2; rc=1; }
     WEATHER_CMD="$HOME/.local/bin/panel-weather.sh"
   else
+    [ "$WANT_WEATHER" != y ] ||
+      { echo "no coordinates for the weather -- run desktop-customize.sh, answer y to changing the weather and enter them" >&2; rc=1; }
     # With no timer installed there is nothing to disable, so that failure is expected.
     if ! systemctl --user disable --now owf-weather.timer >/dev/null 2>&1 &&
       [ -f "$HOME/.config/systemd/user/owf-weather.timer" ]; then
@@ -205,9 +207,11 @@ main() {
   adopt_old_settings "$CONF" "$OLD_CONF" || exit 1
   load_defaults
 
+  local rc=0
   if [ "$mode" = prompt ]; then
     prompt_answers
-    save_conf
+    # They still apply to this run.
+    save_conf || { echo "your choices could not be saved to $CONF" >&2; rc=1; }
   fi
 
   if [ "$mode" = apply ] && [ ! -f "$CONF" ]; then
@@ -215,14 +219,13 @@ main() {
     exit 1
   fi
 
-  local rc=0
   make_helpers || rc=1
   echo
   WANT_TERMINAL="$WANT_TERMINAL" WEATHER_CMD="$WEATHER_CMD" CLOCK_CMD="$CLOCK_CMD" "$ADAPTER" apply || rc=1
   if [ "$rc" = 0 ]; then
     echo "Applied. The autostart-terminal change applies next time this desktop starts."
   else
-    echo "Some of it could not be applied (see above)." >&2
+    echo "Some of it failed (see above)." >&2
   fi
   # Opened from the menu, the window closes when this exits: let it be read.
   if [ "$mode" = prompt ] && [ -t 0 ]; then
