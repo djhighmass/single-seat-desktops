@@ -126,7 +126,8 @@ buttons are at measured offsets. The panel, background and startup tests are sha
   it actually re-apply (terminal autostart, extra clock, background image all
   present afterward, not just files copied), round-trip idempotency, and
   a partial (background-only) backup degrading gracefully instead of
-  crashing.
+  crashing. Also that a damaged archive or a failed copy keeps the saved
+  choices.
 - **functional/test_pkexec_wayland.sh** (needs sudo) -- proves the actual
   mechanism against the host's already-running weston: given the
   caller's real `XDG_RUNTIME_DIR`/`WAYLAND_DISPLAY` passed as arguments, a

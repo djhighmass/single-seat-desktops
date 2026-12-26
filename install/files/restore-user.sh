@@ -29,15 +29,15 @@ ARCHIVE="${1:?usage: restore-user.sh <archive>}"
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-tar -C "$STAGE" -xzf "$ARCHIVE"
+tar -C "$STAGE" -xzf "$ARCHIVE" || { echo "could not read $ARCHIVE -- nothing was restored" >&2; exit 1; }
 
 mkdir -p "$HOME/.config"
 [ -f "$STAGE/timezone" ] && cp "$STAGE/timezone" "$HOME/.config/timezone"
 
 # Older archives hold the settings under their old name.
 if f="$(saved_settings "$STAGE/desktop-settings.conf" "$STAGE/$OLD_SETTINGS_NAME")"; then
-  cp "$f" "$HOME/.config/desktop-settings.conf"
-  /usr/local/bin/desktop-customize.sh --apply || rc=1
+  copy_settings "$f" "$HOME/.config/desktop-settings.conf" &&
+    /usr/local/bin/desktop-customize.sh --apply || rc=1
 else
   echo "no saved customization in this archive -- leaving current settings as they are"
 fi
