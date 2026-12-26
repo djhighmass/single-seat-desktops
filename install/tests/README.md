@@ -84,7 +84,8 @@ buttons are at measured offsets. The panel, background and startup tests are sha
   weather fetcher, then runs *that* generated script for real against a
   stub `curl`. Covers both the happy path and the jq-null-handling
   regression (a response missing `current_weather` must leave prior data
-  untouched, not write a bogus 0°C reading).
+  untouched, not write a bogus 0°C reading). A new location that cannot be
+  looked up does not take the old one's coordinates.
 - **functional/test_customize_clock.sh** -- generates the extra-clock
   script, runs it for real under a forced TZ, checks output against
   `date` itself rather than a hand-computed string. Also covers turning

@@ -89,6 +89,8 @@ prompt_weather() {
   confirm "Weather widget on the panel?" "$WANT_WEATHER" && WANT_WEATHER=y || WANT_WEATHER=n
   if [ "$WANT_WEATHER" = y ]; then
     read -rp "Location name (e.g. 'Surfers Paradise, QLD') [${WEATHER_LOC}]: " loc
+    # Another place's coordinates are no default.
+    [ -z "$loc" ] || [ "$loc" = "$WEATHER_LOC" ] || WEATHER_LAT="" WEATHER_LON=""
     WEATHER_LOC="${loc:-$WEATHER_LOC}"
     local geo lat lon
     geo="$(curl -s "https://geocoding-api.open-meteo.com/v1/search?count=1&name=$(jq -rn --arg l "$WEATHER_LOC" '$l|@uri')")"
