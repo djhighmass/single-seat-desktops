@@ -110,7 +110,7 @@ buttons are at measured offsets. The panel, background and startup tests are sha
   user's own lines are kept, and (as root) `setup create` writes a complete account.
 - **functional/test_wayfire_apply_failures.sh** -- the wayfire adapter's `apply` exits non-zero
   when it cannot write one of wayfire's files, and still writes the other; a failed write keeps the
-  panel's earlier items.
+  panel's earlier items. Also that an interrupted `setup create` is not counted as configured.
 - **functional/test_wayfire_background.sh** -- the wayfire adapter's `apply --background` sets
   `image =` in `[background]` only, adds it when missing, and a failed write keeps the file.
 - **functional/test_switch_prepared.sh** -- `switch-desktop.sh` (with stub `sudo` and `systemctl`)
