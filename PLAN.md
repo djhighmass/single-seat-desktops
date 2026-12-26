@@ -123,8 +123,6 @@ Also milestone 5, older wayfire problems: a failed append losing the panel's ear
 (with atomic replacement); a startup terminal silently skipped when `wayfire.ini` has no
 `[autostart]`; a panel that fails to restart not reported.
 
-Also milestone 5: a quote or `$(...)` in a clock label breaks the clock script.
-
 ## Phone acceptance (after milestone 3)
 
 Docker has no real system or login services, so these are checked on the phone,
