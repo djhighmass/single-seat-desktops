@@ -203,6 +203,7 @@ Safe to re-run any time. What happens on a second run differs by step:
   old desktop, and its helpers are not meant to be used across the change. Restart the desktop
   (or the machine) after re-running with a different `SEAT_DESKTOP`. An account that was already set
   up for that desktop keeps its old settings: run `desktop-customize.sh --apply` to bring them up to date.
+  Switching to an account that was not set up for the new desktop is refused.
 
 To force a specific reconfiguration pass (e.g. a different timezone),
 re-run with:

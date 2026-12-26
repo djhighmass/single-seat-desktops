@@ -113,15 +113,14 @@ Each part leaves all tests passing on both desktops. None changes behaviour.
   both desktops use them). Done when no shared file is wayfire's.
 - **4d**: neutral names in the remaining scripts, comments and docs.
 
-Not in 4a to 4d: write failures reported by the adapters' apply, a labwc panel supervisor, partly prepared accounts after a subset install, installed shared files replaced atomically
-(an interrupted installer re-run can leave the commands without their helper, or the adapter link and
-its callers on different versions, until it is re-run). These are
+Not in 4a to 4d: write failures reported by the adapters' apply. These are
 milestone 5.
 
 Also milestone 5, older wayfire problems: a failed append losing the panel's earlier items
 (with atomic replacement).
 
 Later, usability coverage: volume, the updater icon, the Chrome local page.
+A possible later enhancement: a supervisor for the labwc panel, as wayfire has.
 
 ## Phone acceptance (after milestone 3)
 
