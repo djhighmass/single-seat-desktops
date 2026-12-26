@@ -113,7 +113,7 @@ Each part leaves all tests passing on both desktops. None changes behaviour.
   both desktops use them). Done when no shared file is wayfire's.
 - **4d**: neutral names in the remaining scripts, comments and docs.
 
-Not in 4a to 4d: write failures reported by the adapters' apply, a labwc panel supervisor, partly prepared accounts after a subset install, a "shown after the next restart" message, installed shared files replaced atomically
+Not in 4a to 4d: write failures reported by the adapters' apply, a labwc panel supervisor, partly prepared accounts after a subset install, installed shared files replaced atomically
 (an interrupted installer re-run can leave the commands without their helper, or the adapter link and
 its callers on different versions, until it is re-run), `restore-user.sh` checking the copy of the
 saved settings before applying them. These are

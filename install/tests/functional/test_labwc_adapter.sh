@@ -99,6 +99,8 @@ kill "$hidden" 2>/dev/null
 # --- the background: nothing to restart outside a session, and no failure ---
 assert_success "showing a background outside a session is not an error" -- "$SUPPORT/adapter" apply --background "$SCRATCH/none.png"
 printf 'fakeimage' > "$HOME/.config/background.png"
+assert_contains "...and says when the picture shows" \
+  "$("$SUPPORT/adapter" apply --background "$SCRATCH/none.png")" "the picture is saved -- it shows the next time this desktop starts"
 assert_success "picking the saved background again works" -- bash "$FILES/set-background.sh" --file "$HOME/.config/background.png"
 
 # --- customizing alone does not make an account "configured" (only setup's own files count) ---
