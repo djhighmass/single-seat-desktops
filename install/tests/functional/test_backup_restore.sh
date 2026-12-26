@@ -43,6 +43,8 @@ use_support   # (the scripts find the settings-file helper through SUPPORT)
 setup_customized_home "$SRC_HOME"
 HOME="$SRC_HOME" bash "$FILES/backup-user.sh" "$ARCHIVE" >/dev/null
 assert_file_exists "the archive was created" "$ARCHIVE"
+HOME="$SRC_HOME" bash "$FILES/backup-user.sh" >/dev/null   # no name given
+assert_file_exists "...or under the default name" "$SRC_HOME/single-seat-desktop-backup.tar.gz"
 
 manifest="$(tar -tzf "$ARCHIVE" | sort)"
 assert_eq "the archive contains exactly the source-of-truth files, nothing generated" \

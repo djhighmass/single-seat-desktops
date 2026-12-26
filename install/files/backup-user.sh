@@ -13,7 +13,7 @@
 # whatever templates the installer ships as it evolves. None of this
 # needs root: it only ever touches your own $HOME.
 #
-#   backup-user.sh                 writes to ~/wayfire-backup.tar.gz
+#   backup-user.sh                 writes to ~/single-seat-desktop-backup.tar.gz
 #   backup-user.sh /path/to/out.tar.gz
 
 # No -e: each of the three `[ -f ... ] && cp ...` lines below is a bare
@@ -28,7 +28,7 @@ SUPPORT="${SUPPORT:-/usr/local/lib/desktop-customize}"
 # shellcheck source=settings-file.sh
 source "$SUPPORT/settings-file.sh" || { echo "no $SUPPORT/settings-file.sh -- run the core installer first" >&2; exit 1; }
 
-OUT="${1:-$HOME/wayfire-backup.tar.gz}"
+OUT="${1:-$HOME/single-seat-desktop-backup.tar.gz}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
