@@ -118,9 +118,6 @@ Not in 4a to 4d: write failures reported by the adapters' apply, a labwc panel s
 its callers on different versions, until it is re-run). These are
 milestone 5.
 
-Also milestone 5, older wayfire problems: a failed append losing the panel's earlier items
-(with atomic replacement).
-
 Later, usability coverage: volume, the updater icon, the Chrome local page.
 
 ## Phone acceptance (after milestone 3)

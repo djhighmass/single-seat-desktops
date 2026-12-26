@@ -40,8 +40,7 @@ apply_wayfire_ini() {
 }
 
 apply_wfshell_ini() {
-  [ ! -e "$WFSHELL_INI" ] || sed -i "/^${BEGIN_MARK}\$/,/^${END_MARK}\$/d" "$WFSHELL_INI" || return 1
-  local extra=""
+  local extra="" tmp
   if [ -n "$WEATHER_CMD" ]; then
     extra+="
 command_output_weather = ${WEATHER_CMD}
@@ -60,10 +59,16 @@ command_output_icon_size_extraclock = 0
 command_output_icon_position_extraclock = left
 "
   fi
-  if [ -n "$extra" ]; then
-    # The block names its own section: the end of the file may be in [background].
-    printf '%s\n' "$BEGIN_MARK" "[panel]" "$extra" "$END_MARK" >> "$WFSHELL_INI" || return 1
-  fi
+  [ -e "$WFSHELL_INI" ] || [ -n "$extra" ] || return 0   # nothing to take out or add
+  [ -e "$WFSHELL_INI" ] || : > "$WFSHELL_INI" || return 1
+  # Written aside and renamed over: a failed write keeps the panel's earlier items. The block names
+  # its own section (the end of the file may be in [background]). The subshell lets a size limit
+  # fail the write without killing the adapter before it cleans up.
+  tmp="$(mktemp "$WFSHELL_INI.XXXXXX")" && cp -p "$WFSHELL_INI" "$tmp" &&
+    sed -i "/^${BEGIN_MARK}\$/,/^${END_MARK}\$/d" "$tmp" &&
+    { [ -z "$extra" ] ||
+      ({ [ -z "$(tail -c1 "$tmp")" ] || echo; printf '%s\n' "$BEGIN_MARK" "[panel]" "$extra" "$END_MARK"; } >> "$tmp"); } &&
+    mv -T "$tmp" "$WFSHELL_INI" || { rm -f "${tmp:-}"; return 1; }
 }
 
 set_background() {
