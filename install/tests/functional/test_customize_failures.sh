@@ -79,4 +79,13 @@ out="$(printf '\n\n\n' | bash ../../files/desktop-customize.sh 2>&1)"; status=$?
 assert_eq "choices that cannot be saved fail the run" "$status" "1"
 assert_contains "...saying so" "$out" "could not be saved"
 
+# The write itself fails part way (no file may grow): the previous choices stay.
+rmdir "$HOME/.config/desktop-settings.conf"
+choose y y
+before="$(cat "$HOME/.config/desktop-settings.conf")"
+out="$(ulimit -f 0; printf '\n\n\n' | bash ../../files/desktop-customize.sh 2>&1)"
+assert_contains "a failed write is reported" "$out" "could not be saved"
+assert_eq "...keeping the previous choices" "$(cat "$HOME/.config/desktop-settings.conf")" "$before"
+assert_eq "...and leaving no temporary file" "$(ls "$HOME"/.config/desktop-settings.conf*)" "$HOME/.config/desktop-settings.conf"
+
 summarize_and_exit

@@ -62,16 +62,20 @@ load_defaults() {
   fi
 }
 
+# Written aside and renamed over, so a failed write keeps the previous choices.
+# The subshell: a write killed by a file size limit still reaches the cleanup.
 save_conf() {
-  {
-    echo "WANT_TERMINAL=$WANT_TERMINAL"
-    echo "WANT_WEATHER=$WANT_WEATHER"
-    echo "WEATHER_LOC=$(printf '%q' "$WEATHER_LOC")"
-    echo "WEATHER_LAT=$(printf '%q' "$WEATHER_LAT")"
-    echo "WEATHER_LON=$(printf '%q' "$WEATHER_LON")"
-    echo "WANT_CLOCK=$WANT_CLOCK"
-    echo "CLOCK_SPEC=$(printf '%q' "$CLOCK_SPEC")"
-  } > "$CONF"
+  local tmp
+  tmp="$(mktemp "$CONF.XXXXXX")" &&
+    (printf '%s\n' \
+      "WANT_TERMINAL=$WANT_TERMINAL" \
+      "WANT_WEATHER=$WANT_WEATHER" \
+      "WEATHER_LOC=$(printf '%q' "$WEATHER_LOC")" \
+      "WEATHER_LAT=$(printf '%q' "$WEATHER_LAT")" \
+      "WEATHER_LON=$(printf '%q' "$WEATHER_LON")" \
+      "WANT_CLOCK=$WANT_CLOCK" \
+      "CLOCK_SPEC=$(printf '%q' "$CLOCK_SPEC")" > "$tmp") &&
+    mv -T "$tmp" "$CONF" || { rm -f "${tmp:-}"; return 1; }
 }
 
 # wants_change <current setting> [question] -- true only on an explicit yes
