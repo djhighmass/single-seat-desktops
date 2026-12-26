@@ -22,7 +22,7 @@ third.
 
 ## Milestones
 
-Aim: one a day, in order. Each is its own pull request and leaves `main`
+Aim: one a day, in order. Each change is its own pull request and leaves `main`
 working.
 
 | # | Milestone | Status |
@@ -36,10 +36,15 @@ working.
 | 4c-1 | `WLR_*` into each adapter's `session`; `adapter compositors` for `switch-desktop.sh` | Done |
 | 4c-2 | Wayfire-only files (`wayfire.ini.tmpl`, `wf-shell-supervisor.sh`) into the wayfire adapter | Done |
 | 4d | Neutral names | Done |
-| 5 | Adapter robustness (behaviour fixes) | In progress |
+| 5 | Adapter robustness (behaviour fixes) | Done |
+| 6 | Phone acceptance | Not started |
+| 7 | Later enhancements | Not started |
 
 Milestone 4 is a refactor with no behaviour change, in six pull requests (4a, 4b-1, 4b-2, 4c-1, 4c-2, 4d), one a day.
 Each pull request says in its description what is and is not in it.
+
+Milestone 5 fixed how the adapters and the scripts around them behave when something goes wrong.
+Done when `adapter apply` reports a failed write and no known fix is left.
 
 ### 1. App cleanup
 
@@ -74,7 +79,7 @@ data, memory, updates, volume), menu and launchers, move, resize, minimize,
 maximize, restore, close, typing, background, startup terminal, the updater
 icon, and Chrome showing a local page.
 
-Not yet covered by the tests: volume, the updater icon, Chrome showing a local page.
+Not all are covered yet (milestone 7).
 
 Done when: the usability tests pass on wayfire before and after the move;
 existing choices carry over; re-applying and restoring them leaves unrelated
@@ -113,13 +118,7 @@ Each part leaves all tests passing on both desktops. None changes behaviour.
   both desktops use them). Done when no shared file is wayfire's.
 - **4d**: neutral names in the remaining scripts, comments and docs.
 
-Not in 4a to 4d: write failures reported by the adapters' apply. These are
-milestone 5.
-
-Later, usability coverage: volume, the updater icon, the Chrome local page.
-A possible later enhancement: a supervisor for the labwc panel, as wayfire has.
-
-## Phone acceptance (after milestone 3)
+## Phone acceptance (milestone 6)
 
 Docker has no real system or login services, so these are checked on the phone,
 with a recovery path agreed first:
@@ -137,6 +136,15 @@ with a recovery path agreed first:
 
 The full from-scratch route is checked at the next Terminal app reset, not by
 wiping the phone.
+
+Done when the listed checks pass on the phone.
+
+## Later enhancements (milestone 7)
+
+- Usability coverage: volume, the updater icon, the Chrome local page.
+- Tentative, depending on its value: a supervisor for the labwc panel, as wayfire has.
+
+Done when the usability tests cover them, and the supervisor is built or dropped.
 
 ## Not in scope
 

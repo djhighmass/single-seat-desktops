@@ -152,7 +152,7 @@ assert_eq "the alias line is well-formed, not nested/duplicated" \
   "$(sudo -n grep "^alias ${TESTUSER}-desktop=" "$ALIASES_FILE")" \
   "alias ${TESTUSER}-desktop='/usr/local/bin/switch-desktop.sh ${TESTUSER} & disown; sudo su - ${TESTUSER}'"
 assert_eq "the host still owns its .bash_aliases after the installer rewrote it" \
-  "$(stat -c %U "$ALIASES_FILE")" "$HOST_USER"
+  "$(sudo -n stat -c %U "$ALIASES_FILE")" "$HOST_USER"
 
 # Changing the desktop: the account's saved choices are applied to the new desktop's files.
 # (This installs labwc on the box, so it is for a container or a throwaway machine.)
