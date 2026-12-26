@@ -37,6 +37,8 @@ assert_eq "a file with no [background] gets the section" "$(ini)" \
 rm "$WFSHELL_INI"
 assert_success "a missing file is created" -- "$SUPPORT/adapter" apply --background /new.png
 assert_contains "...with the image" "$(ini)" "image = /new.png"
+assert_contains "outside a session it says when the picture shows" \
+  "$("$SUPPORT/adapter" apply --background /new.png)" "the picture is saved -- it shows the next time this desktop starts"
 
 printf '%s\n' '[background]' 'image = /old.png' > "$WFSHELL_INI"
 before="$(ini)"

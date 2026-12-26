@@ -79,7 +79,8 @@ set_background() {
       END { if (!done) printf "\n[background]\n%s\n", line }
     ' "$WFSHELL_INI" > "$tmp" &&
     mv -T "$tmp" "$WFSHELL_INI" || { rm -f "${tmp:-}"; return 1; }
-  [ -n "${WAYLAND_DISPLAY:-}" ] || return 0
+  [ -n "${WAYLAND_DISPLAY:-}" ] ||
+    { echo "the picture is saved -- it shows the next time this desktop starts"; return 0; }
   # wf-background reads its image only at startup, so it is restarted.
   pkill -u "$UID" -x wf-background 2>/dev/null
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$UID" -x wf-background >/dev/null || break; sleep 0.1; done
