@@ -5,7 +5,7 @@
 #   adapter session   start this account's compositor (switch-desktop.sh's systemd unit runs this)
 #   adapter compositors   print the compositor's process name(s), for switch-desktop.sh to stop
 #
-# What desktop-customize.sh and set-background.sh call (never by hand):
+# What desktop-customize.sh, set-background.sh and switch-desktop.sh call (never by hand):
 #
 #   adapter apply            write the choices given in the environment:
 #                      WANT_TERMINAL=y|n   open a terminal at startup

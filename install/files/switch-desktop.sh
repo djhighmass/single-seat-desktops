@@ -46,15 +46,18 @@
 set -uo pipefail
 
 TARGET_USER="${1:?usage: switch-desktop.sh <target-user>}"
-LOG="/tmp/switch-desktop-${TARGET_USER}.log"
-DESKTOP_LOG="/tmp/${TARGET_USER}-desktop.log"
+TMP="${SWITCH_TMP:-/tmp}"   # overridden only by install/tests/
+LOG="$TMP/switch-desktop-${TARGET_USER}.log"
+DESKTOP_LOG="$TMP/${TARGET_USER}-desktop.log"
 UNIT="seat-desktop-${TARGET_USER}.service"
 # The desktop's adapter starts the compositor (installed by the core installer).
-ADAPTER="/usr/local/lib/desktop-customize/adapter"
-GENERATION_FILE="/tmp/switch-desktop.current"
+ADAPTER="${ADAPTER:-/usr/local/lib/desktop-customize/adapter}"   # overridden only by install/tests/
+GENERATION_FILE="$TMP/switch-desktop.current"
 
 # Before anything is touched (a running switch's token included): no adapter, no switch.
 [ -f "$ADAPTER" ] && [ -x "$ADAPTER" ] || { echo "FATAL: $ADAPTER is missing -- run the core installer again." >&2; exit 1; }
+# Nor for an account with no files for this desktop, which would start bare (the adapter says which).
+sudo -n -u "$TARGET_USER" -H "$ADAPTER" apply --ready || exit 1
 
 # These land in /tmp named after the target user, readable only by whoever
 # creates them (the host account) thanks to the umask below -- other
