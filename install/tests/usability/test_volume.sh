@@ -16,7 +16,7 @@ desktop_start
 
 volume() { as_ut pactl get-sink-volume @DEFAULT_SINK@ | grep -o '[0-9]*%' | head -1 | tr -d %; }
 # The icon sits left of the next panel item, whose width varies.
-wait_for 30 'box="$(find_text "$VOL_NEXT" "$PANEL")"' || { fail "the panel item beside the volume icon was not found"; as_ut pulseaudio --kill; summarize_and_exit; exit; }
+wait_for 30 'box="$(find_text "$VOL_NEXT" "$PANEL")"' || { as_ut pulseaudio --kill; stop "the panel item beside the volume icon was not found"; }
 
 assert_eq "the volume starts full" "$(volume)" "100"
 x=$(( ${box%% *} - VOL_BACK ))

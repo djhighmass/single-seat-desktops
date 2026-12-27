@@ -123,8 +123,8 @@ assert_near() {
 # Reading the screen. Text is read at twice the size.
 # ocr <psm> [region "x,y WxH"] [tesseract arguments...]: what tesseract reads there.
 ocr() {
-  local psm="$1" region="${2:-}"; shift; [ $# -eq 0 ] || shift
-  as_ut grim -s 2 ${region:+-g "$region"} "$SHOTS/ocr.png" && tesseract "$SHOTS/ocr.png" - --psm "$psm" "$@" 2>/dev/null
+  local psm="$1" region="${2:-}"
+  as_ut grim -s 2 ${region:+-g "$region"} "$SHOTS/ocr.png" && tesseract "$SHOTS/ocr.png" - --psm "$psm" "${@:3}" 2>/dev/null
 }
 # Copes with a coloured background, but misses the panel's small text.
 ON_COLOUR="-c thresholding_method=2"
@@ -141,12 +141,17 @@ find_text() {
   done
   return 1
 }
+# click_middle "<x y w h>": click the middle of what find_text found.
+click_middle() { set -- $1; click $(( $1 + $3 / 2 )) $(( $2 + $4 / 2 )); }
 # click_text <regex> [region]: wait for the word to show, and click its middle.
 click_text() {
   local box re="$1" region="${2:-}"   # wait_for evaluates its text with its own $1..$3
   wait_for 10 'box="$(find_text "$re" "$region")"' || { echo "not on screen: $re" >&2; return 1; }
-  set -- $box; click $(( $1 + $3 / 2 )) $(( $2 + $4 / 2 ))
+  click_middle "$box"
 }
+
+# stop <why>: fail and end the test file, when the checks after it cannot mean anything.
+stop() { fail "$1"; summarize_and_exit; exit; }
 
 # Where the things with no text are (lib_labwc.sh has labwc's). Panel icons at the right keep
 # their place; the volume icon is found from the text after it.

@@ -6,6 +6,7 @@ test_begin
 
 click $MENU_AT
 wait_for 10 'menu="$(ocr 6)"; [[ $menu == *Terminator* ]]'
+shot menu
 for entry in "Change Bac" "Customize" "Terminator"; do
   assert_contains "the menu lists $entry" "$menu" "$entry"
 done
