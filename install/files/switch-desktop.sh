@@ -151,6 +151,17 @@ echo "connector state stable=${stable_secs}s waited=${waited}s: $(connector_snap
 TARGET_TZ="$(sudo -n -u "$TARGET_USER" cat "${TARGET_HOME}/.config/timezone" 2>/dev/null || echo UTC)"
 echo "using timezone ${TARGET_TZ} for ${TARGET_USER} (from ${TARGET_HOME}/.config/timezone, defaults to UTC)"
 
+# Only the host, logged in on the seat, can open the sound card: its sound
+# server also listens on a socket, and the desktop plays and records there.
+SOUND_SOCKET="${TMP}/single-seat-pulse.sock"
+sound_env=()
+if timeout 5 pactl list short modules 2>/dev/null | grep -qF "socket=${SOUND_SOCKET} " ||
+   timeout 5 pactl load-module module-native-protocol-unix "socket=${SOUND_SOCKET}" auth-anonymous=1 >/dev/null; then
+  sound_env=(--setenv=PULSE_SERVER="unix:${SOUND_SOCKET}")
+else
+  echo "the desktop will have no sound: could not share this account's sound server"
+fi
+
 echo "starting the desktop as ${TARGET_USER} (uid ${TARGET_UID}) directly on DRM, as systemd unit ${UNIT}"
 sudo -n systemctl reset-failed "$UNIT" 2>/dev/null
 # The compositor's own stdout/stderr are fully-buffered when not attached to a
@@ -171,6 +182,7 @@ sudo -n systemd-run \
   --setenv=XDG_RUNTIME_DIR="/run/user/${TARGET_UID}" \
   --setenv=HOME="$TARGET_HOME" \
   --setenv=TZ="$TARGET_TZ" \
+  "${sound_env[@]}" \
   -- stdbuf -oL -eL bash -lc "cd '${TARGET_HOME}'; unset DISPLAY WAYLAND_DISPLAY; exec '${ADAPTER}' session"
 echo "launched as ${UNIT} -- the compositor's own log is ${DESKTOP_LOG} (or: journalctl -u ${UNIT})"
 

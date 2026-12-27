@@ -293,6 +293,10 @@ parent project for the full history):
   another's without an explicit handoff step risks the new compositor
   being refused the seat, or leftover state from the old one bleeding
   into the new session.
+- **A desktop uses the host's sound server.** The sound card is opened only to
+  the host, so at each switch its PulseAudio also listens on
+  `/tmp/single-seat-pulse.sock` and the desktop gets `PULSE_SERVER` pointing
+  there. If that server restarts, switch again to get sound back.
 - **The DRM connector-stabilization wait** exists because this
   environment's display isn't a real EDID-negotiated hardware connector —
   it's virtio-gpu output mirroring whatever Android window currently
