@@ -37,7 +37,7 @@ working.
 | 4c-2 | Wayfire-only files (`wayfire.ini.tmpl`, `wf-shell-supervisor.sh`) into the wayfire adapter | Done |
 | 4d | Neutral names | Done |
 | 5 | Adapter robustness (behaviour fixes) | Done |
-| 6 | Phone acceptance | Not started |
+| 6 | Phone acceptance | In progress |
 | 7 | Later enhancements | Not started |
 
 Milestone 4 is a refactor with no behaviour change, in six pull requests (4a, 4b-1, 4b-2, 4c-1, 4c-2, 4d), one a day.
@@ -138,6 +138,14 @@ The full from-scratch route is checked at the next Terminal app reset, not by
 wiping the phone.
 
 Done when the listed checks pass on the phone.
+
+Found on the phone:
+
+- No sound in a desktop: every account runs its own sound server, and only `droid`, logged in on the seat, gets the card.
+  Fix: at switch time `droid`'s PulseAudio also listens on a local socket, and the desktop uses it. Done when sound and microphone work in a desktop.
+- In full-screen mode the phone's rounded corners hide both ends of the panel (screen captures don't show it).
+  Low priority (an external monitor is the normal use). Fix: the labwc panel centred at 86% of the width,
+  off unless chosen or the corners can be detected.
 
 ## Later enhancements (milestone 7)
 

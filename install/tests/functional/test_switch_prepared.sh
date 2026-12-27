@@ -1,6 +1,7 @@
 #!/bin/bash
 # FUNCTIONAL TEST -- switch-desktop.sh refuses an account the installer has not prepared for the
-# desktop, before it stops anything. `sudo` and `systemctl` are stubs that only record what they were
+# desktop, before it stops anything, and points the desktop at its own sound server.
+# `sudo`, `systemctl` and `pactl` are stubs that only record what they were
 # asked (every step that would touch a session goes through them), so nothing is switched; the
 # script's files go to the scratch folder, not /tmp.
 #
@@ -27,7 +28,12 @@ cat > "$SCRATCH/bin/systemctl" <<STUB
 echo "systemctl \$*" >> "$SCRATCH/calls"
 case "\$*" in *is-active*) exit 1 ;; esac
 STUB
-chmod +x "$SCRATCH/bin/sudo" "$SCRATCH/bin/systemctl"
+cat > "$SCRATCH/bin/pactl" <<STUB
+#!/bin/bash
+echo "pactl \$*" >> "$SCRATCH/calls"
+[ ! -e "$SCRATCH/no-sound-server" ]
+STUB
+chmod +x "$SCRATCH/bin/sudo" "$SCRATCH/bin/systemctl" "$SCRATCH/bin/pactl"
 
 switch() { : > "$SCRATCH/calls"; PATH="$SCRATCH/bin:$PATH" ADAPTER="$INSTALL/desktops/$1/adapter" SWITCH_TMP="$SCRATCH" timeout 60 bash "$INSTALL/files/switch-desktop.sh" "$ME" 2>&1; }
 stopped() { grep -c ' stop ' "$SCRATCH/calls"; }
@@ -42,6 +48,16 @@ done
 mkdir -p "$SCRATCH/home/.config/labwc"
 : > "$SCRATCH/home/.config/labwc/autostart"
 switch labwc >/dev/null
-assert_contains "a prepared account is switched to" "$(cat "$SCRATCH/calls")" "systemd-run"
+calls="$(cat "$SCRATCH/calls")"
+assert_contains "a prepared account is switched to" "$calls" "systemd-run"
+assert_contains "the sound server is shared" "$calls" "load-module module-native-protocol-unix socket=$SCRATCH/"
+assert_contains "...and the desktop is pointed at it" "$calls" "PULSE_SERVER=unix:$SCRATCH/"
+
+: > "$SCRATCH/no-sound-server"
+switch labwc >/dev/null
+calls="$(cat "$SCRATCH/calls")"
+assert_contains "without a sound server the switch still happens" "$calls" "systemd-run"
+assert_contains "...saying there is no sound" "$(cat "$SCRATCH"/switch-desktop-*.log)" "no sound"
+assert_not_contains "...and the desktop is not pointed anywhere" "$calls" "PULSE_SERVER"
 
 summarize_and_exit
