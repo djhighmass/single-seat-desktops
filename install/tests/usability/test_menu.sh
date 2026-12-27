@@ -4,13 +4,14 @@ source "$(dirname "$0")/lib.sh"
 source ../lib/testlib.sh
 test_begin
 
-click 30 25
-wait_for 10 'shot menu; menu="$(tesseract "$SHOTS/menu.png" - --psm 6 2>/dev/null)"; [[ $menu == *Terminator* ]]'
+click $MENU_AT
+wait_for 10 'menu="$(ocr 6)"; [[ $menu == *Terminator* ]]'
+shot menu
 for entry in "Change Bac" "Customize" "Terminator"; do
   assert_contains "the menu lists $entry" "$menu" "$entry"
 done
 
-click 453 175   # Terminator
+click_text '^Terminator'
 wait_for 15 'window_geom terminator >/dev/null'
 assert_eq "its launcher opens Terminator" "$(window_count terminator)" "1"
 read -r X Y W H <<<"$(window_geom terminator)"

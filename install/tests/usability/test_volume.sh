@@ -15,21 +15,13 @@ as_ut pulseaudio -n --daemonize=yes --exit-idle-time=-1 --load=module-null-sink 
 desktop_start
 
 volume() { as_ut pactl get-sink-volume @DEFAULT_SINK@ | grep -o '[0-9]*%' | head -1 | tr -d %; }
-# The icon sits left of the next panel item, whose width varies: find that item's text, then
-# offset to the icon. The slider is offset from the icon.
-if [ "$DESK" = wayfire ]; then next='^[0-9.]+G$'; back=57; y=25; sx=-109; sy=84
-else next='^up'; back=33; y=15; sx=39; sy=55; fi
-next_left() {
-  panel_text >/dev/null   # takes $SHOTS/panel.png, at twice the size
-  tesseract "$SHOTS/panel.png" - --psm 7 tsv 2>/dev/null |
-    awk -F'\t' -v re="$next" '$12 ~ re { print int($7 / 2); exit }' | grep .
-}
-wait_for 30 'left=$(next_left)' || { fail "the panel item beside the volume icon was not found"; as_ut pulseaudio --kill; summarize_and_exit; exit; }
+# The icon sits left of the next panel item, whose width varies.
+wait_for 30 'box="$(find_text "$VOL_NEXT" "$PANEL")"' || { as_ut pulseaudio --kill; stop "the panel item beside the volume icon was not found"; }
 
 assert_eq "the volume starts full" "$(volume)" "100"
-x=$(( left - back ))
-click "$x" "$y"; sleep 2; shot volume-popup
-click $(( x + sx )) "$sy"
+x=$(( ${box%% *} - VOL_BACK ))
+click "$x" "$VOL_Y"; sleep 2; shot volume-popup
+click $(( x + SLIDER_DX )) "$SLIDER_Y"
 wait_for 5 '[ "$(volume)" -lt 60 ]'
 now="$(volume)"
 if [ "$now" -lt 60 ]; then pass "clicking the icon and its slider turns the volume down"

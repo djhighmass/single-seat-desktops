@@ -11,7 +11,7 @@ read -r X Y W H <<<"$(window_geom Probe)"
 title_button Probe min
 wait_for 5 'test "$(field Probe minimized)" = True'
 assert_eq "the minimize button minimizes it" "$(field Probe minimized)" "True"
-click 100 25   # its entry on the panel
+click_text '^Probe' "$PANEL"   # its entry on the panel
 wait_for 5 'test "$(field Probe minimized)" = False'
 assert_eq "its panel entry restores it" "$(field Probe minimized)" "False"
 
@@ -41,7 +41,6 @@ assert_eq "typed text reaches the window" "$(cat "$SCRATCH/entry.txt")" "hello w
 
 # Stop here if the typing window stays open, or the next one does not open: the close test
 # would otherwise close the old window and pass.
-stop() { fail "$1"; summarize_and_exit; exit; }
 wait_for 5 'test "$(window_count Probe)" = 0' || stop "the typing window closed"
 probe --text=close --button=OK:0 >/dev/null || stop "the second window opened"
 assert_eq "the second window opens" "$(window_count Probe)" "1"

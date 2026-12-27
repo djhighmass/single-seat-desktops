@@ -7,8 +7,8 @@ test_begin
 # The menu is opened once; each search clears the field and types again (opening it a second time
 # after Escape does not work reliably).
 inp move 640 400; sleep 1   # the button takes a click only after the pointer has come in from outside
-click 14 15
-wait_for 10 'shot menu; [[ "$(tesseract "$SHOTS/menu.png" - --psm 6 2>/dev/null)" == *Favorites* ]]' || { fail "the menu opens"; summarize_and_exit; }
+click $MENU_AT
+wait_for 10 '[[ "$(ocr 6)" == *Favorites* ]]' || { shot menu; stop "the menu opens"; }
 sleep 1
 
 # menu_search <text> <name> <description>: type a search, and wait for the entry's name or
@@ -16,7 +16,8 @@ sleep 1
 menu_search() {
   local want_name="$2" want_desc="$3"   # wait_for evaluates its text with its own $1..$3
   inp key ctrl+a; inp type "$1"
-  wait_for 10 'shot menu; menu="$(tesseract "$SHOTS/menu.png" - --psm 6 2>/dev/null)"; [[ $menu == *"$want_name"* || $menu == *"$want_desc"* ]]'
+  wait_for 10 'menu="$(ocr 6)"; [[ $menu == *"$want_name"* || $menu == *"$want_desc"* ]]'
+  local found=$?; shot menu; return "$found"
 }
 
 for entry in "Change|Change Bac|wallpaper" "Customize|Customize Desktop|Startup terminal"; do

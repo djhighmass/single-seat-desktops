@@ -19,21 +19,20 @@ package 1.0; dpkg -i "$repo/dummy_1.0.deb" >/dev/null; rm "$repo/dummy_1.0.deb";
   echo "SHA256: $(sha256sum "$repo/dummy_2.0.deb" | cut -d' ' -f1)"; } > "$repo/Packages"
 echo "deb [trusted=yes] file:$repo ./" > /etc/apt/sources.list.d/zz-usability.list
 
-if ! /repo/apps/install.sh updater >/tmp/apps.log 2>&1; then tail -5 /tmp/apps.log; fail "apps/install.sh updater"; summarize_and_exit; exit; fi
+if ! /repo/apps/install.sh updater >/tmp/apps.log 2>&1; then tail -5 /tmp/apps.log; stop "apps/install.sh updater"; fi
 desktop_stop; desktop_start
 assert_success "the indicator starts with the desktop" wait_for 30 'pgrep -u "$UT" -f package-update-indicator >/dev/null'
 
-# The icon is the panel's last item: the screen's right edge.
-if [ "$DESK" = wayfire ]; then icon="1255 25"; item="1180 70"; else icon="1268 15"; item="1196 46"; fi
 open_updater() {
   pgrep -u "$UT" -f gpk-update-viewer >/dev/null && return 0
-  inp key Escape; click $icon; sleep 2; shot updater-menu; click $item; sleep 3
+  inp key Escape; click $UPDATER_AT; sleep 2; shot updater-menu; box="$(find_text '^Install')" || return 1
+  click_middle "$box"; sleep 3
   pgrep -u "$UT" -f gpk-update-viewer >/dev/null
 }
 opened=n; for _ in $(seq 30); do open_updater && { opened=y; break; }; sleep 8; done
 assert_eq "the panel icon's Install updates opens Package Updater" "$opened" "y"
-screen_text() { as_ut grim -s 2 "$SHOTS/updater.png" && tesseract "$SHOTS/updater.png" - --psm 11 -c thresholding_method=2 2>/dev/null; }
-wait_for 40 'text="$(screen_text)"; [[ $text == *dummy* ]]'
+wait_for 40 'text="$(ocr 11 "" $ON_COLOUR)"; [[ $text == *dummy* ]]'
+shot updater
 assert_contains "...which lists the waiting update" "$text" "dummy"
 
 pkill -u "$UT" -f gpk-update-viewer
