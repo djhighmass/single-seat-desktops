@@ -24,7 +24,7 @@ next_left() {
   tesseract "$SHOTS/panel.png" - --psm 7 tsv 2>/dev/null |
     awk -F'\t' -v re="$next" '$12 ~ re { print int($7 / 2); exit }' | grep .
 }
-wait_for 30 'left=$(next_left)' || { fail "the panel item beside the volume icon was not found"; as_ut pulseaudio --kill; summarize_and_exit; }
+wait_for 30 'left=$(next_left)' || { fail "the panel item beside the volume icon was not found"; as_ut pulseaudio --kill; summarize_and_exit; exit; }
 
 assert_eq "the volume starts full" "$(volume)" "100"
 x=$(( left - back ))

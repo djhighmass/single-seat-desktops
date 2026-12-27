@@ -19,7 +19,7 @@ package 1.0; dpkg -i "$repo/dummy_1.0.deb" >/dev/null; rm "$repo/dummy_1.0.deb";
   echo "SHA256: $(sha256sum "$repo/dummy_2.0.deb" | cut -d' ' -f1)"; } > "$repo/Packages"
 echo "deb [trusted=yes] file:$repo ./" > /etc/apt/sources.list.d/zz-usability.list
 
-if ! /repo/apps/install.sh updater >/tmp/apps.log 2>&1; then tail -5 /tmp/apps.log; fail "apps/install.sh updater"; summarize_and_exit; fi
+if ! /repo/apps/install.sh updater >/tmp/apps.log 2>&1; then tail -5 /tmp/apps.log; fail "apps/install.sh updater"; summarize_and_exit; exit; fi
 desktop_stop; desktop_start
 assert_success "the indicator starts with the desktop" wait_for 30 'pgrep -u "$UT" -f package-update-indicator >/dev/null'
 
