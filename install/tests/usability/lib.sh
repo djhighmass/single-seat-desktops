@@ -120,10 +120,40 @@ assert_near() {
   if [ "$d" -le "$4" ]; then pass "$1"; else fail "$1 (got: $2 | want: $3 +/- $4)"; fi
 }
 
-# panel_text: what the panel says, read from a screenshot of its strip.
-panel_text() {
-  as_ut grim -s 2 -g "0,0 1280x52" "$SHOTS/panel.png" && tesseract "$SHOTS/panel.png" - --psm 7 2>/dev/null | tr -s ' \n' ' '
+# Reading the screen. Text is read at twice the size.
+# ocr <psm> [region "x,y WxH"] [tesseract arguments...]: what tesseract reads there.
+ocr() {
+  local psm="$1" region="${2:-}"; shift; [ $# -eq 0 ] || shift
+  as_ut grim -s 2 ${region:+-g "$region"} "$SHOTS/ocr.png" && tesseract "$SHOTS/ocr.png" - --psm "$psm" "$@" 2>/dev/null
 }
+# Copes with a coloured background, but misses the panel's small text.
+ON_COLOUR="-c thresholding_method=2"
+PANEL="0,0 1280x52"
+# panel_text: what the panel says.
+panel_text() { ocr 7 "$PANEL" | tr -s ' \n' ' '; }
+# find_text <regex> [region]: "x y w h" on screen of the first word that matches; fails if none does.
+# Each way of reading misses some words, so both are tried.
+find_text() {
+  local at="${2:-0,0}" how; at="${at%% *}"
+  for how in "" "$ON_COLOUR"; do
+    ocr 11 "${2:-}" $how tsv | awk -F'\t' -v re="$1" -v ox="${at%,*}" -v oy="${at#*,}" \
+      'NR > 1 && $12 ~ re { print int($7/2) + ox, int($8/2) + oy, int($9/2), int($10/2); found = 1; exit } END { exit !found }' && return 0
+  done
+  return 1
+}
+# click_text <regex> [region]: wait for the word to show, and click its middle.
+click_text() {
+  local box re="$1" region="${2:-}"   # wait_for evaluates its text with its own $1..$3
+  wait_for 10 'box="$(find_text "$re" "$region")"' || { echo "not on screen: $re" >&2; return 1; }
+  set -- $box; click $(( $1 + $3 / 2 )) $(( $2 + $4 / 2 ))
+}
+
+# Where the things with no text are (lib_labwc.sh has labwc's). Panel icons at the right keep
+# their place; the volume icon is found from the text after it.
+MENU_AT="30 25"                                     # the menu button
+VOL_NEXT='^[0-9.]+G$'; VOL_BACK=57; VOL_Y=25        # the text after the volume icon, and the way back to it
+SLIDER_DX=-109; SLIDER_Y=84                         # in the volume popup, from the icon
+UPDATER_AT="1255 25"                                # the updater's icon
 
 # pixel <x> <y>: the colour on screen there, as hex rgb.
 pixel() { as_ut grim -g "$1,$2 1x1" -t ppm - | tail -c3 | od -An -tx1 | tr -d ' \n'; }

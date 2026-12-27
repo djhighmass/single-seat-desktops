@@ -11,7 +11,7 @@ read -r X Y W H <<<"$(window_geom Probe)"
 title_button Probe min
 wait_for 5 'test "$(field Probe minimized)" = True'
 assert_eq "the minimize button minimizes it" "$(field Probe minimized)" "True"
-click 100 25   # its entry on the panel
+click_text '^Probe' "$PANEL"   # its entry on the panel
 wait_for 5 'test "$(field Probe minimized)" = False'
 assert_eq "its panel entry restores it" "$(field Probe minimized)" "False"
 

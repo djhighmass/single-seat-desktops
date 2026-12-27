@@ -92,3 +92,8 @@ else: print("1|Probe|Probe|0|0|0|0|True|False")' < "$SHOTS/windows.ppm" || retur
 
 # The title-bar buttons, as offsets from the probe's right edge and its top (its content only).
 BTN_Y=-13; BTN_MIN=-65; BTN_MAX=-39; BTN_CLOSE=-13
+
+MENU_AT="14 15"
+VOL_NEXT='^up'; VOL_BACK=33; VOL_Y=15
+SLIDER_DX=39; SLIDER_Y=55
+UPDATER_AT="1268 15"
