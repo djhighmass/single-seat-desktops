@@ -149,7 +149,10 @@ Found on the phone:
 
 ## Later enhancements (milestone 7)
 
-- Usability coverage: volume, the updater icon, the Chrome local page.
+- Usability coverage: volume, the updater icon, the Chrome local page. Chrome is not covered: its sandbox
+  can't start in the test container.
+- Usability harness: shared helpers for reading screen text and finding things on it, instead of fixed
+  positions and one-off OCR in each test.
 - Tentative, depending on its value: a supervisor for the labwc panel, as wayfire has.
 
 Done when the usability tests cover them, and the supervisor is built or dropped.
