@@ -10,7 +10,7 @@ files=("$@")
 if [ $# -eq 0 ]; then
   files=(test_*.sh)
   # labwc: the tests that work as they are, then its own window tests, startup last
-  [ "$DESK" = wayfire ] || files=(test_panel.sh lwc_*.sh test_ps_background.sh test_zz_startup.sh)
+  [ "$DESK" = wayfire ] || files=(test_panel.sh lwc_*.sh test_ps_background.sh test_volume.sh test_zy_updater.sh test_zz_startup.sh)
 fi
 for f in "${files[@]}"; do bash "$f" || rc=1; done
 # Keep the screenshots if a directory was given (the desktop user writes them to a folder of its own).
