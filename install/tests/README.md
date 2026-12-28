@@ -58,8 +58,7 @@ their devices vanish, so a headless desktop never gives windows keyboard focus),
 reports window state. `SHOTS_DIR=dir` keeps the screenshots. A `known problem`
 line is behaviour that is wrong today; it does not fail the run.
 `test_volume.sh` uses a real PulseAudio with a null device (real sound is checked
-on the phone). `test_zy_updater.sh` needs the network, to install the `updater` app,
-and takes several minutes.
+on the phone). `test_zy_updater.sh` needs the network, to install the `updater` app.
 
 `DESK=labwc usability/run.sh` runs labwc instead (default wayfire; the installer gets
 `SEAT_DESKTOP`). labwc cannot be asked where a window is, so `lib_labwc.sh` replaces
