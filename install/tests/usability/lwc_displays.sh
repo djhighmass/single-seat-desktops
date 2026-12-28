@@ -14,7 +14,7 @@ XML
 pkill -HUP -u "$UT" -x labwc
 panel_pid() { pgrep -u "$UT" -x xfce4-panel | head -1; }
 wait_for 20 'pgrep -u "$UT" -x kanshi >/dev/null' || stop "kanshi did not start with the desktop"
-sleep 6   # past what counts as kanshi's own start
+sleep 2   # for kanshi's own start run
 old_pid="$(panel_pid)"
 inp key ctrl+alt+1; sleep 1; inp key ctrl+alt+2
 wait_for 30 '[ -n "$(panel_pid)" ] && [ "$(panel_pid)" != "$old_pid" ]'

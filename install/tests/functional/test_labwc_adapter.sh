@@ -110,10 +110,13 @@ printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/bin/kanshi"; chmod +x "$SCRATCH/bin/kan
 "$SUPPORT/adapter" watch-displays
 "$SUPPORT/adapter" displays-changed
 assert_eq "kanshi's own start restarts nothing" "$(cat "$SCRATCH/panel.log" 2>/dev/null)" ""
-# later, even if kanshi ran nothing at its start
-touch -d '1 minute ago' "$XDG_RUNTIME_DIR/displays-watched"
 "$SUPPORT/adapter" displays-changed & sleep 1; "$SUPPORT/adapter" displays-changed; wait
-assert_eq "two changes together restart the panel once" "$(cat "$SCRATCH/panel.log")" "-r"
+assert_eq "two changes straight after it restart the panel once" "$(cat "$SCRATCH/panel.log")" "-r"
+: > "$SCRATCH/panel.log"
+"$SUPPORT/adapter" watch-displays
+echo 0 > "$XDG_RUNTIME_DIR/displays-watched"   # as if started long ago, with nothing run then
+"$SUPPORT/adapter" displays-changed
+assert_eq "a first change long after the start restarts it" "$(cat "$SCRATCH/panel.log")" "-r"
 rm "$SCRATCH/bin/xfce4-panel" "$SCRATCH/bin/kanshi"
 
 # --- customizing alone does not make an account "configured" (only setup's own files count) ---

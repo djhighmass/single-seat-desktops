@@ -121,17 +121,23 @@ session_main() {
 }
 
 # The panel can lose items, or vanish, when a display is added or removed, while its processes
-# live on. What kanshi runs in its first seconds is its own start, not a
-# change; of several changes together, the last one acts.
+# live on. kanshi's first run, if it comes at once, is its own start, not
+# a change; of several changes together, the last one acts.
+# (not the clock, which may be set after login)
+uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
+
 watch_displays() {
-  touch "${XDG_RUNTIME_DIR:?}/displays-watched"
+  uptime_seconds > "${XDG_RUNTIME_DIR:?}/displays-watched"
   exec kanshi
 }
 
 displays_changed() {
   local stamp="${XDG_RUNTIME_DIR:?}/displays-changed" since
-  since="$(stat -c %Y "$XDG_RUNTIME_DIR/displays-watched" 2>/dev/null || echo 0)"
-  [ $(( $(date +%s) - since )) -ge 5 ] || return 0
+  local mark="$XDG_RUNTIME_DIR/displays-watched"
+  if since="$(cat "$mark" 2>/dev/null)"; then
+    rm -f "$mark"
+    [ $(( $(uptime_seconds) - since )) -ge 10 ] || return 0
+  fi
   echo "$$" > "$stamp"
   sleep 3
   [ "$(cat "$stamp")" = "$$" ] || return 0
