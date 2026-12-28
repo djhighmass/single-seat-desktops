@@ -409,7 +409,7 @@ install/
                                    caller's Wayland env before exec'ing
     local.pkexec-wayland.policy   deployed to /usr/share/polkit-1/actions
     apt-daily-delay.conf          deployed to
-                                   /etc/systemd/system/apt-daily.timer.d/override.conf
+                                   /etc/systemd/system/apt-daily.timer.d/single-seat.conf
     portal-timeout.conf           deployed to
                                    /etc/systemd/user/<unit>.d/override.conf
                                    for the three xdg-desktop-portal units

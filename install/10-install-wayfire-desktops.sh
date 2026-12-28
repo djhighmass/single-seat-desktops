@@ -210,7 +210,7 @@ done
 
 log "shortening apt's daily refresh delay, so the update count stays current"
 install -d -o root -g root -m 755 /etc/systemd/system/apt-daily.timer.d
-install -o root -g root -m 644 files/apt-daily-delay.conf /etc/systemd/system/apt-daily.timer.d/override.conf
+install -o root -g root -m 644 files/apt-daily-delay.conf /etc/systemd/system/apt-daily.timer.d/single-seat.conf
 systemctl daemon-reload >/dev/null 2>&1 || true
 systemctl try-restart apt-daily.timer >/dev/null 2>&1 || true
 
