@@ -4,6 +4,8 @@
 #
 #   adapter session   start this account's compositor (switch-desktop.sh's systemd unit runs this)
 #   adapter compositors   print the compositor's process name(s), for switch-desktop.sh to stop
+#   adapter watch-displays   run kanshi (from labwc's autostart)
+#   adapter displays-changed   restart the panel once the displays settle (kanshi runs this)
 #
 # What desktop-customize.sh, set-background.sh and switch-desktop.sh call (never by hand):
 #
@@ -118,9 +120,35 @@ session_main() {
   exec stdbuf -oL -eL labwc
 }
 
+# The panel can lose items, or vanish, when a display is added or removed, while its processes
+# live on. kanshi's first run, if it comes at once, is its own start, not
+# a change; of several changes together, the last one acts.
+# (not the clock, which may be set after login)
+uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
+
+watch_displays() {
+  uptime_seconds > "${XDG_RUNTIME_DIR:?}/displays-watched"
+  exec kanshi
+}
+
+displays_changed() {
+  local stamp="${XDG_RUNTIME_DIR:?}/displays-changed" since
+  local mark="$XDG_RUNTIME_DIR/displays-watched"
+  if since="$(cat "$mark" 2>/dev/null)"; then
+    rm -f "$mark"
+    [ $(( $(uptime_seconds) - since )) -ge 10 ] || return 0
+  fi
+  echo "$$" > "$stamp"
+  sleep 3
+  [ "$(cat "$stamp")" = "$$" ] || return 0
+  xfce4-panel -r
+}
+
 case "${1:-}" in
   apply) shift; apply_main "$@" ;;
   session) session_main ;;
   compositors) echo labwc ;;
-  *) echo "usage: adapter apply [--ready|--detect|--background FILE] | adapter session | adapter compositors" >&2; exit 1 ;;
+  watch-displays) watch_displays ;;
+  displays-changed) displays_changed ;;
+  *) echo "usage: adapter apply [--ready|--detect|--background FILE] | adapter session | adapter compositors | adapter watch-displays | adapter displays-changed" >&2; exit 1 ;;
 esac

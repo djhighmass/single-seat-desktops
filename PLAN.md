@@ -141,18 +141,16 @@ Done when the listed checks pass on the phone.
 
 Found on the phone:
 
-- No sound in a desktop: every account runs its own sound server, and only `droid`, logged in on the seat, gets the card.
-  Fix: at switch time `droid`'s PulseAudio also listens on a local socket, and the desktop uses it. Done when sound and microphone work in a desktop.
+- No sound in a desktop. Fixed; sound and microphone pass on the phone.
+- The labwc panel can lose items, or vanish, after a display change. Fix: restart it when a display is added
+  or removed. Done when it stays through display changes on the hub.
 - In full-screen mode the phone's rounded corners hide both ends of the panel (screen captures don't show it).
   Low priority (an external monitor is the normal use). Fix: the labwc panel centred at 86% of the width,
   off unless chosen or the corners can be detected.
 
 ## Later enhancements (milestone 7)
 
-- Usability coverage: volume, the updater icon, the Chrome local page. Chrome is not covered: its sandbox
-  can't start in the test container.
-- Usability harness: shared helpers for reading screen text and finding things on it, instead of fixed
-  positions and one-off OCR in each test.
+- Usability coverage: the Chrome local page. Its sandbox can't start in the test container.
 - Tentative, depending on its value: a supervisor for the labwc panel, as wayfire has.
 
 Done when the usability tests cover them, and the supervisor is built or dropped.

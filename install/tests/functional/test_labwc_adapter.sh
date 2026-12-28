@@ -103,6 +103,22 @@ assert_contains "...and says when the picture shows" \
   "$("$SUPPORT/adapter" apply --background "$SCRATCH/none.png")" "the picture is saved -- it shows the next time this desktop starts"
 assert_success "picking the saved background again works" -- bash "$FILES/set-background.sh" --file "$HOME/.config/background.png"
 
+# --- after a display change the panel is restarted, once for changes that come together ---
+printf '#!/bin/sh\necho "$*" >> "%s"\n' "$SCRATCH/panel.log" > "$SCRATCH/bin/xfce4-panel"; chmod +x "$SCRATCH/bin/xfce4-panel"
+export XDG_RUNTIME_DIR="$SCRATCH/run"; mkdir -p "$XDG_RUNTIME_DIR"
+printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/bin/kanshi"; chmod +x "$SCRATCH/bin/kanshi"
+"$SUPPORT/adapter" watch-displays
+"$SUPPORT/adapter" displays-changed
+assert_eq "kanshi's own start restarts nothing" "$(cat "$SCRATCH/panel.log" 2>/dev/null)" ""
+"$SUPPORT/adapter" displays-changed & sleep 1; "$SUPPORT/adapter" displays-changed; wait
+assert_eq "two changes straight after it restart the panel once" "$(cat "$SCRATCH/panel.log")" "-r"
+: > "$SCRATCH/panel.log"
+"$SUPPORT/adapter" watch-displays
+echo 0 > "$XDG_RUNTIME_DIR/displays-watched"   # as if started long ago, with nothing run then
+"$SUPPORT/adapter" displays-changed
+assert_eq "a first change long after the start restarts it" "$(cat "$SCRATCH/panel.log")" "-r"
+rm "$SCRATCH/bin/xfce4-panel" "$SCRATCH/bin/kanshi"
+
 # --- customizing alone does not make an account "configured" (only setup's own files count) ---
 P="$SCRATCH/partial"; mkdir -p "$P/.config/labwc" "$P/.config/xfce4/panel"
 : > "$P/.config/labwc/autostart"; : > "$P/.config/xfce4/panel/genmon-8.rc"
@@ -125,6 +141,39 @@ else
     assert_file_exists "the panel's command-output item $id has its settings" "$H/.config/xfce4/panel/genmon-$id.rc"
   done
   assert_contains "the updates item runs the user's own helper" "$(cat "$H/.config/xfce4/panel/genmon-5.rc")" "$H/.local/bin/panel-apt-updates.sh"
+  assert_contains "its autostart watches the displays" "$(cat "$H/.config/labwc/autostart")" "adapter watch-displays &"
+  assert_contains "...which restarts the panel on a change" "$(cat "$H/.config/kanshi/config")" "adapter displays-changed"
+
+  O="$SCRATCH/older"; mkdir -p "$O/.config/labwc"
+  printf 'xfce4-panel &' > "$O/.config/labwc/autostart"   # no newline at the end
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"; "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"
+  assert_eq "an earlier setup gains the watch, once" "$(grep -c '^[^ ]*adapter watch-displays &$' "$O/.config/labwc/autostart")" "1"
+  assert_file_exists "...with its settings" "$O/.config/kanshi/config"
+  assert_contains "...keeping what it had" "$(cat "$O/.config/labwc/autostart")" "xfce4-panel &"
+
+  "${SUDO[@]}" sed -i '/watch-displays/d' "$O/.config/labwc/autostart"   # as if stopped before this line
+  echo '# edited' | "${SUDO[@]}" tee -a "$O/.config/kanshi/config" >/dev/null
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"
+  assert_contains "...and a run that stopped half way is finished by the next" "$(cat "$O/.config/labwc/autostart")" "watch-displays"
+
+  assert_contains "...without rewriting its settings" "$(cat "$O/.config/kanshi/config")" "# edited"
+
+  K="$SCRATCH/runs-own"; mkdir -p "$K/.config/labwc"
+  echo 'kanshi -c mine &' > "$K/.config/labwc/autostart"
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$K"
+  assert_eq "someone's own running kanshi gets no second one" "$(cat "$K/.config/labwc/autostart")" "kanshi -c mine &"
+
+  N="$SCRATCH/new-own"; mkdir -p "$N/.config/kanshi"; printf 'mine\n# exec adapter displays-changed\n' > "$N/.config/kanshi/config"
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" create "$U" "$N"
+  assert_eq "a new setup leaves someone's own kanshi settings, a commented-out command of ours among them" \
+    "$(cat "$N/.config/kanshi/config")" $'mine\n# exec adapter displays-changed'
+  assert_not_contains "...and does not start the watch" "$(cat "$N/.config/labwc/autostart")" "watch-displays"
+
+  W="$SCRATCH/own"; mkdir -p "$W/.config/labwc" "$W/.config/kanshi"
+  : > "$W/.config/labwc/autostart"; echo mine > "$W/.config/kanshi/config"
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$W"
+  assert_eq "someone's own kanshi settings are left alone" "$(cat "$W/.config/kanshi/config" "$W/.config/labwc/autostart")" "mine"
+
   assert_eq "its files belong to the user" "$(stat -c %U "$H/.config/labwc/autostart" "$H/.config/xfce4/panel/genmon-7.rc" | sort -u)" "$U"
 fi
 

@@ -247,9 +247,10 @@ adapter's `setup`). Its command-output items (updates, memory, weather, extra cl
 are genmon plugins, which keep their settings in `~/.config/xfce4/panel/genmon-N.rc`,
 rewrite them when the panel stops, and show only output wrapped in `<txt>`. So `apply`
 stops the panel, writes the weather and clock items (genmon-7, genmon-8; empty when
-off), and starts it again. `xfce4-panel --restart` does not return, so the panel is
-replaced with `pkill`. The background is `swaybg`, started from labwc's `autostart`
-and restarted by `set-background.sh` through the adapter.
+off), and starts it again. When a display is added or removed, `kanshi` has the panel
+restarted, as it can lose items then. To turn that off, comment out the `watch-displays` line
+in labwc's `autostart` (the installer adds a deleted one back). The background is `swaybg`,
+started from `autostart` and restarted by `set-background.sh` through the adapter.
 
 ## Why some of this looks the way it does
 
