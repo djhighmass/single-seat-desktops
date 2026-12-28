@@ -69,7 +69,8 @@ whenever they want (see below). Concretely, the core installer will:
    below need — `yad`, `lxpolkit`, `polkitd`, `pkexec`, and Terminator if no
    terminal is registered — installed for everyone up front) and start `seatd`,
    auto-detecting which group it actually runs as rather than assuming
-   `video`.
+   `video`. It also shortens the random delay of `apt-daily.timer`, so the
+   package lists are refreshed on a VM that is not up for long.
 2. Install a polkit rule so every user authenticates as themselves
    (`49-self-auth.rules`), and two app-menu tools available to *every*
    onboarded user automatically, system-wide, needing no root to run:
@@ -407,6 +408,8 @@ install/
                                    of pkexec-wayland, re-exports the
                                    caller's Wayland env before exec'ing
     local.pkexec-wayland.policy   deployed to /usr/share/polkit-1/actions
+    apt-daily-delay.conf          deployed to
+                                   /etc/systemd/system/apt-daily.timer.d/override.conf
     portal-timeout.conf           deployed to
                                    /etc/systemd/user/<unit>.d/override.conf
                                    for the three xdg-desktop-portal units

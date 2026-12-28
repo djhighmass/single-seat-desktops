@@ -208,6 +208,12 @@ for unit in xdg-desktop-portal.service xdg-desktop-portal-gtk.service xdg-docume
   install -o root -g root -m 644 files/portal-timeout.conf "/etc/systemd/user/${unit}.d/override.conf"
 done
 
+log "shortening apt's daily refresh delay, so the update count stays current"
+install -d -o root -g root -m 755 /etc/systemd/system/apt-daily.timer.d
+install -o root -g root -m 644 files/apt-daily-delay.conf /etc/systemd/system/apt-daily.timer.d/override.conf
+systemctl daemon-reload >/dev/null 2>&1 || true
+systemctl try-restart apt-daily.timer >/dev/null 2>&1 || true
+
 # ------------------------------------------------------- shared app tools --
 
 # Installed once, system-wide -- every onboarded user's app menu picks
