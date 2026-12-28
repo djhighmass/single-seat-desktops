@@ -106,11 +106,15 @@ assert_success "picking the saved background again works" -- bash "$FILES/set-ba
 # --- after a display change the panel is restarted, once for changes that come together ---
 printf '#!/bin/sh\necho "$*" >> "%s"\n' "$SCRATCH/panel.log" > "$SCRATCH/bin/xfce4-panel"; chmod +x "$SCRATCH/bin/xfce4-panel"
 export XDG_RUNTIME_DIR="$SCRATCH/run"; mkdir -p "$XDG_RUNTIME_DIR"
+printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/bin/kanshi"; chmod +x "$SCRATCH/bin/kanshi"
+"$SUPPORT/adapter" watch-displays
 "$SUPPORT/adapter" displays-changed
 assert_eq "kanshi's own start restarts nothing" "$(cat "$SCRATCH/panel.log" 2>/dev/null)" ""
+# later, even if kanshi ran nothing at its start
+touch -d '1 minute ago' "$XDG_RUNTIME_DIR/displays-watched"
 "$SUPPORT/adapter" displays-changed & sleep 1; "$SUPPORT/adapter" displays-changed; wait
 assert_eq "two changes together restart the panel once" "$(cat "$SCRATCH/panel.log")" "-r"
-rm "$SCRATCH/bin/xfce4-panel"
+rm "$SCRATCH/bin/xfce4-panel" "$SCRATCH/bin/kanshi"
 
 # --- customizing alone does not make an account "configured" (only setup's own files count) ---
 P="$SCRATCH/partial"; mkdir -p "$P/.config/labwc" "$P/.config/xfce4/panel"
@@ -155,6 +159,11 @@ else
   echo 'kanshi -c mine &' > "$K/.config/labwc/autostart"
   "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$K"
   assert_eq "someone's own running kanshi gets no second one" "$(cat "$K/.config/labwc/autostart")" "kanshi -c mine &"
+
+  N="$SCRATCH/new-own"; mkdir -p "$N/.config/kanshi"; echo mine > "$N/.config/kanshi/config"
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" create "$U" "$N"
+  assert_eq "a new setup leaves someone's own kanshi settings" "$(cat "$N/.config/kanshi/config")" "mine"
+  assert_not_contains "...and does not start the watch" "$(cat "$N/.config/labwc/autostart")" "watch-displays"
 
   W="$SCRATCH/own"; mkdir -p "$W/.config/labwc" "$W/.config/kanshi"
   : > "$W/.config/labwc/autostart"; echo mine > "$W/.config/kanshi/config"

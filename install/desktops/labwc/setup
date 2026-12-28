@@ -23,14 +23,16 @@ watch_displays() {
     | write_owned_file "$u" "$home/.config/kanshi/config" 644
 }
 WATCH='/usr/local/lib/desktop-customize/adapter watch-displays &'
+# someone's own kanshi settings, which are left alone
+own_kanshi() { [ -e "$1/.config/kanshi/config" ] && ! grep -q 'adapter displays-changed' "$1/.config/kanshi/config"; }
 
 migrate() {
-  local u="$1" home="$2" autostart="$2/.config/labwc/autostart" conf="$2/.config/kanshi/config"
+  local u="$1" home="$2" autostart="$2/.config/labwc/autostart"
   # (someone's own kanshi, started or only configured, is left alone)
   [ -f "$autostart" ] && ! grep -qE 'watch-displays|kanshi' "$autostart" || return 0
-  [ ! -e "$conf" ] || grep -q 'adapter displays-changed' "$conf" || return 0
+  ! own_kanshi "$home" || return 0
   # (ours is already there if an earlier run stopped here, and may have been edited since)
-  [ -e "$conf" ] || watch_displays "$u" "$home"
+  [ -e "$home/.config/kanshi/config" ] || watch_displays "$u" "$home"
   backup_file "$autostart"
   [ -z "$(tail -c1 "$autostart")" ] || echo >> "$autostart"
   printf '%s\n' "$WATCH" >> "$autostart"
@@ -57,8 +59,10 @@ dex --autostart --environment labwc &
 xfce4-panel &
 if [ -f "$HOME/.config/background.png" ]; then swaybg -i "$HOME/.config/background.png" -m fill; else swaybg -c 1d2430; fi &
 AUTOSTART
-  printf '%s\n' "$WATCH" >> "$cfg/autostart"
-  watch_displays "$u" "$home"
+  if ! own_kanshi "$home"; then
+    printf '%s\n' "$WATCH" >> "$cfg/autostart"
+    watch_displays "$u" "$home"
+  fi
 
   backup_file "$panel_dir/xfce4-panel.xml"
   write_owned_file "$u" "$panel_dir/xfce4-panel.xml" 644 < "$HERE/xfce4-panel.xml.tmpl"
