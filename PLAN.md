@@ -157,4 +157,4 @@ Done when the usability tests cover them, and the supervisor is built or dropped
 
 ## Not in scope
 
-GPU acceleration, building desktops from source, Claude Desktop.
+GPU acceleration, building desktops from source.

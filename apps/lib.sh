@@ -12,7 +12,7 @@ apt_install() { DEBIAN_FRONTEND=noninteractive apt-get install -y "$@" || die "c
 pkg_status() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null; }
 taken() { [ -e "$1" ] || [ -L "$1" ]; }   # anything there, even a dangling symlink
 
-# new_file <path> <content>: creates a system file, readable by all. Anything
+# new_file <path> <content> [mode]: creates a system file, readable by all. Anything
 # already there is left alone.
 new_file() {
   local tmp= rc
@@ -23,7 +23,7 @@ new_file() {
   # Written beside it, then hard-linked into place: no partial file is ever
   # there, and ln fails rather than replace anything.
   mkdir -p "$(dirname "$1")" && tmp="$(mktemp "$(dirname "$1")/.new.XXXXXX")" \
-    && printf '%s\n' "$2" > "$tmp" && chmod 644 "$tmp" && ln -T "$tmp" "$1"
+    && printf '%s\n' "$2" > "$tmp" && chmod "${3:-644}" "$tmp" && ln -T "$tmp" "$1"
   rc=$?
   [ -z "$tmp" ] || rm -f "$tmp"
   [ "$rc" -eq 0 ] || die "could not write $1"

@@ -19,6 +19,7 @@ Each account needs a readable copy of `apps/`.
 | `updater` | Debian packages `gnome-package-updater` (Package Updater), `package-update-indicator` (a panel icon that opens it) and `adwaita-icon-theme-legacy` (its icon) |
 | `gh` | Debian package `gh`, the GitHub command line (`gh auth login` signs in) |
 | `claude-code` | Anthropic's apt repository (stable channel), through `extrepo` |
+| `claude-desktop` | Anthropic's apt repository, through `extrepo` |
 | `google-chrome` | Google's apt repository, through `extrepo` |
 
 Apps are installed in the order named, and the first failure stops the run.
@@ -33,6 +34,13 @@ which would ask for a password in this desktop's session. apt's daily job does:
 the installer turns that on if `APT::Periodic::Update-Package-Lists` is unset,
 and warns if it is `0`. The panel's update count is separate and may briefly
 disagree.
+
+## Claude Desktop
+
+Under these desktops it doesn't choose a keyring itself, and warns that secrets
+aren't protected. `/usr/local/bin/claude-desktop` starts it with
+`--password-store=gnome-libsecret`, from the menu and the terminal. Its own
+start-at-login setting runs the program directly, without it.
 
 ## Third-party repositories
 
@@ -49,7 +57,8 @@ For a **freshly set-up machine**: existing setups aren't merged or repaired.
 The guards below cover what the two scripts do, not what apt or package install
 scripts do.
 
-- An installed `claude-code` or `google-chrome-stable` package is left alone.
+- An installed `claude-code`, `claude-desktop` or `google-chrome-stable` package
+  is left alone; Claude Desktop's keyring script is still written.
 - An existing `extrepo` repository file is used as it is. `extrepo enable`,
   which would rewrite it, isn't run.
 - First setup of Chrome's repository overwrites `/etc/default/google-chrome`
