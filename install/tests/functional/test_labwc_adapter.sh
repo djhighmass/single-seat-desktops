@@ -134,15 +134,19 @@ else
     assert_file_exists "the panel's command-output item $id has its settings" "$H/.config/xfce4/panel/genmon-$id.rc"
   done
   assert_contains "the updates item runs the user's own helper" "$(cat "$H/.config/xfce4/panel/genmon-5.rc")" "$H/.local/bin/panel-apt-updates.sh"
-  assert_contains "its autostart watches the displays" "$(cat "$H/.config/labwc/autostart")" "kanshi &"
+  assert_contains "its autostart watches the displays" "$(cat "$H/.config/labwc/autostart")" "adapter watch-displays &"
   assert_contains "...which restarts the panel on a change" "$(cat "$H/.config/kanshi/config")" "adapter displays-changed"
 
   O="$SCRATCH/older"; mkdir -p "$O/.config/labwc"
-  echo 'xfce4-panel &' > "$O/.config/labwc/autostart"
+  printf 'xfce4-panel &' > "$O/.config/labwc/autostart"   # no newline at the end
   "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"; "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"
-  assert_eq "an earlier setup gains the watch, once" "$(grep -c 'kanshi &' "$O/.config/labwc/autostart")" "1"
+  assert_eq "an earlier setup gains the watch, once" "$(grep -c '^[^ ]*adapter watch-displays &$' "$O/.config/labwc/autostart")" "1"
   assert_file_exists "...with its settings" "$O/.config/kanshi/config"
   assert_contains "...keeping what it had" "$(cat "$O/.config/labwc/autostart")" "xfce4-panel &"
+
+  "${SUDO[@]}" sed -i '/watch-displays/d' "$O/.config/labwc/autostart"   # as if stopped before this line
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"
+  assert_contains "...and a run that stopped half way is finished by the next" "$(cat "$O/.config/labwc/autostart")" "watch-displays"
 
   W="$SCRATCH/own"; mkdir -p "$W/.config/labwc" "$W/.config/kanshi"
   : > "$W/.config/labwc/autostart"; echo mine > "$W/.config/kanshi/config"
