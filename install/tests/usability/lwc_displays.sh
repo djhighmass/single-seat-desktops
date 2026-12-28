@@ -20,7 +20,8 @@ inp key ctrl+alt+1; sleep 1; inp key ctrl+alt+2
 wait_for 30 '[ -n "$(panel_pid)" ] && [ "$(panel_pid)" != "$old_pid" ]'
 assert_eq "the panel is restarted" "$([ "$(panel_pid)" != "$old_pid" ] && echo new)" "new"
 wait_for 40 '[[ "$(panel_text)" == *free* && "$(panel_text)" == *date* ]]'
-assert_contains "...and shows its items" "$(panel_text)" "date"
+assert_contains "...and shows its memory item" "$(panel_text)" "free"
+assert_contains "...and its date item" "$(panel_text)" "date"
 wait_for 10 '! pgrep -u "$UT" -f "xfce4-panel -r" >/dev/null'
 assert_eq "...and the restart command returns" "$(pgrep -u "$UT" -cf "xfce4-panel -r")" "0"
 as_ut rm "$rc"; pkill -HUP -u "$UT" -x labwc

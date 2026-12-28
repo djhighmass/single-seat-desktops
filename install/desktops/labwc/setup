@@ -60,8 +60,8 @@ xfce4-panel &
 if [ -f "$HOME/.config/background.png" ]; then swaybg -i "$HOME/.config/background.png" -m fill; else swaybg -c 1d2430; fi &
 AUTOSTART
   if ! own_kanshi "$home"; then
-    printf '%s\n' "$WATCH" >> "$cfg/autostart"
     watch_displays "$u" "$home"
+    printf '%s\n' "$WATCH" >> "$cfg/autostart"
   fi
 
   backup_file "$panel_dir/xfce4-panel.xml"
