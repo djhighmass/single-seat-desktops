@@ -24,7 +24,7 @@ watch_displays() {
 }
 WATCH='/usr/local/lib/desktop-customize/adapter watch-displays &'
 # someone's own kanshi settings, which are left alone
-own_kanshi() { [ -e "$1/.config/kanshi/config" ] && ! grep -q 'adapter displays-changed' "$1/.config/kanshi/config"; }
+own_kanshi() { [ -e "$1/.config/kanshi/config" ] && ! grep -q '^[^#]*adapter displays-changed' "$1/.config/kanshi/config"; }
 
 migrate() {
   local u="$1" home="$2" autostart="$2/.config/labwc/autostart"

@@ -163,9 +163,10 @@ else
   "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$K"
   assert_eq "someone's own running kanshi gets no second one" "$(cat "$K/.config/labwc/autostart")" "kanshi -c mine &"
 
-  N="$SCRATCH/new-own"; mkdir -p "$N/.config/kanshi"; echo mine > "$N/.config/kanshi/config"
+  N="$SCRATCH/new-own"; mkdir -p "$N/.config/kanshi"; printf 'mine\n# exec adapter displays-changed\n' > "$N/.config/kanshi/config"
   "${SUDO[@]}" "$ADAPTER_SRC/setup" create "$U" "$N"
-  assert_eq "a new setup leaves someone's own kanshi settings" "$(cat "$N/.config/kanshi/config")" "mine"
+  assert_eq "a new setup leaves someone's own kanshi settings, a commented-out command of ours among them" \
+    "$(cat "$N/.config/kanshi/config")" $'mine\n# exec adapter displays-changed'
   assert_not_contains "...and does not start the watch" "$(cat "$N/.config/labwc/autostart")" "watch-displays"
 
   W="$SCRATCH/own"; mkdir -p "$W/.config/labwc" "$W/.config/kanshi"
