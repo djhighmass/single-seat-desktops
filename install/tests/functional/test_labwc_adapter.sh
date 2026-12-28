@@ -145,8 +145,16 @@ else
   assert_contains "...keeping what it had" "$(cat "$O/.config/labwc/autostart")" "xfce4-panel &"
 
   "${SUDO[@]}" sed -i '/watch-displays/d' "$O/.config/labwc/autostart"   # as if stopped before this line
+  echo '# edited' | "${SUDO[@]}" tee -a "$O/.config/kanshi/config" >/dev/null
   "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"
   assert_contains "...and a run that stopped half way is finished by the next" "$(cat "$O/.config/labwc/autostart")" "watch-displays"
+
+  assert_contains "...without rewriting its settings" "$(cat "$O/.config/kanshi/config")" "# edited"
+
+  K="$SCRATCH/runs-own"; mkdir -p "$K/.config/labwc"
+  echo 'kanshi -c mine &' > "$K/.config/labwc/autostart"
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$K"
+  assert_eq "someone's own running kanshi gets no second one" "$(cat "$K/.config/labwc/autostart")" "kanshi -c mine &"
 
   W="$SCRATCH/own"; mkdir -p "$W/.config/labwc" "$W/.config/kanshi"
   : > "$W/.config/labwc/autostart"; echo mine > "$W/.config/kanshi/config"

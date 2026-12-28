@@ -26,10 +26,11 @@ WATCH='/usr/local/lib/desktop-customize/adapter watch-displays &'
 
 migrate() {
   local u="$1" home="$2" autostart="$2/.config/labwc/autostart" conf="$2/.config/kanshi/config"
-  [ -f "$autostart" ] && ! grep -q 'watch-displays' "$autostart" || return 0
-  # (someone's own kanshi settings are left alone; ours are there if an earlier run stopped here)
+  # (someone's own kanshi, started or only configured, is left alone)
+  [ -f "$autostart" ] && ! grep -qE 'watch-displays|kanshi' "$autostart" || return 0
   [ ! -e "$conf" ] || grep -q 'adapter displays-changed' "$conf" || return 0
-  watch_displays "$u" "$home"
+  # (ours is already there if an earlier run stopped here, and may have been edited since)
+  [ -e "$conf" ] || watch_displays "$u" "$home"
   backup_file "$autostart"
   [ -z "$(tail -c1 "$autostart")" ] || echo >> "$autostart"
   printf '%s\n' "$WATCH" >> "$autostart"
