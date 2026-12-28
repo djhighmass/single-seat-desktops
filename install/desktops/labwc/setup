@@ -4,7 +4,7 @@
 #
 #   setup packages                  print its Debian packages
 #   setup install                   nothing to install
-#   setup migrate <user> <home>     nothing to bring up to date yet
+#   setup migrate <user> <home>     add the panel's restart after a display change to an earlier setup
 #   setup configured <home>         exit 0 if setup finished
 #   setup create <user> <home>      write labwc's autostart and environment and the panel's
 #                                   layout; the helper scripts the panel runs are the caller's
@@ -12,6 +12,28 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/../../lib/common.sh"
+
+# kanshi runs its command each time a display is added or removed, which the panel does not
+# survive reliably. A profile matches only its own number of displays.
+watch_displays() {
+  local u="$1" home="$2" run='    exec /usr/local/lib/desktop-customize/adapter displays-changed'
+  ensure_user_dirs "$u" "$home" .config/kanshi
+  backup_file "$home/.config/kanshi/config"
+  printf 'profile {\n    output * enable\n%s\n}\nprofile {\n    output * enable\n    output * enable\n%s\n}\n' "$run" "$run" \
+    | write_owned_file "$u" "$home/.config/kanshi/config" 644
+}
+# (the first run of a session is kanshi's own start, so what it left last time is cleared)
+KANSHI_START='rm -f "$XDG_RUNTIME_DIR/displays-changed"; kanshi &'
+
+migrate() {
+  local u="$1" home="$2" autostart="$2/.config/labwc/autostart"
+  [ -f "$autostart" ] && ! grep -q 'kanshi' "$autostart" || return 0
+  # (someone's own kanshi settings are left alone)
+  [ ! -e "$home/.config/kanshi/config" ] || return 0
+  watch_displays "$u" "$home"
+  backup_file "$autostart"
+  printf '%s\n' "$KANSHI_START" >> "$autostart"
+}
 
 create() {
   local u="$1" home="$2" cfg panel_dir
@@ -34,6 +56,8 @@ dex --autostart --environment labwc &
 xfce4-panel &
 if [ -f "$HOME/.config/background.png" ]; then swaybg -i "$HOME/.config/background.png" -m fill; else swaybg -c 1d2430; fi &
 AUTOSTART
+  printf '%s\n' "$KANSHI_START" >> "$cfg/autostart"
+  watch_displays "$u" "$home"
 
   backup_file "$panel_dir/xfce4-panel.xml"
   write_owned_file "$u" "$panel_dir/xfce4-panel.xml" 644 < "$HERE/xfce4-panel.xml.tmpl"
@@ -56,9 +80,9 @@ AUTOSTART
 }
 
 case "${1:-}" in
-  packages) echo labwc xfce4-panel xfce4-genmon-plugin xfce4-pulseaudio-plugin xfce4-whiskermenu-plugin swaybg ;;
+  packages) echo labwc xfce4-panel xfce4-genmon-plugin xfce4-pulseaudio-plugin xfce4-whiskermenu-plugin swaybg kanshi ;;
   install) ;;
-  migrate) ;;
+  migrate) migrate "$2" "$3" ;;
   configured) [ -f "$2/.config/xfce4/panel/genmon-6.rc" ] ;;
   create) create "$2" "$3" ;;
   *) echo "usage: setup packages|install|migrate|configured|create ..." >&2; exit 1 ;;

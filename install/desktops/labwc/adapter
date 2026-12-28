@@ -4,6 +4,7 @@
 #
 #   adapter session   start this account's compositor (switch-desktop.sh's systemd unit runs this)
 #   adapter compositors   print the compositor's process name(s), for switch-desktop.sh to stop
+#   adapter displays-changed   restart the panel once the displays settle (kanshi runs this)
 #
 # What desktop-customize.sh, set-background.sh and switch-desktop.sh call (never by hand):
 #
@@ -118,9 +119,21 @@ session_main() {
   exec stdbuf -oL -eL labwc
 }
 
+# The panel can lose items, or vanish, when a display is added or removed, while its processes
+# live on. kanshi's first run is its own start; of several changes together, the last one acts.
+displays_changed() {
+  local stamp="${XDG_RUNTIME_DIR:?}/displays-changed"
+  [ -f "$stamp" ] || { echo start > "$stamp"; return 0; }
+  echo "$$" > "$stamp"
+  sleep 3
+  [ "$(cat "$stamp")" = "$$" ] || return 0
+  xfce4-panel -r
+}
+
 case "${1:-}" in
   apply) shift; apply_main "$@" ;;
   session) session_main ;;
   compositors) echo labwc ;;
-  *) echo "usage: adapter apply [--ready|--detect|--background FILE] | adapter session | adapter compositors" >&2; exit 1 ;;
+  displays-changed) displays_changed ;;
+  *) echo "usage: adapter apply [--ready|--detect|--background FILE] | adapter session | adapter compositors | adapter displays-changed" >&2; exit 1 ;;
 esac

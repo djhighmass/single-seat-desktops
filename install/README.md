@@ -248,7 +248,8 @@ are genmon plugins, which keep their settings in `~/.config/xfce4/panel/genmon-N
 rewrite them when the panel stops, and show only output wrapped in `<txt>`. So `apply`
 stops the panel, writes the weather and clock items (genmon-7, genmon-8; empty when
 off), and starts it again. `xfce4-panel --restart` does not return, so the panel is
-replaced with `pkill`. The background is `swaybg`, started from labwc's `autostart`
+replaced with `pkill`. When a display is added or removed, `kanshi` has the panel restarted,
+as it can lose items then. The background is `swaybg`, started from labwc's `autostart`
 and restarted by `set-background.sh` through the adapter.
 
 ## Why some of this looks the way it does
