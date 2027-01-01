@@ -86,7 +86,8 @@ set_background() {
     { echo "the picture is saved -- it shows the next time this desktop starts"; return 0; }
   pkill -u "$UID" -x swaybg 2>/dev/null
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$UID" -x swaybg >/dev/null || break; sleep 0.1; done
-  setsid swaybg -i "$1" -m fill </dev/null &   # own session: it outlives this terminal
+  # own session and no output: it outlives this terminal, and logs at every display change
+  setsid swaybg -i "$1" -m fill </dev/null >/dev/null 2>&1 &
   local pid=$!   # the new process itself, not any swaybg
   disown
   sleep 1; kill -0 "$pid" 2>/dev/null
