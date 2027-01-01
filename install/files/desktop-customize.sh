@@ -6,8 +6,8 @@
 # button for are installed separately (apps/).
 #
 # Prompts for a small set of optional extras (an autostart terminal,
-# a weather widget, extra clocks, and on labwc your phone, for its screen's
-# rounded corners) and remembers your answers in ~/.config/desktop-settings.conf, so running it again
+# a weather widget, extra clocks, and on labwc whether the
+# panel stays clear of a phone's rounded corners) and remembers your answers in ~/.config/desktop-settings.conf, so running it again
 # re-applies (or lets you change) the same setup -- handy for rebuilding
 # your environment from scratch on a fresh account. Each part shows its
 # current setting, and Enter keeps it.
@@ -52,7 +52,7 @@ load_defaults() {
   WEATHER_LON=""
   WANT_CLOCK=n
   CLOCK_SPEC=""
-  PANEL_PHONE=""
+  PANEL_CORNERS=y
   # shellcheck disable=SC1090
   [ -f "$CONF" ] && source "$CONF"
   # Older saved files call this WANT_FOOT (their FOOT_SIZE is ignored).
@@ -76,7 +76,7 @@ save_conf() {
       "WEATHER_LON=$(printf '%q' "$WEATHER_LON")" \
       "WANT_CLOCK=$WANT_CLOCK" \
       "CLOCK_SPEC=$(printf '%q' "$CLOCK_SPEC")" \
-      "PANEL_PHONE=$(printf '%q' "$PANEL_PHONE")" > "$tmp") &&
+      "PANEL_CORNERS=$PANEL_CORNERS" > "$tmp") &&
     mv -T "$tmp" "$CONF" || { rm -f "${tmp:-}"; return 1; }
 }
 
@@ -131,24 +131,6 @@ prompt_clocks() {
   fi
 }
 
-# prompt_phone <"id name" lines>
-prompt_phone() {
-  local ids=() id name n
-  echo "Its rounded corners hide the ends of the panel when the desktop fills the screen."
-  echo "  0) none of these (the panel stays full width)"
-  while read -r id name; do
-    ids+=("$id"); echo "  ${#ids[@]}) $name"
-  done <<< "$1"
-  while true; do
-    read -rp "Number (Enter keeps): " n
-    [ -n "$n" ] || return 0
-    [ "$n" = 0 ] && { PANEL_PHONE=""; return 0; }
-    [[ "$n" =~ ^[1-9][0-9]?$ ]] && [ "$n" -le "${#ids[@]}" ] && break
-    echo "  a number from 0 to ${#ids[@]}"
-  done
-  PANEL_PHONE="${ids[n - 1]}"
-}
-
 prompt_answers() {
   local now
   now=off; [ "$WANT_TERMINAL" = y ] && now=on
@@ -169,14 +151,15 @@ prompt_answers() {
     prompt_clocks
   fi
 
-  # only a desktop that shortens its panel lists any
-  local phones id name
+  # only a desktop that shortens its panel lists any phones
+  local phones
   phones="$("$ADAPTER" apply --phones 2>/dev/null)" || phones=""
   if [ -n "$phones" ]; then
-    now=none
-    while read -r id name; do [ "$id" != "$PANEL_PHONE" ] || now="$name"; done <<< "$phones"
-    if wants_change "Phone, for its screen's corners: $now"; then
-      prompt_phone "$phones"
+    now=on; [ "$PANEL_CORNERS" != n ] || now=off
+    if wants_change "Panel kept clear of a phone's rounded corners: $now"; then
+      echo "Done on the full screen of these phones, recognised by screen size:"
+      sed 's/^/  /' <<< "$phones"
+      confirm "Keep the panel clear there?" "$PANEL_CORNERS" && PANEL_CORNERS=y || PANEL_CORNERS=n
     fi
   fi
 }

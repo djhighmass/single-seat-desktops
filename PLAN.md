@@ -145,7 +145,7 @@ Found on the phone:
 ## Later enhancements (milestone 7)
 
 - In full-screen mode the phone's rounded corners hid both ends of the labwc panel (screen captures don't
-  show it). It is now shortened by 5 mm at each end there, for the phone picked in `desktop-customize.sh`.
+  show it). It is now shortened by 5 mm at each end there, on the screen sizes of known Pixel phones.
 
 Done when both ends of the panel are visible full-screen on the phone, upright and in landscape
 (`dev/phone-screen.py`), and the panel is otherwise full width.

@@ -16,8 +16,8 @@
 #   adapter apply --background FILE   show FILE as the background now (it is already ~/.config/background.png)
 #   adapter apply --ready    exit 0 if this account's labwc is set up, else say so and exit 1
 #   adapter apply --detect   print y or n: does this desktop open a terminal at startup now?
-#   adapter apply --phones   list the phones whose screens the panel can be fitted to, as
-#                      "id name" lines (the choice is PANEL_PHONE in desktop-settings.conf)
+#   adapter apply --phones   list the phones whose screens the panel is fitted to (PANEL_CORNERS=n
+#                      in desktop-settings.conf turns that off)
 #
 #   adapter fit-panel        fit the panel to the screen now (apply runs it)
 #
@@ -106,7 +106,7 @@ apply_main() {
     --detect)
       grep -q "${TERM_TAG}\$" "$AUTOSTART" 2>/dev/null && echo y || echo n
       ;;
-    --phones) phones | while read -r id _ _ name; do echo "$id $name"; done ;;
+    --phones) phones | cut -d" " -f2- ;;
     --background) set_background "${2:?usage: adapter apply --background FILE}" ;;
     "")
       rc=0
@@ -134,29 +134,30 @@ session_main() {
 uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
 
 # A phone's rounded corners hide the ends of the panel when the desktop fills its screen. The VM
-# is told neither the model nor the corners, so the user picks the phone, and the panel is
-# shortened only on exactly that screen: a window, another phone or a monitor get it full width.
-# id, full screen in pixels, physical size in mm (both upright), name
+# is told neither the model nor the corners, so the panel is shortened only on a hand-held
+# screen of exactly a known size: a window, another size or a monitor get it full width.
+# Full screen in pixels (upright, each phone's default resolution), then the phones. Only the
+# first has been checked on the phone; the others are from published specs.
 phones() {
-  echo "pixel-9-pro-xl 1008x2244 70x150 Pixel 9 Pro XL"
+  echo "1008x2244 Pixel 9 Pro XL"
+  echo "960x2142 Pixel 9 Pro"
+  echo "1080x2400 Pixel 6, 6a, 7, 7a, 8, 8a"
+  echo "1080x2424 Pixel 9, 9a, 10"
 }
 
-# The panel's length in percent of the screen's width: 5 mm clear at each end on the chosen
+# The panel's length in percent of the screen's width: 5 mm clear at each end on a known
 # phone's full screen, upright or rotated, else 100. Nothing if the screen can't be read.
 panel_length() {
-  local conf="${CONF:-$HOME/.config/desktop-settings.conf}" phone full="" mm="" id px size _
+  local conf="${CONF:-$HOME/.config/desktop-settings.conf}" on
   # shellcheck disable=SC1090
-  phone="$([ ! -f "$conf" ] || . "$conf"; echo "${PANEL_PHONE:-}")"
-  while read -r id px size _; do
-    [ "$id" != "$phone" ] || { full="$px" mm="$size"; }
-  done < <(phones)
-  wlr-randr 2>/dev/null | awk -v full="$full" -v size="$mm" '
-    function turned(v,   a) { split(v, a, "x"); return a[2] "x" a[1] }
+  on="$([ ! -f "$conf" ] || . "$conf"; echo "${PANEL_CORNERS:-y}")"
+  wlr-randr 2>/dev/null | awk -v on="$on" -v sizes="$(phones | cut -d" " -f1 | tr "\n" " ")" '
+    BEGIN { n = split(sizes, s, " "); for (i = 1; i <= n; i++) { split(s[i], a, "x"); full[s[i]] = full[a[2] "x" a[1]] = 1 } }
     /^[^ ]/ { if (seen++) exit }   # the first display only; crosvm connects one at a time
-    /Physical size:/ { mm = $3; split(mm, w, "x") }
+    /Physical size:/ { split($3, mm, "x") }
     / px.*current/ {
       found = 1
-      if (($1 == full && mm == size) || ($1 == turned(full) && mm == turned(size))) len = int(100 - 1000 / w[1])
+      if (on != "n" && ($1 in full) && mm[1] > 0 && mm[1] <= 200 && mm[2] <= 200) len = int(100 - 1000 / mm[1])
     }
     END { if (found) print len ? len : 100 }'
 }

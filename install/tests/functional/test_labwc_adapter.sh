@@ -33,7 +33,7 @@ autostart_before="$(cat "$AUTOSTART")"
 assert_success "...and one with an autostart file is" -- "$SUPPORT/adapter" apply --ready
 assert_eq "no startup terminal is detected before the choice" "$("$SUPPORT/adapter" apply --detect)" "n"
 
-assert_contains "it lists the phones it knows" "$("$SUPPORT/adapter" apply --phones)" "pixel-9-pro-xl Pixel 9 Pro XL"
+assert_contains "it lists the phones it knows" "$("$SUPPORT/adapter" apply --phones)" "Pixel 9 Pro XL"
 
 # --- the choices, applied ---
 cat > "$CONF" <<'EOC'
@@ -45,12 +45,10 @@ WEATHER_LON='20.0'
 WANT_CLOCK=y
 CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
 EOC
-# answers: no, no, no to the other choices, then the phone, a bad number first
-printf 'n\nn\nn\ny\n7\n1\n' | bash "$FILES/desktop-customize.sh" >/dev/null 2>&1
-assert_contains "the phone picked is saved" "$(cat "$CONF")" "PANEL_PHONE=pixel-9-pro-xl"
+# answers: no, no, no to the other choices, then yes, and turn the corners off
+printf 'n\nn\nn\ny\nn\n' | bash "$FILES/desktop-customize.sh" >/dev/null 2>&1
+assert_contains "turning the panel's corner fit off is saved" "$(cat "$CONF")" "PANEL_CORNERS=n"
 assert_contains "...with the other choices kept" "$(cat "$CONF")" "CLOCK_SPEC=UTC"
-printf 'n\nn\nn\ny\n0\n' | bash "$FILES/desktop-customize.sh" >/dev/null 2>&1
-assert_contains "...and can be unpicked" "$(cat "$CONF")" "PANEL_PHONE=''"
 cat > "$CONF" <<'EOC'
 WANT_TERMINAL=y
 WANT_WEATHER=y
@@ -139,7 +137,7 @@ echo 0 > "$XDG_RUNTIME_DIR/displays-watched"   # as if started long ago, with no
 printf '#!/bin/sh\nif [ "${5:-}" = -s ]; then echo "$6" >> "%s"; else case "$4" in */position) echo "p=6;x=0;y=0";; *) echo 100;; esac; fi\n' "$SCRATCH/fit.log" > "$SCRATCH/bin/xfconf-query"
 printf '#!/bin/sh\nprintf "  Physical size: 70x150 mm\\n    1008x2244 px, 60 Hz (current)\\n"\n' > "$SCRATCH/bin/wlr-randr"
 chmod +x "$SCRATCH/bin/xfconf-query" "$SCRATCH/bin/wlr-randr"
-cp "$CONF" "$SCRATCH/conf.kept"; echo PANEL_PHONE=pixel-9-pro-xl > "$CONF"
+cp "$CONF" "$SCRATCH/conf.kept"; echo PANEL_CORNERS=y > "$CONF"
 XDG_STATE_HOME="$SCRATCH/state0" "$SUPPORT/adapter" displays-changed
 assert_contains "...and fits the panel to the screen" "$(cat "$SCRATCH/fit.log" 2>/dev/null)" "85"
 assert_eq "a first change long after the start restarts it" "$(cat "$SCRATCH/panel.log")" "-r"
@@ -157,20 +155,20 @@ fitted() { "$SUPPORT/adapter" watch-displays; echo "$(cat "$SCRATCH/length") $(c
 export XDG_STATE_HOME="$SCRATCH/state"
 echo 100 > "$SCRATCH/length"; echo 'p=6;x=0;y=0' > "$SCRATCH/position"
 rm "$CONF"
-screen 70x150 1008x2244;  assert_eq "with no phone chosen the panel is left as it is" "$(fitted)" "100 p=6;x=0;y=0"
-echo PANEL_PHONE=pixel-9-pro-xl > "$CONF"
 screen 300x190 1920x1200; assert_eq "on a monitor the panel is left as it is" "$(fitted)" "100 p=6;x=0;y=0"
 screen 70x150 1008x1865;  assert_eq "...and in a window on the phone" "$(fitted)" "100 p=6;x=0;y=0"
 screen 70x140 1008x2122;  assert_eq "...even one nearly the screen's size" "$(fitted)" "100 p=6;x=0;y=0"
+screen 300x520 1080x2400;  assert_eq "...and on a monitor with a phone's pixels" "$(fitted)" "100 p=6;x=0;y=0"
 screen 70x150 1008x2244;  assert_eq "on the phone's full screen it is shorter, and centred" "$(fitted)" "85 p=9;x=0;y=0"
 screen 150x70 2244x1008;  assert_eq "...by less of its width in landscape" "$(fitted)" "93 p=9;x=0;y=0"
 screen 300x190 1920x1200; assert_eq "...and full width again on a monitor" "$(fitted)" "100 p=9;x=0;y=0"
 echo 100.000000 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a full width stored as a double is fitted too" "$(fitted)" "85 p=9;x=0;y=0"
 echo 85 > "$SCRATCH/length"; echo 85 > "$XDG_STATE_HOME/panel-length"
+echo PANEL_CORNERS=n > "$CONF"
+screen 70x150 1008x2244;  assert_eq "turned off, the full width comes back" "$(fitted)" "100 p=9;x=0;y=0"
 rm "$CONF"
-screen 70x150 1008x2244;  assert_eq "unpicking the phone gives the full width back" "$(fitted)" "100 p=9;x=0;y=0"
-echo PANEL_PHONE=pixel-9-pro-xl > "$CONF"
+screen 65x145 1080x2400;  assert_eq "another listed phone is fitted too" "$(fitted)" "84 p=9;x=0;y=0"
 echo 60 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a length of one's own is left alone" "$(fitted)" "60 p=9;x=0;y=0"
 printf '%s\n' 'Virtual-1 "a"' '  Physical size: 300x190 mm' '    1920x1200 px, 60 Hz (current)' \

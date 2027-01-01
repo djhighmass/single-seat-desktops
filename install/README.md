@@ -95,7 +95,7 @@ directly from a terminal) to pick:
 - a weather widget (geocoded from a place name you type)
 - extra clock widget(s) (repeatable `LABEL TZ` entries — one
   second-timezone clock, or a whole world clock row)
-- on labwc, your phone, so the panel stays clear of its screen's rounded corners
+- on labwc, whether the panel stays clear of a phone's rounded corners (on unless turned off)
 
 Each part shows its current setting; Enter keeps it.
 
@@ -254,12 +254,13 @@ restarted, as it can lose items then. To turn that off, comment out the `watch-d
 in labwc's `autostart` (the installer adds a deleted one back). The background is `swaybg`,
 started from `autostart` and restarted by `set-background.sh` through the adapter.
 
-When the desktop fills a phone's screen, rounded corners would hide the ends of the panel. Pick
-your phone in `desktop-customize.sh` (so far: Pixel 9 Pro XL) and the adapter shortens the panel
-by 5 mm at each end on exactly that full screen, upright or rotated; anywhere else it is full
-width. It is done by the same `watch-displays` line. A panel you have moved from the top is not
-shortened, and a length of your own other than 100% is left alone. `dev/phone-screen.py` shows
-what the glass hides. To add a phone, add its line to `phones()` in the adapter.
+When the desktop fills a phone's screen, rounded corners would hide the ends of the panel. On a
+hand-held screen of exactly a known size (Pixel 6 to 10, not every model; see `phones()` in the
+adapter) the panel is shortened by 5 mm at each end, upright or rotated; anywhere else it is full
+width. Only the Pixel 9 Pro XL has been checked; `desktop-customize.sh` turns this off. It is
+done by the same `watch-displays` line. A panel you have moved from the top is not shortened, and
+a length of your own other than 100% is left alone. `dev/phone-screen.py` shows what the glass
+hides.
 
 ## Why some of this looks the way it does
 
