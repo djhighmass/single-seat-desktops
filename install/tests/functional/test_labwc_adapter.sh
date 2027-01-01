@@ -194,6 +194,14 @@ else
 
   assert_contains "...without rewriting its settings" "$(cat "$O/.config/kanshi/config")" "# edited"
 
+  two="$(cat "$H/.config/kanshi/config"; printf 'profile {\n    output * enable\n    output * enable\n    exec /usr/local/lib/desktop-customize/adapter displays-changed\n}')"
+  printf '%s\n' "$two" | "${SUDO[@]}" tee "$O/.config/kanshi/config" >/dev/null
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"
+  assert_eq "an earlier setup's profile for two displays is removed" "$(cat "$O/.config/kanshi/config")" "$(cat "$H/.config/kanshi/config")"
+  printf '%s\n# mine\n' "$two" | "${SUDO[@]}" tee "$O/.config/kanshi/config" >/dev/null
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"
+  assert_eq "...unless the file has been edited" "$(cat "$O/.config/kanshi/config")" "$two"$'\n# mine'
+
   K="$SCRATCH/runs-own"; mkdir -p "$K/.config/labwc"
   echo 'kanshi -c mine &' > "$K/.config/labwc/autostart"
   "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$K"

@@ -4,7 +4,7 @@
 #
 #   setup packages                  print its Debian packages
 #   setup install                   nothing to install
-#   setup migrate <user> <home>     add the panel's restart after a display change to an earlier setup
+#   setup migrate <user> <home>     add or update, in an earlier setup, the restart after a display change
 #   setup configured <home>         exit 0 if setup finished
 #   setup create <user> <home>      write labwc's autostart and environment and the panel's
 #                                   layout; the helper scripts the panel runs are the caller's
@@ -14,13 +14,19 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/../../lib/common.sh"
 
 # kanshi runs its command each time a display is added or removed, which the panel does not
-# survive reliably. A profile matches only its own number of displays.
+# survive reliably. There is one profile, for one display (crosvm connects one at a time): with
+# a profile for two, kanshi can stall while one display replaces another, and run nothing.
+RUN='    exec /usr/local/lib/desktop-customize/adapter displays-changed'
+kanshi_config() { printf 'profile {\n    output * enable\n%s\n}\n' "$RUN"; }
 watch_displays() {
-  local u="$1" home="$2" run='    exec /usr/local/lib/desktop-customize/adapter displays-changed'
+  local u="$1" home="$2"
   ensure_user_dirs "$u" "$home" .config/kanshi
   backup_file "$home/.config/kanshi/config"
-  printf 'profile {\n    output * enable\n%s\n}\nprofile {\n    output * enable\n    output * enable\n%s\n}\n' "$run" "$run" \
-    | write_owned_file "$u" "$home/.config/kanshi/config" 644
+  kanshi_config | write_owned_file "$u" "$home/.config/kanshi/config" 644
+}
+# as written before: with a second profile, for two displays. An edited file is left alone.
+two_profiles() {
+  [ -f "$1" ] && [ "$(cat "$1")" = "$(kanshi_config; printf 'profile {\n    output * enable\n    output * enable\n%s\n}\n' "$RUN")" ]
 }
 WATCH='/usr/local/lib/desktop-customize/adapter watch-displays &'
 # someone's own kanshi settings, which are left alone
@@ -28,6 +34,7 @@ own_kanshi() { [ -e "$1/.config/kanshi/config" ] && ! grep -q '^[^#]*adapter dis
 
 migrate() {
   local u="$1" home="$2" autostart="$2/.config/labwc/autostart"
+  ! two_profiles "$home/.config/kanshi/config" || watch_displays "$u" "$home"
   # (someone's own kanshi, started or only configured, is left alone)
   [ -f "$autostart" ] && ! grep -qE 'watch-displays|kanshi' "$autostart" || return 0
   ! own_kanshi "$home" || return 0
