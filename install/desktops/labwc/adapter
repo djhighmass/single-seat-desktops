@@ -78,7 +78,7 @@ apply_panel() {
     env -i "${panel_env[@]}" setsid xfce4-panel </dev/null >/dev/null 2>&1 &   # own session: it outlives this terminal
     pid=$!; disown
     sleep 1; kill -0 "$pid" 2>/dev/null || { echo "the panel did not start again -- start it (xfce4-panel &) or switch desktops" >&2; rc=1; }
-    env -i "${panel_env[@]}" "$0" fit-panel   # the margin may have changed
+    env -i "${panel_env[@]}" "$0" fit-panel || rc=1   # the margin may have changed
   else
     echo "(xfce4-panel isn't running -- switch desktops, or start it, to see panel changes.)"
   fi
@@ -141,6 +141,7 @@ panel_length() {
   local conf="${CONF:-$HOME/.config/desktop-settings.conf}" margin
   # shellcheck disable=SC1090
   margin="$([ ! -f "$conf" ] || . "$conf"; echo "${PANEL_MARGIN:-5}")"
+  [[ "$margin" =~ ^([0-9]|1[0-9]|20)$ ]] || margin=5   # edited by hand
   wlr-randr 2>/dev/null | awk -v margin="$margin" '
     /^[^ ]/ { if (seen++) exit }   # the first display only; crosvm connects one at a time
     /Physical size:/ { split($3, mm, "x") }
@@ -203,5 +204,5 @@ case "${1:-}" in
   compositors) echo labwc ;;
   watch-displays) watch_displays ;;
   displays-changed) displays_changed ;;
-  *) echo "usage: adapter apply [--ready|--detect|--background FILE] | adapter session | adapter compositors | adapter watch-displays | adapter displays-changed" >&2; exit 1 ;;
+  *) echo "usage: adapter apply [--ready|--detect|--has-margin|--background FILE] | adapter fit-panel | adapter session | adapter compositors | adapter watch-displays | adapter displays-changed" >&2; exit 1 ;;
 esac

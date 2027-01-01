@@ -95,7 +95,8 @@ generates only that desktop's minimal files — no startup terminal, weather or
 extra clocks. `desktop-customize.sh` (no root, run by the account itself,
 any time) layers those personal choices on top: for them, the adapter's `apply` rewrites only
 - labwc: the line tagged `# desktop-customize: terminal` in `~/.config/labwc/autostart`, and
-  `genmon-7.rc` (weather) and `genmon-8.rc` (clocks) in `~/.config/xfce4/panel/`;
+  `genmon-7.rc` (weather) and `genmon-8.rc` (clocks) in `~/.config/xfce4/panel/` (it also
+  refits the panel's length to the screen);
 - wayfire: the `term1 =` line in `wayfire.ini`, and a marker-delimited block
   (`# --- wayfire-customize: begin/end managed block ---`, with its own `[panel]` header)
   appended to `wf-shell.ini`.
