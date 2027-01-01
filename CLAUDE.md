@@ -82,22 +82,25 @@ it as visibly disruptive to whatever is currently on the real display.
 ## Architecture
 
 **Each desktop sits behind an adapter** (`install/desktops/<desktop>/`:
-`setup` (repo only, run by the installer: `setup packages|install|migrate|configured|create`) and `adapter` (installed; `adapter apply`, `adapter session`, `adapter compositors`);
+`setup` (repo only, run by the installer: `setup packages|install|migrate|configured|create`) and `adapter` (installed; `adapter apply`, `adapter session`, `adapter compositors`; labwc also has `watch-displays` and `displays-changed`);
 the installer's `SEAT_DESKTOP` picks it, default labwc; installed scripts
 find it through `/usr/local/lib/desktop-customize/adapter`).
 The shared scripts never write a desktop's files themselves (`set-background.sh` asks `adapter apply --background`).
 
 **Core vs. personal customization are deliberately separate scripts, run
 by different people/privilege levels.** `10-install-wayfire-desktops.sh`
-(root, run once per account) installs the desktop's packages (applications
-are in `apps/`; it adds Terminator only if no terminal is registered), then generates only a
-minimal `wayfire.ini`/`wf-shell.ini` (via the adapter's `setup`) — no terminal, weather, clocks, or
-launchers. `desktop-customize.sh` (no root, run by the account itself,
-any time) layers those personal choices on top: the adapter's `apply` rewrites a single
-`term1 =` line in `wayfire.ini` and a marker-delimited block
-(`# --- wayfire-customize: begin/end managed block ---`, with its own `[panel]` header)
-appended to `wf-shell.ini`. Never hand-edit inside that block or the `term1` line —
-regenerate via `desktop-customize.sh --apply` instead, which reads
+(root; one or more accounts per run, safe to re-run) installs the desktop's packages (applications
+are in `apps/`; it adds Terminator only if no terminal is registered), then the adapter's `setup`
+generates only that desktop's minimal files — no startup terminal, weather or
+extra clocks. `desktop-customize.sh` (no root, run by the account itself,
+any time) layers those personal choices on top: for them, the adapter's `apply` rewrites only
+- labwc: the line tagged `# desktop-customize: terminal` in `~/.config/labwc/autostart`, and
+  `genmon-7.rc` (weather) and `genmon-8.rc` (clocks) in `~/.config/xfce4/panel/`;
+- wayfire: the `term1 =` line in `wayfire.ini`, and a marker-delimited block
+  (`# --- wayfire-customize: begin/end managed block ---`, with its own `[panel]` header)
+  appended to `wf-shell.ini`.
+
+Never hand-edit any of these — regenerate via `desktop-customize.sh --apply` instead, which reads
 `~/.config/desktop-settings.conf` as its source of truth.
 `backup-user.sh`/`restore-user.sh` back up exactly that conf file (plus
 `timezone`/`background.png`) — nothing generated — because everything
@@ -114,7 +117,7 @@ silently no-ops, weston never releases the seat, and the next desktop
 launch is doomed before it starts (seatd correctly refuses the new
 client, libseat falls back to an embedded seat backend that needs root
 and can't get it as a regular user, hangs a fixed 10s, segfaults). The
-script now explicitly checks that weston actually stopped and fails fast
+script checks that weston actually stopped and fails fast
 with an actionable message instead of proceeding into that failure — but
 the underlying constraint (run it as the host account, directly) still
 stands and is not something the script can fully defend itself against.
@@ -138,16 +141,6 @@ from the environment with real-path defaults — tests set these to point
 at scratch files; production code never sets them.
 
 ## Testing philosophy (see `install/tests/README.md` for full detail)
-
-Tests run the *real* script through its *real* CLI entry point, with
-real subprocess execution (a stub terminal or `curl` placed first in `PATH`)
-and real filesystem state checked afterward — not string-diffs against
-source text, and not assertions about implementation details like an
-exact file mode. Where a permission genuinely matters, the test checks
-the reason it has to be that way (can another onboarded user actually
-read this file?), not the literal numeric mode. There are no unit tests at
-present; add one only for a genuinely pure, stable computation that would need
-disproportionate scaffolding to reach through the real CLI.
 
 `install/tests/.personal_pattern` (gitignored) holds the actual regex of
 personal identifiers to scrub before this repo is public;

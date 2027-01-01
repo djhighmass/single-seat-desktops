@@ -201,7 +201,6 @@ else
   W="$USR/local/bin/claude-desktop"
   mkdir -p "$USR/bin"; printf '#!/bin/sh\nprintf "[%%s]" "$@"\n' > "$USR/bin/claude-desktop"; chmod 755 "$USR/bin/claude-desktop"
   run_ok "claude-desktop installs" install_apps claude-desktop
-  assert_success "...from its repository" in_order "extrepo enable anthropic-claude-desktop" "install -y claude-desktop"
   assert_contains "...with the keyring" "$(calls)" "install -y gnome-keyring"
   assert_eq "...and starting it uses the keyring, keeping what it was given" "$("$W" "claude://new chat")" \
     "[--password-store=gnome-libsecret][claude://new chat]"
@@ -240,7 +239,7 @@ else
   assert_not_contains "...nothing is enabled" "$(calls)" "extrepo enable"
   assert_eq "...and the policy is untouched" "$(cat "$ETC/extrepo/config.yaml")" "$SHIPPED"
 
-  for row in claude-code:anthropic-claude-code:claude-code:1 google-chrome:google_chrome:google-chrome-stable:2; do
+  for row in claude-code:anthropic-claude-code:claude-code:1 google-chrome:google_chrome:google-chrome-stable:2 claude-desktop:anthropic-claude-desktop:claude-desktop:2; do
     IFS=: read -r app repo pkg files <<< "$row"
     src="$ETC/apt/sources.list.d/extrepo_$repo.sources"
     fresh_etc
@@ -249,7 +248,7 @@ else
     assert_success "...apt is refreshed between adding the repository and installing from it" \
       test "$(calls | sed -n "/extrepo enable/,/install -y $pkg/p" | grep -c '^apt-get update')" -gt 0
     assert_success "...then installs $pkg" in_order "extrepo enable $repo" "install -y $pkg"
-    assert_eq "...both installs non-interactive" "$(calls | grep '^frontend:')" $'frontend: noninteractive\nfrontend: noninteractive'
+    assert_eq "...every install non-interactive" "$(calls | grep -c '^frontend: noninteractive')" "$(calls | grep -c '^apt-get install')"
     assert_eq "...only the non-free policy is enabled" "$(cat "$ETC/extrepo/config.yaml")" "${SHIPPED/'# - non-free'/- non-free}"
     assert_success "...another user can read the extrepo stub's file: install.sh replaced the caller's umask" another_can_read "$src"
     assert_eq "...and is kept" "$(repo_files)" "$files"

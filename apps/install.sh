@@ -19,8 +19,8 @@ Apps are installed in the order named; the first failure stops the run.
 Third-party repositories are set up through extrepo. Setup needs extrepo's
 "non-free" policy: if it is off, the installer uncomments Debian's line for it,
 or stops if that line is missing. The policy stays on. An app from such a
-repository that is already installed as its package is left alone. --list (this
-text) needs no root.
+repository that is already installed as its package is left alone (Claude
+Desktop's keyring setup still runs). --list (this text) needs no root.
 USAGE
 }
 
