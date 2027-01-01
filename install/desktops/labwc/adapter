@@ -16,8 +16,8 @@
 #   adapter apply --background FILE   show FILE as the background now (it is already ~/.config/background.png)
 #   adapter apply --ready    exit 0 if this account's labwc is set up, else say so and exit 1
 #   adapter apply --detect   print y or n: does this desktop open a terminal at startup now?
-#   adapter apply --has-margin   exit 0: this desktop has the panel margin setting (PANEL_MARGIN
-#                      in ~/.config/desktop-settings.conf, read when fitting the panel)
+#   adapter apply --phones   list the phones whose screens the panel can be fitted to, as
+#                      "id name" lines (the choice is PANEL_PHONE in desktop-settings.conf)
 #
 #   adapter fit-panel        fit the panel to the screen now (apply runs it)
 #
@@ -78,7 +78,7 @@ apply_panel() {
     env -i "${panel_env[@]}" setsid xfce4-panel </dev/null >/dev/null 2>&1 &   # own session: it outlives this terminal
     pid=$!; disown
     sleep 1; kill -0 "$pid" 2>/dev/null || { echo "the panel did not start again -- start it (xfce4-panel &) or switch desktops" >&2; rc=1; }
-    env -i "${panel_env[@]}" "$0" fit-panel || rc=1   # the margin may have changed
+    env -i "${panel_env[@]}" "$0" fit-panel || rc=1   # the phone may have changed
   else
     echo "(xfce4-panel isn't running -- switch desktops, or start it, to see panel changes.)"
   fi
@@ -106,7 +106,7 @@ apply_main() {
     --detect)
       grep -q "${TERM_TAG}\$" "$AUTOSTART" 2>/dev/null && echo y || echo n
       ;;
-    --has-margin) ;;
+    --phones) phones | while read -r id _ _ name; do echo "$id $name"; done ;;
     --background) set_background "${2:?usage: adapter apply --background FILE}" ;;
     "")
       rc=0
@@ -114,7 +114,7 @@ apply_main() {
       apply_panel || rc=1
       exit $rc
       ;;
-    *) echo "usage: adapter apply [--ready|--detect|--has-margin|--background FILE]" >&2; exit 1 ;;
+    *) echo "usage: adapter apply [--ready|--detect|--phones|--background FILE]" >&2; exit 1 ;;
   esac
 }
 
@@ -134,28 +134,33 @@ session_main() {
 uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
 
 # A phone's rounded corners hide the ends of the panel when the desktop fills its screen. The VM
-# isn't told about them, so: a hand-held screen (by the physical size it reports) that is at least
-# twice as long as it is wide gets PANEL_MARGIN mm (5 unless set) clear at each end. Percent of
-# the screen's width, or nothing if the screen can't be read.
+# is told neither the model nor the corners, so the user picks the phone, and the panel is
+# shortened only on exactly that screen: a window, another phone or a monitor get it full width.
+# id, full screen in pixels, physical size in mm (both upright), name
+phones() {
+  echo "pixel-9-pro-xl 1008x2244 70x150 Pixel 9 Pro XL"
+}
+
+# The panel's length in percent of the screen's width: 5 mm clear at each end on the chosen
+# phone's full screen, upright or rotated, else 100. Nothing if the screen can't be read.
 panel_length() {
-  local conf="${CONF:-$HOME/.config/desktop-settings.conf}" margin
+  local conf="${CONF:-$HOME/.config/desktop-settings.conf}" phone full="" mm="" id px size _
   # shellcheck disable=SC1090
-  margin="$([ ! -f "$conf" ] || . "$conf"; echo "${PANEL_MARGIN:-5}")"
-  [[ "$margin" =~ ^([0-9]|1[0-9]|20)$ ]] || margin=5   # edited by hand
-  wlr-randr 2>/dev/null | awk -v margin="$margin" '
+  phone="$([ ! -f "$conf" ] || . "$conf"; echo "${PANEL_PHONE:-}")"
+  while read -r id px size _; do
+    [ "$id" != "$phone" ] || { full="$px" mm="$size"; }
+  done < <(phones)
+  wlr-randr 2>/dev/null | awk -v full="$full" -v size="$mm" '
+    function turned(v,   a) { split(v, a, "x"); return a[2] "x" a[1] }
     /^[^ ]/ { if (seen++) exit }   # the first display only; crosvm connects one at a time
-    /Physical size:/ { split($3, mm, "x") }
+    /Physical size:/ { mm = $3; split(mm, w, "x") }
     / px.*current/ {
       found = 1
-      split($1, px, "x")
-      long = px[1] > px[2] ? px[1] : px[2]; short = px[1] + px[2] - long
-      if (mm[1] > 0 && mm[1] <= 200 && mm[2] <= 200 && long >= 2 * short) len = int(100 - 200 * margin / mm[1])
+      if (($1 == full && mm == size) || ($1 == turned(full) && mm == turned(size))) len = int(100 - 1000 / w[1])
     }
     END { if (found) print len ? len : 100 }'
 }
 
-# Only a full-width panel, or the length set here last time, is changed; one moved from the
-# top is not shortened.
 fit_panel() {
   local want have pos mark="${XDG_STATE_HOME:-$HOME/.local/state}/panel-length"
   local q=(xfconf-query -c xfce4-panel -p)
@@ -204,5 +209,5 @@ case "${1:-}" in
   compositors) echo labwc ;;
   watch-displays) watch_displays ;;
   displays-changed) displays_changed ;;
-  *) echo "usage: adapter apply [--ready|--detect|--has-margin|--background FILE] | adapter fit-panel | adapter session | adapter compositors | adapter watch-displays | adapter displays-changed" >&2; exit 1 ;;
+  *) echo "usage: adapter apply [--ready|--detect|--phones|--background FILE] | adapter fit-panel | adapter session | adapter compositors | adapter watch-displays | adapter displays-changed" >&2; exit 1 ;;
 esac

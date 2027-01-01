@@ -95,7 +95,7 @@ directly from a terminal) to pick:
 - a weather widget (geocoded from a place name you type)
 - extra clock widget(s) (repeatable `LABEL TZ` entries — one
   second-timezone clock, or a whole world clock row)
-- on labwc, the panel's margin on a phone's screen, for its rounded corners
+- on labwc, your phone, so the panel stays clear of its screen's rounded corners
 
 Each part shows its current setting; Enter keeps it.
 
@@ -254,10 +254,12 @@ restarted, as it can lose items then. To turn that off, comment out the `watch-d
 in labwc's `autostart` (the installer adds a deleted one back). The background is `swaybg`,
 started from `autostart` and restarted by `set-background.sh` through the adapter.
 
-When the desktop fills a phone's screen, rounded corners would hide the ends of the panel, so
-the adapter shortens it by 5 mm at each end (another margin, or 0 for none, is a `desktop-customize.sh` choice): a screen that reports a hand-held physical size and
-is at least twice as long as it is wide. It is done by the same `watch-displays` line. A panel you have moved
-from the top is not shortened, and a length of your own other than 100% is left alone. `dev/phone-screen.py` shows what the glass hides.
+When the desktop fills a phone's screen, rounded corners would hide the ends of the panel. Pick
+your phone in `desktop-customize.sh` (so far: Pixel 9 Pro XL) and the adapter shortens the panel
+by 5 mm at each end on exactly that full screen, upright or rotated; anywhere else it is full
+width. It is done by the same `watch-displays` line. A panel you have moved from the top is not
+shortened, and a length of your own other than 100% is left alone. `dev/phone-screen.py` shows
+what the glass hides. To add a phone, add its line to `phones()` in the adapter.
 
 ## Why some of this looks the way it does
 

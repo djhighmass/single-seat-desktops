@@ -33,7 +33,7 @@ autostart_before="$(cat "$AUTOSTART")"
 assert_success "...and one with an autostart file is" -- "$SUPPORT/adapter" apply --ready
 assert_eq "no startup terminal is detected before the choice" "$("$SUPPORT/adapter" apply --detect)" "n"
 
-assert_success "it has the panel margin setting" -- "$SUPPORT/adapter" apply --has-margin
+assert_contains "it lists the phones it knows" "$("$SUPPORT/adapter" apply --phones)" "pixel-9-pro-xl Pixel 9 Pro XL"
 
 # --- the choices, applied ---
 cat > "$CONF" <<'EOC'
@@ -45,10 +45,12 @@ WEATHER_LON='20.0'
 WANT_CLOCK=y
 CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
 EOC
-# answers: no, no, no to the other choices, then the margin, a bad one first
-printf 'n\nn\nn\ny\nwide\n8\n' | bash "$FILES/desktop-customize.sh" >/dev/null 2>&1
-assert_contains "the margin asked for is saved" "$(cat "$CONF")" "PANEL_MARGIN=8"
+# answers: no, no, no to the other choices, then the phone, a bad number first
+printf 'n\nn\nn\ny\n7\n1\n' | bash "$FILES/desktop-customize.sh" >/dev/null 2>&1
+assert_contains "the phone picked is saved" "$(cat "$CONF")" "PANEL_PHONE=pixel-9-pro-xl"
 assert_contains "...with the other choices kept" "$(cat "$CONF")" "CLOCK_SPEC=UTC"
+printf 'n\nn\nn\ny\n0\n' | bash "$FILES/desktop-customize.sh" >/dev/null 2>&1
+assert_contains "...and can be unpicked" "$(cat "$CONF")" "PANEL_PHONE=''"
 cat > "$CONF" <<'EOC'
 WANT_TERMINAL=y
 WANT_WEATHER=y
@@ -137,6 +139,7 @@ echo 0 > "$XDG_RUNTIME_DIR/displays-watched"   # as if started long ago, with no
 printf '#!/bin/sh\nif [ "${5:-}" = -s ]; then echo "$6" >> "%s"; else case "$4" in */position) echo "p=6;x=0;y=0";; *) echo 100;; esac; fi\n' "$SCRATCH/fit.log" > "$SCRATCH/bin/xfconf-query"
 printf '#!/bin/sh\nprintf "  Physical size: 70x150 mm\\n    1008x2244 px, 60 Hz (current)\\n"\n' > "$SCRATCH/bin/wlr-randr"
 chmod +x "$SCRATCH/bin/xfconf-query" "$SCRATCH/bin/wlr-randr"
+cp "$CONF" "$SCRATCH/conf.kept"; echo PANEL_PHONE=pixel-9-pro-xl > "$CONF"
 XDG_STATE_HOME="$SCRATCH/state0" "$SUPPORT/adapter" displays-changed
 assert_contains "...and fits the panel to the screen" "$(cat "$SCRATCH/fit.log" 2>/dev/null)" "85"
 assert_eq "a first change long after the start restarts it" "$(cat "$SCRATCH/panel.log")" "-r"
@@ -153,21 +156,21 @@ screen() { printf '  Physical size: %s mm\n  Modes:\n    800x500 px\n    %s px, 
 fitted() { "$SUPPORT/adapter" watch-displays; echo "$(cat "$SCRATCH/length") $(cat "$SCRATCH/position")"; }
 export XDG_STATE_HOME="$SCRATCH/state"
 echo 100 > "$SCRATCH/length"; echo 'p=6;x=0;y=0' > "$SCRATCH/position"
+rm "$CONF"
+screen 70x150 1008x2244;  assert_eq "with no phone chosen the panel is left as it is" "$(fitted)" "100 p=6;x=0;y=0"
+echo PANEL_PHONE=pixel-9-pro-xl > "$CONF"
 screen 300x190 1920x1200; assert_eq "on a monitor the panel is left as it is" "$(fitted)" "100 p=6;x=0;y=0"
 screen 70x150 1008x1865;  assert_eq "...and in a window on the phone" "$(fitted)" "100 p=6;x=0;y=0"
+screen 70x140 1008x2122;  assert_eq "...even one nearly the screen's size" "$(fitted)" "100 p=6;x=0;y=0"
 screen 70x150 1008x2244;  assert_eq "on the phone's full screen it is shorter, and centred" "$(fitted)" "85 p=9;x=0;y=0"
 screen 150x70 2244x1008;  assert_eq "...by less of its width in landscape" "$(fitted)" "93 p=9;x=0;y=0"
 screen 300x190 1920x1200; assert_eq "...and full width again on a monitor" "$(fitted)" "100 p=9;x=0;y=0"
 echo 100.000000 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a full width stored as a double is fitted too" "$(fitted)" "85 p=9;x=0;y=0"
 echo 85 > "$SCRATCH/length"; echo 85 > "$XDG_STATE_HOME/panel-length"
-printf 'PANEL_MARGIN=8\n' > "$CONF"
-screen 70x150 1008x2244;  assert_eq "a wider margin of one's choosing is used" "$(fitted)" "77 p=9;x=0;y=0"
-printf 'PANEL_MARGIN=0\n' > "$CONF"
-screen 70x150 1008x2244;  assert_eq "...and none keeps the panel full width" "$(fitted)" "100 p=9;x=0;y=0"
-printf 'PANEL_MARGIN=50\n' > "$CONF"
-screen 70x150 1008x2244;  assert_eq "a margin out of range counts as the usual one" "$(fitted)" "85 p=9;x=0;y=0"
 rm "$CONF"
+screen 70x150 1008x2244;  assert_eq "unpicking the phone gives the full width back" "$(fitted)" "100 p=9;x=0;y=0"
+echo PANEL_PHONE=pixel-9-pro-xl > "$CONF"
 echo 60 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a length of one's own is left alone" "$(fitted)" "60 p=9;x=0;y=0"
 printf '%s\n' 'Virtual-1 "a"' '  Physical size: 300x190 mm' '    1920x1200 px, 60 Hz (current)' \
@@ -182,6 +185,7 @@ echo 100 > "$SCRATCH/length"; echo 'p=6;x=0;y=0' > "$SCRATCH/position"; : > "$SC
 screen 70x150 1008x2244;  assert_eq "a panel that can't be centred is not shortened" "$(fitted)" "100 p=6;x=0;y=0"
 rm "$SCRATCH/stuck"
 assert_eq "...and is fitted the next time" "$(fitted)" "85 p=9;x=0;y=0"
+mv "$SCRATCH/conf.kept" "$CONF"
 unset XDG_STATE_HOME
 rm "$SCRATCH/bin/xfce4-panel" "$SCRATCH/bin/kanshi" "$SCRATCH/bin/wlr-randr" "$SCRATCH/bin/xfconf-query"
 
