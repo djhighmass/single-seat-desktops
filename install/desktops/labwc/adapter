@@ -4,8 +4,8 @@
 #
 #   adapter session   start this account's compositor (switch-desktop.sh's systemd unit runs this)
 #   adapter compositors   print the compositor's process name(s), for switch-desktop.sh to stop
-#   adapter watch-displays   run kanshi (from labwc's autostart)
-#   adapter displays-changed   restart the panel once the displays settle (kanshi runs this)
+#   adapter watch-displays   fit the panel to the screen and run kanshi (from labwc's autostart)
+#   adapter displays-changed   once the displays settle, fit and restart the panel (kanshi runs this)
 #
 # What desktop-customize.sh, set-background.sh and switch-desktop.sh call (never by hand):
 #
@@ -17,8 +17,8 @@
 #   adapter apply --ready    exit 0 if this account's labwc is set up, else say so and exit 1
 #   adapter apply --detect   print y or n: does this desktop open a terminal at startup now?
 #
-# Only a tagged line in labwc's autostart and the weather and extra-clock items of the
-# panel (two genmon rc files) are touched. AUTOSTART and GENMON_DIR are overridden only
+# Only a tagged line in labwc's autostart and the panel's weather and extra-clock items (two
+# genmon rc files), length and position are touched. AUTOSTART and GENMON_DIR are overridden only
 # by install/tests/.
 
 set -uo pipefail
@@ -127,7 +127,45 @@ session_main() {
 # (not the clock, which may be set after login)
 uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
 
+# A phone's rounded corners hide the ends of the panel when the desktop fills its screen. The VM
+# isn't told about them, so: a hand-held screen (by the physical size it reports) that is at least
+# twice as long as it is wide gets 5 mm clear at each end. Percent of the screen's width, or
+# nothing if the screen can't be read.
+panel_length() {
+  wlr-randr 2>/dev/null | awk '
+    /^[^ ]/ { if (seen++) exit }   # the first display only; crosvm connects one at a time
+    /Physical size:/ { split($3, mm, "x") }
+    / px.*current/ {
+      found = 1
+      split($1, px, "x")
+      long = px[1] > px[2] ? px[1] : px[2]; short = px[1] + px[2] - long
+      if (mm[1] > 0 && mm[1] <= 200 && mm[2] <= 200 && long >= 2 * short) len = int(100 - 1000 / mm[1])
+    }
+    END { if (found) print len ? len : 100 }'
+}
+
+# Only a full-width panel, or the length set here last time, is changed; one moved from the
+# top is not shortened.
+fit_panel() {
+  local want have pos mark="${XDG_STATE_HOME:-$HOME/.local/state}/panel-length"
+  local q=(xfconf-query -c xfce4-panel -p)
+  want="$(panel_length)"
+  [ -n "$want" ] || return 0
+  have="$("${q[@]}" /panels/panel-1/length 2>/dev/null)" || return 0
+  [ "$have" = 100 ] || [ "$have" = "$(cat "$mark" 2>/dev/null)" ] || return 0
+  pos="$("${q[@]}" /panels/panel-1/position)"
+  case "$pos" in
+    'p=6;x=0;y=0'|'p=9;'*) ;;   # setup's top-left corner, or the top centre
+    *) want=100 ;;
+  esac
+  [ "$have" != "$want" ] || return 0
+  # (a shorter panel sits in the middle only from the top centre)
+  [ "$pos" != 'p=6;x=0;y=0' ] || "${q[@]}" /panels/panel-1/position -s 'p=9;x=0;y=0'
+  "${q[@]}" /panels/panel-1/length -s "$want" && mkdir -p "${mark%/*}" && echo "$want" > "$mark"
+}
+
 watch_displays() {
+  fit_panel
   uptime_seconds > "${XDG_RUNTIME_DIR:?}/displays-watched"
   exec kanshi
 }
@@ -137,11 +175,12 @@ displays_changed() {
   local mark="$XDG_RUNTIME_DIR/displays-watched"
   if since="$(cat "$mark" 2>/dev/null)"; then
     rm -f "$mark"
-    [ $(( $(uptime_seconds) - since )) -ge 10 ] || return 0
+    [ $(( $(uptime_seconds) - since )) -ge 10 ] || { fit_panel; return 0; }
   fi
   echo "$$" > "$stamp"
   sleep 3
   [ "$(cat "$stamp")" = "$$" ] || return 0
+  fit_panel
   xfce4-panel -r
 }
 

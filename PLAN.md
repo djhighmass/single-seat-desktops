@@ -144,12 +144,11 @@ Found on the phone:
 
 ## Later enhancements (milestone 7)
 
-- In full-screen mode the phone's rounded corners hide both ends of the panel (screen captures don't show it).
-  Low priority (an external monitor is the normal use). Fix: the labwc panel centred at 86% of the width,
-  off unless chosen or the corners can be detected.
+- In full-screen mode the phone's rounded corners hid both ends of the labwc panel (screen captures don't
+  show it). It is now shortened by 5 mm at each end there.
 
-Done when, with it on, both ends of the panel are visible full-screen on the phone (checked by eye), and
-the panel is otherwise full width.
+Done when both ends of the panel are visible full-screen on the phone, upright and in landscape
+(`dev/phone-screen.py`), and the panel is otherwise full width.
 
 ## Not in scope
 

@@ -253,6 +253,11 @@ restarted, as it can lose items then. To turn that off, comment out the `watch-d
 in labwc's `autostart` (the installer adds a deleted one back). The background is `swaybg`,
 started from `autostart` and restarted by `set-background.sh` through the adapter.
 
+When the desktop fills a phone's screen, rounded corners would hide the ends of the panel, so
+the adapter shortens it by 5 mm at each end: a screen that reports a hand-held physical size and
+is at least twice as long as it is wide. It is done by the same `watch-displays` line. A panel you have moved
+from the top is not shortened, and a length of your own other than 100% is left alone. `dev/phone-screen.py` shows what the glass hides.
+
 ## Why some of this looks the way it does
 
 A few non-obvious things this installer bakes in, each the product of
