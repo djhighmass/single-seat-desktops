@@ -171,7 +171,7 @@ fit_panel() {
   esac
   [ "$have" != "$want" ] || return 0
   # (a shorter panel sits in the middle only from the top centre)
-  [ "$pos" != 'p=6;x=0;y=0' ] || "${q[@]}" /panels/panel-1/position -s 'p=9;x=0;y=0'
+  [ "$pos" != 'p=6;x=0;y=0' ] || "${q[@]}" /panels/panel-1/position -s 'p=9;x=0;y=0' || return 1
   # (recorded first: a length with no record of it would look like one's own)
   mkdir -p "${mark%/*}" && echo "$want" > "$mark.new" &&
     "${q[@]}" /panels/panel-1/length -s "$want" && mv "$mark.new" "$mark"

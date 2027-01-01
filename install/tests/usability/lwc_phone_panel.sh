@@ -39,7 +39,7 @@ as_ut env -u WAYLAND_DISPLAY /usr/local/bin/desktop-customize.sh --apply >/dev/n
 wider() { read -r l _ <<< "$(span)"; [ "$l" -gt $((before + 40)) ] && fitted; }
 wait_for 40 wider
 assert_success "a wider margin shortens it further ($(span))" -- wider
-as_ut rm -f /home/ut/.config/desktop-settings.conf
+as_ut rm -f "$UT_HOME/.config/desktop-settings.conf"
 panel /usr/local/bin:/usr/bin:/bin
 screen 300x190 1280x720   # the size the other tests expect
 wait_for 40 full

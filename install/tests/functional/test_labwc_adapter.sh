@@ -177,6 +177,11 @@ echo 'p=0;x=504;y=900' > "$SCRATCH/position"
 screen 70x150 1008x2244;  assert_eq "a panel moved elsewhere is not shortened" "$(fitted)" "100 p=0;x=504;y=900"
 echo 85 > "$SCRATCH/length"; echo 'p=9;x=0;y=0' > "$SCRATCH/position"; echo 85 > "$XDG_STATE_HOME/panel-length"
 : > "$SCRATCH/randr";      assert_eq "a screen that can't be read changes nothing" "$(fitted)" "85 p=9;x=0;y=0"
+sed -i 's|^if \[ "\${5:-}" = -s \]; then|&  case "$4" in */position) [ ! -e "'"$SCRATCH"'/stuck" ] \|\| exit 1 ;; esac;|' "$SCRATCH/bin/xfconf-query"
+echo 100 > "$SCRATCH/length"; echo 'p=6;x=0;y=0' > "$SCRATCH/position"; : > "$SCRATCH/stuck"
+screen 70x150 1008x2244;  assert_eq "a panel that can't be centred is not shortened" "$(fitted)" "100 p=6;x=0;y=0"
+rm "$SCRATCH/stuck"
+assert_eq "...and is fitted the next time" "$(fitted)" "85 p=9;x=0;y=0"
 unset XDG_STATE_HOME
 rm "$SCRATCH/bin/xfce4-panel" "$SCRATCH/bin/kanshi" "$SCRATCH/bin/wlr-randr" "$SCRATCH/bin/xfconf-query"
 
