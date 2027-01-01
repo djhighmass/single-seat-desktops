@@ -143,6 +143,8 @@ screen 70x150 1008x1865;  assert_eq "...and in a window on the phone" "$(fitted)
 screen 70x150 1008x2244;  assert_eq "on the phone's full screen it is shorter, and centred" "$(fitted)" "85 p=9;x=0;y=0"
 screen 150x70 2244x1008;  assert_eq "...by less of its width in landscape" "$(fitted)" "93 p=9;x=0;y=0"
 screen 300x190 1920x1200; assert_eq "...and full width again on a monitor" "$(fitted)" "100 p=9;x=0;y=0"
+echo 100.000000 > "$SCRATCH/length"
+screen 70x150 1008x2244;  assert_eq "a full width stored as a double is fitted too" "$(fitted)" "85 p=9;x=0;y=0"
 echo 60 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a length of one's own is left alone" "$(fitted)" "60 p=9;x=0;y=0"
 printf '%s\n' 'Virtual-1 "a"' '  Physical size: 300x190 mm' '    1920x1200 px, 60 Hz (current)' \

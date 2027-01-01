@@ -152,6 +152,7 @@ fit_panel() {
   want="$(panel_length)"
   [ -n "$want" ] || return 0
   have="$("${q[@]}" /panels/panel-1/length 2>/dev/null)" || return 0
+  have="${have%.000000}"   # the panel's preferences may store it as a double
   [ "$have" = 100 ] || [ "$have" = "$(cat "$mark" 2>/dev/null)" ] || return 0
   pos="$("${q[@]}" /panels/panel-1/position)"
   case "$pos" in
