@@ -16,10 +16,14 @@
 #   adapter apply --background FILE   show FILE as the background now (it is already ~/.config/background.png)
 #   adapter apply --ready    exit 0 if this account's labwc is set up, else say so and exit 1
 #   adapter apply --detect   print y or n: does this desktop open a terminal at startup now?
+#   adapter apply --has-margin   exit 0: this desktop has the panel margin setting (PANEL_MARGIN
+#                      in ~/.config/desktop-settings.conf, read when fitting the panel)
+#
+#   adapter fit-panel        fit the panel to the screen now (apply runs it)
 #
 # Only a tagged line in labwc's autostart and the panel's weather and extra-clock items (two
-# genmon rc files), length and position are touched. AUTOSTART and GENMON_DIR are overridden only
-# by install/tests/.
+# genmon rc files), length and position are touched. AUTOSTART, GENMON_DIR and CONF are
+# overridden only by install/tests/.
 
 set -uo pipefail
 
@@ -74,6 +78,7 @@ apply_panel() {
     env -i "${panel_env[@]}" setsid xfce4-panel </dev/null >/dev/null 2>&1 &   # own session: it outlives this terminal
     pid=$!; disown
     sleep 1; kill -0 "$pid" 2>/dev/null || { echo "the panel did not start again -- start it (xfce4-panel &) or switch desktops" >&2; rc=1; }
+    env -i "${panel_env[@]}" "$0" fit-panel   # the margin may have changed
   else
     echo "(xfce4-panel isn't running -- switch desktops, or start it, to see panel changes.)"
   fi
@@ -101,6 +106,7 @@ apply_main() {
     --detect)
       grep -q "${TERM_TAG}\$" "$AUTOSTART" 2>/dev/null && echo y || echo n
       ;;
+    --has-margin) ;;
     --background) set_background "${2:?usage: adapter apply --background FILE}" ;;
     "")
       rc=0
@@ -108,7 +114,7 @@ apply_main() {
       apply_panel || rc=1
       exit $rc
       ;;
-    *) echo "usage: adapter apply [--ready|--detect|--background FILE]" >&2; exit 1 ;;
+    *) echo "usage: adapter apply [--ready|--detect|--has-margin|--background FILE]" >&2; exit 1 ;;
   esac
 }
 
@@ -129,17 +135,20 @@ uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
 
 # A phone's rounded corners hide the ends of the panel when the desktop fills its screen. The VM
 # isn't told about them, so: a hand-held screen (by the physical size it reports) that is at least
-# twice as long as it is wide gets 5 mm clear at each end. Percent of the screen's width, or
-# nothing if the screen can't be read.
+# twice as long as it is wide gets PANEL_MARGIN mm (5 unless set) clear at each end. Percent of
+# the screen's width, or nothing if the screen can't be read.
 panel_length() {
-  wlr-randr 2>/dev/null | awk '
+  local conf="${CONF:-$HOME/.config/desktop-settings.conf}" margin
+  # shellcheck disable=SC1090
+  margin="$([ ! -f "$conf" ] || . "$conf"; echo "${PANEL_MARGIN:-5}")"
+  wlr-randr 2>/dev/null | awk -v margin="$margin" '
     /^[^ ]/ { if (seen++) exit }   # the first display only; crosvm connects one at a time
     /Physical size:/ { split($3, mm, "x") }
     / px.*current/ {
       found = 1
       split($1, px, "x")
       long = px[1] > px[2] ? px[1] : px[2]; short = px[1] + px[2] - long
-      if (mm[1] > 0 && mm[1] <= 200 && mm[2] <= 200 && long >= 2 * short) len = int(100 - 1000 / mm[1])
+      if (mm[1] > 0 && mm[1] <= 200 && mm[2] <= 200 && long >= 2 * short) len = int(100 - 200 * margin / mm[1])
     }
     END { if (found) print len ? len : 100 }'
 }
@@ -162,7 +171,9 @@ fit_panel() {
   [ "$have" != "$want" ] || return 0
   # (a shorter panel sits in the middle only from the top centre)
   [ "$pos" != 'p=6;x=0;y=0' ] || "${q[@]}" /panels/panel-1/position -s 'p=9;x=0;y=0'
-  "${q[@]}" /panels/panel-1/length -s "$want" && mkdir -p "${mark%/*}" && echo "$want" > "$mark"
+  # (recorded first: a length with no record of it would look like one's own)
+  mkdir -p "${mark%/*}" && echo "$want" > "$mark.new" &&
+    "${q[@]}" /panels/panel-1/length -s "$want" && mv "$mark.new" "$mark"
 }
 
 watch_displays() {
@@ -188,6 +199,7 @@ displays_changed() {
 case "${1:-}" in
   apply) shift; apply_main "$@" ;;
   session) session_main ;;
+  fit-panel) fit_panel ;;
   compositors) echo labwc ;;
   watch-displays) watch_displays ;;
   displays-changed) displays_changed ;;

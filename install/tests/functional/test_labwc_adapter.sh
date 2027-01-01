@@ -33,7 +33,22 @@ autostart_before="$(cat "$AUTOSTART")"
 assert_success "...and one with an autostart file is" -- "$SUPPORT/adapter" apply --ready
 assert_eq "no startup terminal is detected before the choice" "$("$SUPPORT/adapter" apply --detect)" "n"
 
+assert_success "it has the panel margin setting" -- "$SUPPORT/adapter" apply --has-margin
+
 # --- the choices, applied ---
+cat > "$CONF" <<'EOC'
+WANT_TERMINAL=y
+WANT_WEATHER=y
+WEATHER_LOC='Testville'
+WEATHER_LAT='10.0'
+WEATHER_LON='20.0'
+WANT_CLOCK=y
+CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
+EOC
+# answers: no, no, no to the other choices, then the margin, a bad one first
+printf 'n\nn\nn\ny\nwide\n8\n' | bash "$FILES/desktop-customize.sh" >/dev/null 2>&1
+assert_contains "the margin asked for is saved" "$(cat "$CONF")" "PANEL_MARGIN=8"
+assert_contains "...with the other choices kept" "$(cat "$CONF")" "CLOCK_SPEC=UTC"
 cat > "$CONF" <<'EOC'
 WANT_TERMINAL=y
 WANT_WEATHER=y
@@ -145,6 +160,12 @@ screen 150x70 2244x1008;  assert_eq "...by less of its width in landscape" "$(fi
 screen 300x190 1920x1200; assert_eq "...and full width again on a monitor" "$(fitted)" "100 p=9;x=0;y=0"
 echo 100.000000 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a full width stored as a double is fitted too" "$(fitted)" "85 p=9;x=0;y=0"
+echo 85 > "$SCRATCH/length"; echo 85 > "$XDG_STATE_HOME/panel-length"
+printf 'PANEL_MARGIN=8\n' > "$CONF"
+screen 70x150 1008x2244;  assert_eq "a wider margin of one's choosing is used" "$(fitted)" "77 p=9;x=0;y=0"
+printf 'PANEL_MARGIN=0\n' > "$CONF"
+screen 70x150 1008x2244;  assert_eq "...and none keeps the panel full width" "$(fitted)" "100 p=9;x=0;y=0"
+rm "$CONF"
 echo 60 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a length of one's own is left alone" "$(fitted)" "60 p=9;x=0;y=0"
 printf '%s\n' 'Virtual-1 "a"' '  Physical size: 300x190 mm' '    1920x1200 px, 60 Hz (current)' \

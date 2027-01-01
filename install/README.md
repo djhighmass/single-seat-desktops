@@ -95,6 +95,7 @@ directly from a terminal) to pick:
 - a weather widget (geocoded from a place name you type)
 - extra clock widget(s) (repeatable `LABEL TZ` entries — one
   second-timezone clock, or a whole world clock row)
+- on labwc, the panel's margin on a phone's screen, for its rounded corners
 
 Each part shows its current setting; Enter keeps it.
 
@@ -254,7 +255,7 @@ in labwc's `autostart` (the installer adds a deleted one back). The background i
 started from `autostart` and restarted by `set-background.sh` through the adapter.
 
 When the desktop fills a phone's screen, rounded corners would hide the ends of the panel, so
-the adapter shortens it by 5 mm at each end: a screen that reports a hand-held physical size and
+the adapter shortens it by 5 mm at each end (another margin, or 0 for none, is a `desktop-customize.sh` choice): a screen that reports a hand-held physical size and
 is at least twice as long as it is wide. It is done by the same `watch-displays` line. A panel you have moved
 from the top is not shortened, and a length of your own other than 100% is left alone. `dev/phone-screen.py` shows what the glass hides.
 

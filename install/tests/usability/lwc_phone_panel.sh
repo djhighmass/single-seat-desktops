@@ -29,6 +29,18 @@ screen 70x150 1008x2244
 wait_for 40 fitted
 assert_success "on the phone's full screen both ends are clear, and the panel is centred ($(span))" -- fitted
 shot phone-panel
+# a wider margin, applied from outside the session, takes effect at once. The panel is
+# started with the stand-in first: apply gives the fit the panel's environment.
+panel() { as_ut pkill -x xfce4-panel; sleep 1; as_ut env PATH="$1" setsid xfce4-panel </dev/null >/dev/null 2>&1 & sleep 4; }
+panel "$stub:/usr/local/bin:/usr/bin:/bin"
+read -r before _ <<< "$(span)"
+as_ut bash -c 'printf "WANT_TERMINAL=n\nPANEL_MARGIN=10\n" > ~/.config/desktop-settings.conf'
+as_ut env -u WAYLAND_DISPLAY /usr/local/bin/desktop-customize.sh --apply >/dev/null 2>&1
+wider() { read -r l _ <<< "$(span)"; [ "$l" -gt $((before + 40)) ] && fitted; }
+wait_for 40 wider
+assert_success "a wider margin shortens it further ($(span))" -- wider
+as_ut rm -f /home/ut/.config/desktop-settings.conf
+panel /usr/local/bin:/usr/bin:/bin
 screen 300x190 1280x720   # the size the other tests expect
 wait_for 40 full
 assert_success "...and on a monitor it is full width again ($(span))" -- full

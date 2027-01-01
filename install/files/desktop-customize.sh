@@ -6,8 +6,8 @@
 # button for are installed separately (apps/).
 #
 # Prompts for a small set of optional extras (an autostart terminal,
-# a weather widget, extra clocks) and remembers
-# your answers in ~/.config/desktop-settings.conf, so running it again
+# a weather widget, extra clocks, and on labwc the panel's margin on a
+# phone's screen) and remembers your answers in ~/.config/desktop-settings.conf, so running it again
 # re-applies (or lets you change) the same setup -- handy for rebuilding
 # your environment from scratch on a fresh account. Each part shows its
 # current setting, and Enter keeps it.
@@ -52,6 +52,7 @@ load_defaults() {
   WEATHER_LON=""
   WANT_CLOCK=n
   CLOCK_SPEC=""
+  PANEL_MARGIN=5
   # shellcheck disable=SC1090
   [ -f "$CONF" ] && source "$CONF"
   # Older saved files call this WANT_FOOT (their FOOT_SIZE is ignored).
@@ -74,7 +75,8 @@ save_conf() {
       "WEATHER_LAT=$(printf '%q' "$WEATHER_LAT")" \
       "WEATHER_LON=$(printf '%q' "$WEATHER_LON")" \
       "WANT_CLOCK=$WANT_CLOCK" \
-      "CLOCK_SPEC=$(printf '%q' "$CLOCK_SPEC")" > "$tmp") &&
+      "CLOCK_SPEC=$(printf '%q' "$CLOCK_SPEC")" \
+      "PANEL_MARGIN=$(printf '%q' "$PANEL_MARGIN")" > "$tmp") &&
     mv -T "$tmp" "$CONF" || { rm -f "${tmp:-}"; return 1; }
 }
 
@@ -129,6 +131,18 @@ prompt_clocks() {
   fi
 }
 
+prompt_margin() {
+  echo "Rounded corners can hide the ends of the panel when the desktop fills a phone's screen."
+  local mm
+  while true; do
+    read -rp "Millimetres to leave clear at each end, 0 for none [${PANEL_MARGIN}]: " mm
+    [ -n "$mm" ] || return 0
+    [[ "$mm" =~ ^([0-9]|1[0-9]|20)$ ]] && break
+    echo "  a whole number from 0 to 20"
+  done
+  PANEL_MARGIN="$mm"
+}
+
 prompt_answers() {
   local now
   now=off; [ "$WANT_TERMINAL" = y ] && now=on
@@ -147,6 +161,12 @@ prompt_answers() {
   fi
   if wants_change "Extra clocks: $now" "Change them?"; then
     prompt_clocks
+  fi
+
+  # only a desktop that shortens its panel
+  if "$ADAPTER" apply --has-margin >/dev/null 2>&1 &&
+    wants_change "Panel margin on a phone's screen: $PANEL_MARGIN mm"; then
+    prompt_margin
   fi
 }
 
