@@ -37,7 +37,7 @@ working.
 | 4c-2 | Wayfire-only files (`wayfire.ini.tmpl`, `wf-shell-supervisor.sh`) into the wayfire adapter | Done |
 | 4d | Neutral names | Done |
 | 5 | Adapter robustness (behaviour fixes) | Done |
-| 6 | Phone acceptance | In progress |
+| 6 | Phone acceptance | Done |
 | 7 | Later enhancements | Not started |
 
 Milestone 4 is a refactor with no behaviour change, in six pull requests (4a, 4b-1, 4b-2, 4c-1, 4c-2, 4d), one a day.
@@ -76,10 +76,8 @@ and its settings; the updater's panel icon opens Package Updater.
 
 Usability tests cover: panel widgets (local and extra clocks, weather from fake
 data, memory, updates, volume), menu and launchers, move, resize, minimize,
-maximize, restore, close, typing, background, startup terminal, the updater
-icon, and Chrome showing a local page.
-
-Not all are covered yet (milestone 7).
+maximize, restore, close, typing, background, startup terminal and the updater
+icon. (Not Chrome: its sandbox can't start in the test container.)
 
 Done when: the usability tests pass on wayfire before and after the move;
 existing choices carry over; re-applying and restoring them leaves unrelated
@@ -142,18 +140,16 @@ Done when the listed checks pass on the phone.
 Found on the phone:
 
 - No sound in a desktop. Fixed; sound and microphone pass on the phone.
-- The labwc panel can lose items, or vanish, after a display change. Fix: restart it when a display is added
-  or removed. Done when it stays through display changes on the hub.
+- The labwc panel lost items or vanished after a display change. Fixed by restarting it; passes on the hub.
+
+## Later enhancements (milestone 7)
+
 - In full-screen mode the phone's rounded corners hide both ends of the panel (screen captures don't show it).
   Low priority (an external monitor is the normal use). Fix: the labwc panel centred at 86% of the width,
   off unless chosen or the corners can be detected.
 
-## Later enhancements (milestone 7)
-
-- Usability coverage: the Chrome local page. Its sandbox can't start in the test container.
-- Tentative, depending on its value: a supervisor for the labwc panel, as wayfire has.
-
-Done when the usability tests cover them, and the supervisor is built or dropped.
+Done when, with it on, both ends of the panel are visible full-screen on the phone (checked by eye), and
+the panel is otherwise full width.
 
 ## Not in scope
 
