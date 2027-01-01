@@ -37,16 +37,17 @@ disagree.
 
 ## Claude Desktop
 
-Under these desktops it doesn't choose a keyring itself, and warns that secrets
-aren't protected. `/usr/local/bin/claude-desktop` starts it with
-`--password-store=gnome-libsecret`, from the menu and the terminal. Its own
-start-at-login setting runs the program directly, without it.
+Under these desktops it warns that secrets aren't protected unless told which
+keyring to use. `/usr/local/bin/claude-desktop` starts it with
+`--password-store=gnome-libsecret`, from the menu and the terminal. Leave its
+start-at-login setting off: that runs the program directly, without it. You may
+be asked to create or unlock a keyring password; use a real one.
 
 ## Third-party repositories
 
 [`extrepo`](https://packages.debian.org/trixie/extrepo), a Debian package,
 supplies these repositories and their keys, checking its catalogue's signature
-and each key's checksum; we keep no addresses or keys. Both need its
+and each key's checksum; we keep no addresses or keys. All need its
 "non-free" policy. The installer enables it in `/etc/extrepo/config.yaml`; it
 stays on, for other non-free entries too. If a supplier's key changes, see
 `extrepo update` in `man extrepo`.
@@ -61,15 +62,16 @@ scripts do.
   is left alone; Claude Desktop's keyring script is still written.
 - An existing `extrepo` repository file is used as it is. `extrepo enable`,
   which would rewrite it, isn't run.
-- First setup of Chrome's repository overwrites `/etc/default/google-chrome`
-  (`extrepo`'s 10-second warning about this is expected). If the file already
-  exists then, the installer stops.
+- First setup of Chrome's or Claude Desktop's repository overwrites
+  `/etc/default/google-chrome` or `/etc/default/claude-desktop` (`extrepo`'s
+  10-second warning about this is expected). If the file already exists then,
+  the installer stops.
 - `/etc/extrepo/config.yaml` is read only when setting up a repository. With a
   `- non-free` line, it isn't changed. Otherwise only the shipped
   `# - non-free` line is uncommented; without that line, the installer stops.
 - If setting up a repository, or installing from it, fails (e.g. you had added
   it by hand with a different key setting, which breaks apt), the installer
-  removes the repository file and Chrome's defaults file, each only if this run
+  removes the repository file and that defaults file, each only if this run
   created it and `dpkg` shows the package as absent or with only config files
   left. The policy change, `extrepo`'s copy of the key and installed packages
   stay.

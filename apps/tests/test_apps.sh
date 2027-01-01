@@ -25,8 +25,8 @@ echo "test_apps:"
 #               state $DPKG_STATUS (default installed); a package apt-get left
 #               partway is in the state it recorded
 #   extrepo     "enable <name>" fails unless the non-free policy is on. It writes
-#               the source file, and for google_chrome overwrites the defaults
-#               file, as the real one does; with $FAIL_EXTREPO set it fails
+#               the source file, and for google_chrome and Claude Desktop
+#               overwrites the defaults file, as the real one does; with $FAIL_EXTREPO set it fails
 #               after writing them
 STUB="$SCRATCH/stub"; mkdir -p "$STUB"
 cat > "$STUB/apt-get" <<'STUB_END'
@@ -54,6 +54,7 @@ echo "extrepo $*" >> "$SCRATCH/calls"
 grep -qxE -- '[[:space:]]*- non-free[[:space:]]*(#.*)?' "$APPS_ETC/extrepo/config.yaml" || exit 1
 echo "Signed-By: /var/lib/extrepo/keys/$2.asc" > "$APPS_ETC/apt/sources.list.d/extrepo_$2.sources"
 [ "$2" != google_chrome ] || echo 'repo_add_once="false"' > "$APPS_ETC/default/google-chrome"
+[ "$2" != anthropic-claude-desktop ] || echo 'CLAUDE_DESKTOP_ADD_REPO="false"' > "$APPS_ETC/default/claude-desktop"
 [ -z "$FAIL_EXTREPO" ] || exit 1
 STUB_END
 cat > "$STUB/glib-compile-schemas" <<'STUB_END'
@@ -210,6 +211,10 @@ else
   assert_eq "...leaving someone's own script" "$(cat "$W")" "theirs"
   assert_contains "...saying so" "$out" "left as it is"
   as_root rm -rf "$USR"
+
+  fresh_etc; echo theirs > "$ETC/default/claude-desktop"
+  run_fail "someone's own claude-desktop defaults file stops the install" install_apps claude-desktop
+  assert_eq "...unchanged" "$(cat "$ETC/default/claude-desktop")" "theirs"
 
   fresh_etc
   run_ok "gh installs" install_apps gh
