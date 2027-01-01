@@ -19,6 +19,7 @@ Each account needs a readable copy of `apps/`.
 | `updater` | Debian packages `gnome-package-updater` (Package Updater), `package-update-indicator` (a panel icon that opens it) and `adwaita-icon-theme-legacy` (its icon) |
 | `gh` | Debian package `gh`, the GitHub command line (`gh auth login` signs in) |
 | `claude-code` | Anthropic's apt repository (stable channel), through `extrepo` |
+| `claude-desktop` | Anthropic's apt repository, through `extrepo` |
 | `google-chrome` | Google's apt repository, through `extrepo` |
 
 Apps are installed in the order named, and the first failure stops the run.
@@ -34,11 +35,19 @@ the installer turns that on if `APT::Periodic::Update-Package-Lists` is unset,
 and warns if it is `0`. The panel's update count is separate and may briefly
 disagree.
 
+## Claude Desktop
+
+Under these desktops it warns that secrets aren't protected unless told which
+keyring to use. `/usr/local/bin/claude-desktop` starts it with
+`--password-store=gnome-libsecret`, from the menu and the terminal. Leave its
+start-at-login setting off: that runs the program directly, without it. You may
+be asked to create or unlock a keyring password; use a real one.
+
 ## Third-party repositories
 
 [`extrepo`](https://packages.debian.org/trixie/extrepo), a Debian package,
 supplies these repositories and their keys, checking its catalogue's signature
-and each key's checksum; we keep no addresses or keys. Both need its
+and each key's checksum; we keep no addresses or keys. All need its
 "non-free" policy. The installer enables it in `/etc/extrepo/config.yaml`; it
 stays on, for other non-free entries too. If a supplier's key changes, see
 `extrepo update` in `man extrepo`.
@@ -49,18 +58,20 @@ For a **freshly set-up machine**: existing setups aren't merged or repaired.
 The guards below cover what the two scripts do, not what apt or package install
 scripts do.
 
-- An installed `claude-code` or `google-chrome-stable` package is left alone.
+- An installed `claude-code`, `claude-desktop` or `google-chrome-stable` package
+  is left alone; Claude Desktop's keyring script is still written.
 - An existing `extrepo` repository file is used as it is. `extrepo enable`,
   which would rewrite it, isn't run.
-- First setup of Chrome's repository overwrites `/etc/default/google-chrome`
-  (`extrepo`'s 10-second warning about this is expected). If the file already
-  exists then, the installer stops.
+- First setup of Chrome's or Claude Desktop's repository overwrites
+  `/etc/default/google-chrome` or `/etc/default/claude-desktop` (`extrepo`'s
+  10-second warning about this is expected). If the file already exists then,
+  the installer stops.
 - `/etc/extrepo/config.yaml` is read only when setting up a repository. With a
   `- non-free` line, it isn't changed. Otherwise only the shipped
   `# - non-free` line is uncommented; without that line, the installer stops.
 - If setting up a repository, or installing from it, fails (e.g. you had added
   it by hand with a different key setting, which breaks apt), the installer
-  removes the repository file and Chrome's defaults file, each only if this run
+  removes the repository file and that defaults file, each only if this run
   created it and `dpkg` shows the package as absent or with only config files
   left. The policy change, `extrepo`'s copy of the key and installed packages
   stay.

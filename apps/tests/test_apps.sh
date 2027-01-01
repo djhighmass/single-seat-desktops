@@ -25,8 +25,8 @@ echo "test_apps:"
 #               state $DPKG_STATUS (default installed); a package apt-get left
 #               partway is in the state it recorded
 #   extrepo     "enable <name>" fails unless the non-free policy is on. It writes
-#               the source file, and for google_chrome overwrites the defaults
-#               file, as the real one does; with $FAIL_EXTREPO set it fails
+#               the source file, and for google_chrome and Claude Desktop
+#               overwrites the defaults file, as the real one does; with $FAIL_EXTREPO set it fails
 #               after writing them
 STUB="$SCRATCH/stub"; mkdir -p "$STUB"
 cat > "$STUB/apt-get" <<'STUB_END'
@@ -54,6 +54,7 @@ echo "extrepo $*" >> "$SCRATCH/calls"
 grep -qxE -- '[[:space:]]*- non-free[[:space:]]*(#.*)?' "$APPS_ETC/extrepo/config.yaml" || exit 1
 echo "Signed-By: /var/lib/extrepo/keys/$2.asc" > "$APPS_ETC/apt/sources.list.d/extrepo_$2.sources"
 [ "$2" != google_chrome ] || echo 'repo_add_once="false"' > "$APPS_ETC/default/google-chrome"
+[ "$2" != anthropic-claude-desktop ] || echo 'CLAUDE_DESKTOP_ADD_REPO="false"' > "$APPS_ETC/default/claude-desktop"
 [ -z "$FAIL_EXTREPO" ] || exit 1
 STUB_END
 cat > "$STUB/glib-compile-schemas" <<'STUB_END'
@@ -118,7 +119,7 @@ run_fail() { local d="$1"; shift; out="$("$@" 2>&1)"; rc=$?; assert_eq "$d" "$rc
 bare_install() { env SCRATCH="$SCRATCH" PATH="$STUB:$PATH" APPS_ETC="$SCRATCH/no-etc" bash install.sh "$@"; }
 : > "$SCRATCH/calls"
 run_ok "--list succeeds without root" bare_install --list
-for app in updater terminator lxterminal gh claude-code google-chrome; do assert_contains "...naming $app" "$out" "$app"; done
+for app in updater terminator lxterminal gh claude-code claude-desktop google-chrome; do assert_contains "...naming $app" "$out" "$app"; done
 run_fail "no apps named is refused" bare_install;                 assert_contains "...with the usage" "$out" "usage:"
 run_fail "an unknown app is refused" bare_install nonesuch;       assert_contains "...saying so" "$out" "no such app"
 run_fail "an unknown option is refused" bare_install --channel=latest claude-code; assert_contains "...saying so" "$out" "unknown option"
@@ -195,6 +196,25 @@ else
   assert_failure "...with nothing written where it points" test -e "$SCRATCH/nowhere"
   as_root rm -rf "$USR"
   FAIL_COMPILE=1 run_fail "settings that can't be compiled are a failure" install_apps updater
+
+  fresh_etc; as_root rm -rf "$USR"
+  W="$USR/local/bin/claude-desktop"
+  mkdir -p "$USR/bin"; printf '#!/bin/sh\nprintf "[%%s]" "$@"\n' > "$USR/bin/claude-desktop"; chmod 755 "$USR/bin/claude-desktop"
+  run_ok "claude-desktop installs" install_apps claude-desktop
+  assert_success "...from its repository" in_order "extrepo enable anthropic-claude-desktop" "install -y claude-desktop"
+  assert_contains "...with the keyring" "$(calls)" "install -y gnome-keyring"
+  assert_eq "...and starting it uses the keyring, keeping what it was given" "$("$W" "claude://new chat")" \
+    "[--password-store=gnome-libsecret][claude://new chat]"
+  if [ "$EUID" -ne 0 ]; then assert_success "...for another user too" another_can_read "$W"; fi
+  as_root sh -c 'echo theirs > "$1"' sh "$W"
+  DPKG_INSTALLED=claude-desktop run_ok "an installed package still gets the run" install_apps claude-desktop
+  assert_eq "...leaving someone's own script" "$(cat "$W")" "theirs"
+  assert_contains "...saying so" "$out" "left as it is"
+  as_root rm -rf "$USR"
+
+  fresh_etc; echo theirs > "$ETC/default/claude-desktop"
+  run_fail "someone's own claude-desktop defaults file stops the install" install_apps claude-desktop
+  assert_eq "...unchanged" "$(cat "$ETC/default/claude-desktop")" "theirs"
 
   fresh_etc
   run_ok "gh installs" install_apps gh
