@@ -169,6 +169,7 @@ echo PANEL_CORNERS=n > "$CONF"
 screen 70x150 1008x2244;  assert_eq "turned off, the full width comes back" "$(fitted)" "100 p=9;x=0;y=0"
 rm "$CONF"
 screen 65x145 1080x2400;  assert_eq "another listed phone is fitted too" "$(fitted)" "84 p=9;x=0;y=0"
+screen 70x150 1344x2992;  assert_eq "...and one set to full resolution" "$(fitted)" "85 p=9;x=0;y=0"
 echo 60 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a length of one's own is left alone" "$(fitted)" "60 p=9;x=0;y=0"
 printf '%s\n' 'Virtual-1 "a"' '  Physical size: 300x190 mm' '    1920x1200 px, 60 Hz (current)' \

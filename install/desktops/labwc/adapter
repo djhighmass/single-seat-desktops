@@ -136,11 +136,13 @@ uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
 # A phone's rounded corners hide the ends of the panel when the desktop fills its screen. The VM
 # is told neither the model nor the corners, so the panel is shortened only on a hand-held
 # screen of exactly a known size: a window, another size or a monitor get it full width.
-# Full screen in pixels (upright, each phone's default resolution), then the phones. Only the
-# first has been checked on the phone; the others are from published specs.
+# Full screen in pixels (upright), then the phones. Only the first has been checked on the
+# phone; the others are from published specs.
 phones() {
   echo "1008x2244 Pixel 9 Pro XL"
+  echo "1344x2992 Pixel 9 Pro XL at full resolution"
   echo "960x2142 Pixel 9 Pro"
+  echo "1280x2856 Pixel 9 Pro at full resolution"
   echo "1080x2400 Pixel 6, 6a, 7, 7a, 8, 8a"
   echo "1080x2424 Pixel 9, 9a, 10"
 }

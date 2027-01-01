@@ -55,6 +55,7 @@ load_defaults() {
   PANEL_CORNERS=y
   # shellcheck disable=SC1090
   [ -f "$CONF" ] && source "$CONF"
+  [ "$PANEL_CORNERS" = n ] || PANEL_CORNERS=y
   # Older saved files call this WANT_FOOT (their FOOT_SIZE is ignored).
   WANT_TERMINAL="${WANT_TERMINAL:-$WANT_FOOT}"
   # With neither saved, it is whatever the desktop does now.
