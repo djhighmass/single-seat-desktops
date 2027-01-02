@@ -56,5 +56,5 @@ rc=$?
 # and a change of mode alone doesn't run kanshi. ADAPTER is overridden only by install/tests/.
 ADAPTER="${ADAPTER:-/usr/local/lib/desktop-customize/adapter}"
 current="$(echo "$info" | grep -oP '^\s+\K[0-9]+x[0-9]+(?= px.*current)' | head -1)"
-if [ "$best" != "$current" ] && "$ADAPTER" apply --phones >/dev/null 2>&1; then "$ADAPTER" fit-panel; fi
+[ "$best" = "$current" ] || "$ADAPTER" fit-panel >/dev/null 2>&1   # wayfire has none: it just fails
 exit "$rc"

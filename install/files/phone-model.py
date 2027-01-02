@@ -31,7 +31,8 @@ class Page(http.server.BaseHTTPRequestHandler):
                             ("Critical-CH", "Sec-CH-UA-Model"), ("Cache-Control", "no-store")):
             self.send_header(name, value)
         self.end_headers()
-        self.wfile.write(b"<p>The desktop installer read this phone's model. You can close this tab.</p>")
+        said = b"read" if found else b"couldn't read"
+        self.wfile.write(b"<p>The desktop installer %s this phone's model. You can close this tab.</p>" % said)
         if found:
             done.set()   # after the reply: the program ends as soon as this is set
 

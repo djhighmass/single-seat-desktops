@@ -46,19 +46,12 @@ WEATHER_LON='20.0'
 WANT_CLOCK=y
 CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
 EOC
+cp "$CONF" "$SCRATCH/conf.full"
 # answers: no, no, no to the other choices, then yes, and turn the corners off
 printf 'n\nn\nn\ny\nn\n' | bash "$FILES/desktop-customize.sh" >/dev/null 2>&1
 assert_contains "turning the panel's corner fit off is saved" "$(cat "$CONF")" "PANEL_CORNERS=n"
 assert_contains "...with the other choices kept" "$(cat "$CONF")" "CLOCK_SPEC=UTC"
-cat > "$CONF" <<'EOC'
-WANT_TERMINAL=y
-WANT_WEATHER=y
-WEATHER_LOC='Testville'
-WEATHER_LAT='10.0'
-WEATHER_LON='20.0'
-WANT_CLOCK=y
-CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
-EOC
+cp "$SCRATCH/conf.full" "$CONF"
 out="$(bash "$FILES/desktop-customize.sh" --apply 2>&1)"
 assert_eq "applying the choices succeeds" "$?" "0"
 assert_eq "a startup terminal is in the autostart file once" "$(grep -c 'x-terminal-emulator' "$AUTOSTART")" "1"
@@ -148,6 +141,7 @@ printf '#!/bin/sh\ncat "%s"\n' "$SCRATCH/randr" > "$SCRATCH/bin/wlr-randr"
 cat > "$SCRATCH/bin/xfconf-query" <<EOF
 #!/bin/sh
 f="$SCRATCH/\$(basename "\$4")"
+case "\$4" in */position) [ "\${5:-}" != -s ] || [ ! -e "$SCRATCH/stuck" ] || exit 1 ;; esac
 if [ "\${5:-}" = -s ]; then echo "\$6" > "\$f"; else cat "\$f"; fi
 EOF
 chmod +x "$SCRATCH/bin/wlr-randr" "$SCRATCH/bin/xfconf-query"
@@ -190,11 +184,16 @@ echo 'p=0;x=504;y=900' > "$SCRATCH/position"
 screen 70x150 1008x2244;  assert_eq "a panel moved elsewhere is not shortened" "$(fitted)" "100 p=0;x=504;y=900"
 echo 85 > "$SCRATCH/length"; echo 'p=9;x=0;y=0' > "$SCRATCH/position"; echo 85 > "$XDG_STATE_HOME/panel-length"
 : > "$SCRATCH/randr";      assert_eq "a screen that can't be read changes nothing" "$(fitted)" "85 p=9;x=0;y=0"
-sed -i 's|^if \[ "\${5:-}" = -s \]; then|&  case "$4" in */position) [ ! -e "'"$SCRATCH"'/stuck" ] \|\| exit 1 ;; esac;|' "$SCRATCH/bin/xfconf-query"
 echo 100 > "$SCRATCH/length"; echo 'p=6;x=0;y=0' > "$SCRATCH/position"; : > "$SCRATCH/stuck"
 screen 70x150 1008x2244;  assert_eq "a panel that can't be centred is not shortened" "$(fitted)" "100 p=6;x=0;y=0"
 rm "$SCRATCH/stuck"
 assert_eq "...and is fitted the next time" "$(fitted)" "85 p=9;x=0;y=0"
+echo 100 > "$SCRATCH/length"
+flock "$XDG_STATE_HOME/panel-length.lock" sleep 2 & sleep 0.5
+"$SUPPORT/adapter" fit-panel & sleep 0.5
+assert_eq "a fit waits while another is running" "$(cat "$SCRATCH/length")" "100"
+wait
+assert_eq "...and then runs" "$(cat "$SCRATCH/length")" "85"
 mv "$SCRATCH/conf.kept" "$CONF"
 unset XDG_STATE_HOME
 rm "$SCRATCH/bin/xfce4-panel" "$SCRATCH/bin/kanshi" "$SCRATCH/bin/wlr-randr" "$SCRATCH/bin/xfconf-query"

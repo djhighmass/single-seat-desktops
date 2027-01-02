@@ -18,8 +18,7 @@
 #   adapter apply --detect   print y or n: does this desktop open a terminal at startup now?
 #   adapter apply --phones   list the phones whose screens the panel is fitted to (PANEL_CORNERS=n
 #                      in desktop-settings.conf turns that off)
-#
-#   adapter fit-panel        fit the panel to the screen now (apply runs it)
+#   adapter fit-panel        fit the panel to the screen now (apply and fix-output-mode.sh run it)
 #
 # Only a tagged line in labwc's autostart and the panel's weather and extra-clock items (two
 # genmon rc files), length and position are touched. AUTOSTART, GENMON_DIR, CONF and
@@ -169,9 +168,12 @@ panel_length() {
     END { if (found) print len ? len : 100 }'
 }
 
-fit_panel() {
-  local want have pos mark="${XDG_STATE_HOME:-$HOME/.local/state}/panel-length"
-  local q=(xfconf-query -c xfce4-panel -p)
+# One fit at a time (a subshell, so the lock goes when it returns): at startup the screen mode
+# and kanshi's first run each ask for one.
+fit_panel() (
+  want="" have="" pos="" mark="${XDG_STATE_HOME:-$HOME/.local/state}/panel-length"
+  q=(xfconf-query -c xfce4-panel -p)
+  mkdir -p "${mark%/*}" && exec 9>"$mark.lock" && flock 9
   want="$(panel_length)"
   [ -n "$want" ] || return 0
   have="$("${q[@]}" /panels/panel-1/length 2>/dev/null)" || return 0
@@ -187,9 +189,9 @@ fit_panel() {
   # (a shorter panel sits in the middle only from the top centre)
   [ "$pos" != 'p=6;x=0;y=0' ] || "${q[@]}" /panels/panel-1/position -s 'p=9;x=0;y=0' || return 1
   # (recorded first: a length with no record of it would look like one's own)
-  mkdir -p "${mark%/*}" && echo "$want" > "$mark.new" &&
+  echo "$want" > "$mark.new" &&
     "${q[@]}" /panels/panel-1/length -s "$want" && mv "$mark.new" "$mark"
-}
+)
 
 watch_displays() {
   fit_panel

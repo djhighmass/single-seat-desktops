@@ -353,7 +353,7 @@ if [ "$NONINTERACTIVE" != y ] && [ ! -s "$PHONE_MODEL_FILE" ] && [ -S /run/url_f
     echo "If the phone asks about opening links, allow it in Android."
     # (a web page needs no root; nobody can't read the repo, so the script comes on stdin)
     if model="$(runuser -u nobody -- python3 - < files/phone-model.py)"; then
-      printf '%s\n' "$model" > "$PHONE_MODEL_FILE" && chmod 644 "$PHONE_MODEL_FILE"
+      write_owned_file root "$PHONE_MODEL_FILE" 644 <<< "$model"
       log "this phone is a $model"
     else
       warn "the phone didn't say its model -- a re-run asks again"
