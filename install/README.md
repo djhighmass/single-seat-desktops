@@ -82,7 +82,8 @@ whenever they want (see below). Concretely, the core installer will:
    config (labwc: `autostart` and the panel's layout; wayfire:
    `wayfire.ini`/`wf-shell.ini`) — that's it.
 6. Deploy `/usr/local/bin/switch-desktop.sh` and wire a `<user>-desktop`
-   alias into the host's `.bash_aliases` for each onboarded account.
+   alias into the host's `.bash_aliases` for each onboarded account, and a drop-in for
+   `weston.service` that skips its start while a desktop has the display.
 
 ### Personal customization
 
@@ -139,9 +140,9 @@ on the real display, and drops you into a `sudo su - <user>` shell in the
 same breath. Exiting that shell does **not** kill the compositor — it
 keeps running (that's what `loginctl enable-linger` is for). To switch to
 someone else, just run another `*-desktop` alias from the host's terminal.
-To go back to the plain shared weston desktop, restart it yourself as the
-host: `systemctl --user start weston.socket weston.service`. While a desktop has the
-display, Weston doesn't start (`switch-desktop.sh` holds a lock).
+To go back to the plain shared weston desktop, stop the desktop as the host:
+`sudo systemctl stop 'seat-desktop-*.service'`, and Weston starts again. While a desktop has
+the display it doesn't start any other way (`switch-desktop.sh` holds a lock).
 
 ### After a Terminal app upgrade or reset
 
@@ -395,6 +396,8 @@ install/
                                   starts it; it keeps wf-panel/wf-background running)
   files/
     switch-desktop.sh             deployed to /usr/local/bin
+    weston-switch-lock.conf       deployed to
+                                   /etc/systemd/user/weston.service.d/single-seat.conf
     49-self-auth.rules            deployed to /etc/polkit-1/rules.d
     panel-*.sh                    static panel widget scripts (core)
     phone-model.py                run by the installer to ask the phone its model
