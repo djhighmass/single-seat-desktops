@@ -176,7 +176,8 @@ fit_panel() {
   [ -n "$want" ] || return 0
   have="$("${q[@]}" /panels/panel-1/length 2>/dev/null)" || return 0
   have="${have%.000000}"   # the panel's preferences may store it as a double
-  [ "$have" = 100 ] || [ "$have" = "$(cat "$mark" 2>/dev/null)" ] || return 0
+  # (one's own length: forget ours, so the same number picked later isn't taken for it)
+  [ "$have" = 100 ] || [ "$have" = "$(cat "$mark" 2>/dev/null)" ] || { rm -f "$mark"; return 0; }
   pos="$("${q[@]}" /panels/panel-1/position)"
   case "$pos" in
     'p=6;x=0;y=0'|'p=9;'*) ;;   # setup's top-left corner, or the top centre

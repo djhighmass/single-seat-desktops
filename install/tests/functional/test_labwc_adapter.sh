@@ -181,6 +181,8 @@ assert_eq "...and a Pixel that isn't listed goes by the screen's size" "$(fitted
 rm "$PHONE_MODEL"
 echo 60 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a length of one's own is left alone" "$(fitted)" "60 p=9;x=0;y=0"
+echo 85 > "$SCRATCH/length"
+screen 300x190 1920x1200; assert_eq "...also when it later equals one the fit once set" "$(fitted)" "85 p=9;x=0;y=0"
 printf '%s\n' 'Virtual-1 "a"' '  Physical size: 300x190 mm' '    1920x1200 px, 60 Hz (current)' \
   'Virtual-2 "b"' '  Physical size: 70x150 mm' '    1008x2244 px, 60 Hz (current)' > "$SCRATCH/randr"
 echo 100 > "$SCRATCH/length"; assert_eq "only the first display counts" "$(fitted)" "100 p=9;x=0;y=0"
