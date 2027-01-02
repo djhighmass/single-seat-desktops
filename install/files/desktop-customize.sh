@@ -6,8 +6,8 @@
 # button for are installed separately (apps/).
 #
 # Prompts for a small set of optional extras (an autostart terminal,
-# a weather widget, extra clocks) and remembers
-# your answers in ~/.config/desktop-settings.conf, so running it again
+# a weather widget, extra clocks, and on labwc whether the
+# panel stays clear of a phone's rounded corners) and remembers your answers in ~/.config/desktop-settings.conf, so running it again
 # re-applies (or lets you change) the same setup -- handy for rebuilding
 # your environment from scratch on a fresh account. Each part shows its
 # current setting, and Enter keeps it.
@@ -52,8 +52,10 @@ load_defaults() {
   WEATHER_LON=""
   WANT_CLOCK=n
   CLOCK_SPEC=""
+  PANEL_CORNERS=y
   # shellcheck disable=SC1090
   [ -f "$CONF" ] && source "$CONF"
+  [ "$PANEL_CORNERS" = n ] || PANEL_CORNERS=y
   # Older saved files call this WANT_FOOT (their FOOT_SIZE is ignored).
   WANT_TERMINAL="${WANT_TERMINAL:-$WANT_FOOT}"
   # With neither saved, it is whatever the desktop does now.
@@ -74,7 +76,8 @@ save_conf() {
       "WEATHER_LAT=$(printf '%q' "$WEATHER_LAT")" \
       "WEATHER_LON=$(printf '%q' "$WEATHER_LON")" \
       "WANT_CLOCK=$WANT_CLOCK" \
-      "CLOCK_SPEC=$(printf '%q' "$CLOCK_SPEC")" > "$tmp") &&
+      "CLOCK_SPEC=$(printf '%q' "$CLOCK_SPEC")" \
+      "PANEL_CORNERS=$PANEL_CORNERS" > "$tmp") &&
     mv -T "$tmp" "$CONF" || { rm -f "${tmp:-}"; return 1; }
 }
 
@@ -147,6 +150,18 @@ prompt_answers() {
   fi
   if wants_change "Extra clocks: $now" "Change them?"; then
     prompt_clocks
+  fi
+
+  # only a desktop that shortens its panel lists any phones
+  local phones
+  phones="$("$ADAPTER" apply --phones 2>/dev/null)" || phones=""
+  if [ -n "$phones" ]; then
+    now=on; [ "$PANEL_CORNERS" != n ] || now=off
+    if wants_change "Panel kept clear of a phone's rounded corners: $now"; then
+      echo "Done on the full screen of these phones:"
+      echo "  $(paste -sd, <<< "$phones" | sed 's/,/, /g')"
+      confirm "Keep the panel clear there?" "$PANEL_CORNERS" && PANEL_CORNERS=y || PANEL_CORNERS=n
+    fi
   fi
 }
 

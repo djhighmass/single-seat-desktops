@@ -18,6 +18,14 @@ cat > "$BIN/wlr-randr" <<EOF
 if [ \$# -eq 0 ]; then cat "$SCRATCH/modes"; else echo "\$*" > "$SCRATCH/set"; fi
 EOF
 chmod +x "$BIN/wlr-randr"
+# a stand-in adapter: it fits a panel only while $SCRATCH/fits is there
+cat > "$BIN/adapter" <<EOF
+#!/bin/bash
+[ -e "$SCRATCH/fits" ] || exit 1
+[ "\$1" != fit-panel ] || echo "after \$(cat "$SCRATCH/set")" > "$SCRATCH/fitted"
+EOF
+chmod +x "$BIN/adapter"
+export ADAPTER="$BIN/adapter"
 
 # chosen_mode <wlr-randr mode lines...> -- prints the mode the script sets
 chosen_mode() {
@@ -39,5 +47,13 @@ assert_eq "a landscape window gets the largest landscape mode" \
 assert_eq "with no preferred mode, the largest mode overall" \
   "$(chosen_mode '1008x1865 px, 60.012001 Hz' '1920x1200 px, 59.884998 Hz (current)')" \
   "1920x1200"
+
+assert_eq "a desktop with no panel to fit is left alone" "$(cat "$SCRATCH/fitted" 2>/dev/null)" ""
+: > "$SCRATCH/fits"
+chosen_mode '1008x2244 px, 60 Hz (preferred, current)' >/dev/null
+assert_eq "nor is a panel refitted when the mode was already right" "$(cat "$SCRATCH/fitted" 2>/dev/null)" ""
+chosen_mode '1008x2244 px, 60 Hz (preferred)' '1008x1865 px, 60 Hz (current)' >/dev/null
+assert_eq "one that fits its panel does so once a new mode is set" \
+  "$(cat "$SCRATCH/fitted" 2>/dev/null)" "after --output Virtual-1 --mode 1008x2244"
 
 summarize_and_exit

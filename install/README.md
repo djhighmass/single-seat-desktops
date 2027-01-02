@@ -95,6 +95,7 @@ directly from a terminal) to pick:
 - a weather widget (geocoded from a place name you type)
 - extra clock widget(s) (repeatable `LABEL TZ` entries — one
   second-timezone clock, or a whole world clock row)
+- on labwc, whether the panel stays clear of a phone's rounded corners (on unless turned off)
 
 Each part shows its current setting; Enter keeps it.
 
@@ -253,6 +254,17 @@ restarted, as it can lose items then. To turn that off, comment out the `watch-d
 in labwc's `autostart` (the installer adds a deleted one back). The background is `swaybg`,
 started from `autostart` and restarted by `set-background.sh` through the adapter.
 
+When the desktop fills a phone's screen, rounded corners would hide the ends of the panel. On a
+hand-held screen of exactly a known size (Pixel 6 to 10, not every model; see `phones()` in the
+adapter) the panel is shortened by 5 mm at each end, upright or rotated; anywhere else it is full
+width. The installer, run interactively, offers to read the phone's model by opening a page in
+the phone's browser (Chrome or similar): then a listed
+model counts only its own sizes and another make none (delete
+`/usr/local/lib/desktop-customize/phone-model` to have it asked again, say on a new phone). Only the Pixel 9 Pro
+XL has been checked; `desktop-customize.sh` turns this off. It is done by the same
+`watch-displays` line. A panel you have moved from the top is not shortened, and a length of your
+own other than 100% is left alone. `dev/phone-screen.py` shows what the glass hides.
+
 ## Why some of this looks the way it does
 
 A few non-obvious things this installer bakes in, each the product of
@@ -384,6 +396,7 @@ install/
     switch-desktop.sh             deployed to /usr/local/bin
     49-self-auth.rules            deployed to /etc/polkit-1/rules.d
     panel-*.sh                    static panel widget scripts (core)
+    phone-model.py                run by the installer to ask the phone its model
     desktop-customize.sh          deployed to /usr/local/bin -- run by any
                                    user, for themselves, no root needed
     desktop-customize.desktop     deployed once to

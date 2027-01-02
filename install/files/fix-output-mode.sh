@@ -51,3 +51,10 @@ done < <(echo "$info" | grep -oP '^\s+\K[0-9]+x[0-9]+(?= px)')
 [ -n "$best" ] || exit 0
 
 wlr-randr --output "$name" --mode "$best" 2>/dev/null
+rc=$?
+# A panel fitted to the screen (labwc on a phone) may have been fitted before a new mode was set,
+# and a change of mode alone doesn't run kanshi. ADAPTER is overridden only by install/tests/.
+ADAPTER="${ADAPTER:-/usr/local/lib/desktop-customize/adapter}"
+current="$(echo "$info" | grep -oP '^\s+\K[0-9]+x[0-9]+(?= px.*current)' | head -1)"
+[ "$best" = "$current" ] || "$ADAPTER" fit-panel >/dev/null 2>&1   # wayfire has none: it just fails
+exit "$rc"

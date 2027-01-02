@@ -4,8 +4,8 @@
 #
 #   adapter session   start this account's compositor (switch-desktop.sh's systemd unit runs this)
 #   adapter compositors   print the compositor's process name(s), for switch-desktop.sh to stop
-#   adapter watch-displays   run kanshi (from labwc's autostart)
-#   adapter displays-changed   restart the panel once the displays settle (kanshi runs this)
+#   adapter watch-displays   fit the panel to the screen and run kanshi (from labwc's autostart)
+#   adapter displays-changed   once the displays settle, fit and restart the panel (kanshi runs this)
 #
 # What desktop-customize.sh, set-background.sh and switch-desktop.sh call (never by hand):
 #
@@ -16,10 +16,13 @@
 #   adapter apply --background FILE   show FILE as the background now (it is already ~/.config/background.png)
 #   adapter apply --ready    exit 0 if this account's labwc is set up, else say so and exit 1
 #   adapter apply --detect   print y or n: does this desktop open a terminal at startup now?
+#   adapter apply --phones   list the phones whose screens the panel is fitted to (PANEL_CORNERS=n
+#                      in desktop-settings.conf turns that off)
+#   adapter fit-panel        fit the panel to the screen now (apply and fix-output-mode.sh run it)
 #
-# Only a tagged line in labwc's autostart and the weather and extra-clock items of the
-# panel (two genmon rc files) are touched. AUTOSTART and GENMON_DIR are overridden only
-# by install/tests/.
+# Only a tagged line in labwc's autostart and the panel's weather and extra-clock items (two
+# genmon rc files), length and position are touched. AUTOSTART, GENMON_DIR, CONF and
+# PHONE_MODEL are overridden only by install/tests/.
 
 set -uo pipefail
 
@@ -74,6 +77,7 @@ apply_panel() {
     env -i "${panel_env[@]}" setsid xfce4-panel </dev/null >/dev/null 2>&1 &   # own session: it outlives this terminal
     pid=$!; disown
     sleep 1; kill -0 "$pid" 2>/dev/null || { echo "the panel did not start again -- start it (xfce4-panel &) or switch desktops" >&2; rc=1; }
+    env -i "${panel_env[@]}" "$0" fit-panel || rc=1   # the phone may have changed
   else
     echo "(xfce4-panel isn't running -- switch desktops, or start it, to see panel changes.)"
   fi
@@ -86,7 +90,8 @@ set_background() {
     { echo "the picture is saved -- it shows the next time this desktop starts"; return 0; }
   pkill -u "$UID" -x swaybg 2>/dev/null
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$UID" -x swaybg >/dev/null || break; sleep 0.1; done
-  setsid swaybg -i "$1" -m fill </dev/null &   # own session: it outlives this terminal
+  # own session and no output: it outlives this terminal, and logs at every display change
+  setsid swaybg -i "$1" -m fill </dev/null >/dev/null 2>&1 &
   local pid=$!   # the new process itself, not any swaybg
   disown
   sleep 1; kill -0 "$pid" 2>/dev/null
@@ -100,6 +105,7 @@ apply_main() {
     --detect)
       grep -q "${TERM_TAG}\$" "$AUTOSTART" 2>/dev/null && echo y || echo n
       ;;
+    --phones) phones | cut -d" " -f2- | awk '!seen[$0]++' ;;
     --background) set_background "${2:?usage: adapter apply --background FILE}" ;;
     "")
       rc=0
@@ -107,7 +113,7 @@ apply_main() {
       apply_panel || rc=1
       exit $rc
       ;;
-    *) echo "usage: adapter apply [--ready|--detect|--background FILE]" >&2; exit 1 ;;
+    *) echo "usage: adapter apply [--ready|--detect|--phones|--background FILE]" >&2; exit 1 ;;
   esac
 }
 
@@ -126,7 +132,69 @@ session_main() {
 # (not the clock, which may be set after login)
 uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
 
+# A phone's rounded corners hide the ends of the panel when the desktop fills its screen. The VM
+# isn't told about them, so the panel is shortened only on a hand-held screen of exactly a known
+# size: a window, another size or a monitor get it full width. The installer saves the phone's
+# model if the phone told it (files/phone-model.py): a listed model counts only its own sizes, an
+# unlisted Pixel all of them, and another make none.
+# Full screen in pixels (upright), then the model. Only the 9 Pro XL at 1008x2244 has been
+# checked on a phone; the rest are from published specs.
+phones() {
+  local m
+  printf '%s\n' "1008x2244 Pixel 9 Pro XL" "1344x2992 Pixel 9 Pro XL" \
+    "960x2142 Pixel 9 Pro" "1280x2856 Pixel 9 Pro"
+  for m in 6 6a 7 7a 8 8a; do echo "1080x2400 Pixel $m"; done
+  for m in 9 9a 10; do echo "1080x2424 Pixel $m"; done
+}
+
+# The panel's length in percent of the screen's width: 5 mm clear at each end on a known
+# phone's full screen, upright or rotated, else 100. Nothing if the screen can't be read.
+panel_length() {
+  local conf="${CONF:-$HOME/.config/desktop-settings.conf}" on model sizes
+  # shellcheck disable=SC1090
+  on="$([ ! -f "$conf" ] || . "$conf"; echo "${PANEL_CORNERS:-y}")"
+  model="$(cat "${PHONE_MODEL:-/usr/local/lib/desktop-customize/phone-model}" 2>/dev/null)"
+  sizes="$(phones | awk -v model="$model" '
+    { name = substr($0, index($0, " ") + 1); all = all $1 " "; if (name == model) own = own $1 " " }
+    END { print own != "" ? own : model == "" || model ~ /^Pixel / ? all : "" }')"
+  wlr-randr 2>/dev/null | awk -v on="$on" -v sizes="$sizes" '
+    BEGIN { n = split(sizes, s, " "); for (i = 1; i <= n; i++) { split(s[i], a, "x"); full[s[i]] = full[a[2] "x" a[1]] = 1 } }
+    /^[^ ]/ { if (seen++) exit }   # the first display only; crosvm connects one at a time
+    /Physical size:/ { split($3, mm, "x") }
+    / px.*current/ {
+      found = 1
+      if (on != "n" && ($1 in full) && mm[1] > 0 && mm[1] <= 200 && mm[2] <= 200) len = int(100 - 1000 / mm[1])
+    }
+    END { if (found) print len ? len : 100 }'
+}
+
+# One fit at a time (a subshell, so the lock goes when it returns): at startup the screen mode
+# and kanshi's first run each ask for one.
+fit_panel() (
+  want="" have="" pos="" mark="${XDG_STATE_HOME:-$HOME/.local/state}/panel-length"
+  q=(xfconf-query -c xfce4-panel -p)
+  mkdir -p "${mark%/*}" && exec 9>"$mark.lock" && flock 9
+  want="$(panel_length)"
+  [ -n "$want" ] || return 0
+  have="$("${q[@]}" /panels/panel-1/length 2>/dev/null)" || return 0
+  have="${have%.000000}"   # the panel's preferences may store it as a double
+  # (one's own length: forget ours, so the same number picked later isn't taken for it)
+  [ "$have" = 100 ] || [ "$have" = "$(cat "$mark" 2>/dev/null)" ] || { rm -f "$mark"; return 0; }
+  pos="$("${q[@]}" /panels/panel-1/position)"
+  case "$pos" in
+    'p=6;x=0;y=0'|'p=9;'*) ;;   # setup's top-left corner, or the top centre
+    *) want=100 ;;
+  esac
+  [ "$have" != "$want" ] || return 0
+  # (a shorter panel sits in the middle only from the top centre)
+  [ "$pos" != 'p=6;x=0;y=0' ] || "${q[@]}" /panels/panel-1/position -s 'p=9;x=0;y=0' || return 1
+  # (recorded first: a length with no record of it would look like one's own)
+  echo "$want" > "$mark.new" &&
+    "${q[@]}" /panels/panel-1/length -s "$want" && mv "$mark.new" "$mark"
+)
+
 watch_displays() {
+  fit_panel
   uptime_seconds > "${XDG_RUNTIME_DIR:?}/displays-watched"
   exec kanshi
 }
@@ -136,19 +204,21 @@ displays_changed() {
   local mark="$XDG_RUNTIME_DIR/displays-watched"
   if since="$(cat "$mark" 2>/dev/null)"; then
     rm -f "$mark"
-    [ $(( $(uptime_seconds) - since )) -ge 10 ] || return 0
+    [ $(( $(uptime_seconds) - since )) -ge 10 ] || { fit_panel; return 0; }
   fi
   echo "$$" > "$stamp"
   sleep 3
   [ "$(cat "$stamp")" = "$$" ] || return 0
+  fit_panel
   xfce4-panel -r
 }
 
 case "${1:-}" in
   apply) shift; apply_main "$@" ;;
   session) session_main ;;
+  fit-panel) fit_panel ;;
   compositors) echo labwc ;;
   watch-displays) watch_displays ;;
   displays-changed) displays_changed ;;
-  *) echo "usage: adapter apply [--ready|--detect|--background FILE] | adapter session | adapter compositors | adapter watch-displays | adapter displays-changed" >&2; exit 1 ;;
+  *) echo "usage: adapter apply [--ready|--detect|--phones|--background FILE] | adapter fit-panel | adapter session | adapter compositors | adapter watch-displays | adapter displays-changed" >&2; exit 1 ;;
 esac

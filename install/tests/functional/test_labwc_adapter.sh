@@ -21,6 +21,7 @@ printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/bin/systemctl"; chmod +x "$SCRATCH/bin/
 # No panel is found, so the real one (if this runs in a live session) is left alone.
 printf '#!/bin/sh\nexit 1\n' > "$SCRATCH/bin/pgrep"; chmod +x "$SCRATCH/bin/pgrep"
 
+export PHONE_MODEL="$SCRATCH/phone-model"   # none, whatever this machine has
 export AUTOSTART="$HOME/.config/labwc/autostart" GENMON_DIR="$HOME/.config/xfce4/panel"
 CONF="$HOME/.config/desktop-settings.conf"
 unset WAYLAND_DISPLAY
@@ -33,6 +34,8 @@ autostart_before="$(cat "$AUTOSTART")"
 assert_success "...and one with an autostart file is" -- "$SUPPORT/adapter" apply --ready
 assert_eq "no startup terminal is detected before the choice" "$("$SUPPORT/adapter" apply --detect)" "n"
 
+assert_contains "it lists the phones it knows" "$("$SUPPORT/adapter" apply --phones)" "Pixel 9 Pro XL"
+
 # --- the choices, applied ---
 cat > "$CONF" <<'EOC'
 WANT_TERMINAL=y
@@ -43,6 +46,12 @@ WEATHER_LON='20.0'
 WANT_CLOCK=y
 CLOCK_SPEC='UTC:Etc/UTC;TOK:Asia/Tokyo'
 EOC
+cp "$CONF" "$SCRATCH/conf.full"
+# answers: no, no, no to the other choices, then yes, and turn the corners off
+printf 'n\nn\nn\ny\nn\n' | bash "$FILES/desktop-customize.sh" >/dev/null 2>&1
+assert_contains "turning the panel's corner fit off is saved" "$(cat "$CONF")" "PANEL_CORNERS=n"
+assert_contains "...with the other choices kept" "$(cat "$CONF")" "CLOCK_SPEC=UTC"
+cp "$SCRATCH/conf.full" "$CONF"
 out="$(bash "$FILES/desktop-customize.sh" --apply 2>&1)"
 assert_eq "applying the choices succeeds" "$?" "0"
 assert_eq "a startup terminal is in the autostart file once" "$(grep -c 'x-terminal-emulator' "$AUTOSTART")" "1"
@@ -107,6 +116,9 @@ assert_success "picking the saved background again works" -- bash "$FILES/set-ba
 printf '#!/bin/sh\necho "$*" >> "%s"\n' "$SCRATCH/panel.log" > "$SCRATCH/bin/xfce4-panel"; chmod +x "$SCRATCH/bin/xfce4-panel"
 export XDG_RUNTIME_DIR="$SCRATCH/run"; mkdir -p "$XDG_RUNTIME_DIR"
 printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/bin/kanshi"; chmod +x "$SCRATCH/bin/kanshi"
+# (so the real panel's settings, if this runs in a live session, are never reached)
+printf '#!/bin/sh\nexit 1\n' | tee "$SCRATCH/bin/wlr-randr" > "$SCRATCH/bin/xfconf-query"
+chmod +x "$SCRATCH/bin/wlr-randr" "$SCRATCH/bin/xfconf-query"
 "$SUPPORT/adapter" watch-displays
 "$SUPPORT/adapter" displays-changed
 assert_eq "kanshi's own start restarts nothing" "$(cat "$SCRATCH/panel.log" 2>/dev/null)" ""
@@ -115,9 +127,76 @@ assert_eq "two changes straight after it restart the panel once" "$(cat "$SCRATC
 : > "$SCRATCH/panel.log"
 "$SUPPORT/adapter" watch-displays
 echo 0 > "$XDG_RUNTIME_DIR/displays-watched"   # as if started long ago, with nothing run then
-"$SUPPORT/adapter" displays-changed
+# (a stand-in xfconf-query, to see that the change fits the panel too)
+printf '#!/bin/sh\nif [ "${5:-}" = -s ]; then echo "$6" >> "%s"; else case "$4" in */position) echo "p=6;x=0;y=0";; *) echo 100;; esac; fi\n' "$SCRATCH/fit.log" > "$SCRATCH/bin/xfconf-query"
+printf '#!/bin/sh\nprintf "  Physical size: 70x150 mm\\n    1008x2244 px, 60 Hz (current)\\n"\n' > "$SCRATCH/bin/wlr-randr"
+chmod +x "$SCRATCH/bin/xfconf-query" "$SCRATCH/bin/wlr-randr"
+cp "$CONF" "$SCRATCH/conf.kept"; echo PANEL_CORNERS=y > "$CONF"
+XDG_STATE_HOME="$SCRATCH/state0" "$SUPPORT/adapter" displays-changed
+assert_contains "...and fits the panel to the screen" "$(cat "$SCRATCH/fit.log" 2>/dev/null)" "85"
 assert_eq "a first change long after the start restarts it" "$(cat "$SCRATCH/panel.log")" "-r"
-rm "$SCRATCH/bin/xfce4-panel" "$SCRATCH/bin/kanshi"
+
+# --- on a phone's full screen the panel is shortened, clear of the corners ---
+printf '#!/bin/sh\ncat "%s"\n' "$SCRATCH/randr" > "$SCRATCH/bin/wlr-randr"
+cat > "$SCRATCH/bin/xfconf-query" <<EOF
+#!/bin/sh
+f="$SCRATCH/\$(basename "\$4")"
+case "\$4" in */position) [ "\${5:-}" != -s ] || [ ! -e "$SCRATCH/stuck" ] || exit 1 ;; esac
+if [ "\${5:-}" = -s ]; then echo "\$6" > "\$f"; else cat "\$f"; fi
+EOF
+chmod +x "$SCRATCH/bin/wlr-randr" "$SCRATCH/bin/xfconf-query"
+screen() { printf '  Physical size: %s mm\n  Modes:\n    800x500 px\n    %s px, 60.0 Hz (preferred, current)\n' "$1" "$2" > "$SCRATCH/randr"; }
+fitted() { "$SUPPORT/adapter" watch-displays; echo "$(cat "$SCRATCH/length") $(cat "$SCRATCH/position")"; }
+export XDG_STATE_HOME="$SCRATCH/state"
+echo 100 > "$SCRATCH/length"; echo 'p=6;x=0;y=0' > "$SCRATCH/position"
+rm "$CONF"
+screen 300x190 1920x1200; assert_eq "on a monitor the panel is left as it is" "$(fitted)" "100 p=6;x=0;y=0"
+screen 70x150 1008x1865;  assert_eq "...and in a window on the phone" "$(fitted)" "100 p=6;x=0;y=0"
+screen 70x140 1008x2122;  assert_eq "...even one nearly the screen's size" "$(fitted)" "100 p=6;x=0;y=0"
+screen 300x520 1080x2400;  assert_eq "...and on a monitor with a phone's pixels" "$(fitted)" "100 p=6;x=0;y=0"
+screen 70x150 1008x2244;  assert_eq "on the phone's full screen it is shorter, and centred" "$(fitted)" "85 p=9;x=0;y=0"
+screen 150x70 2244x1008;  assert_eq "...by less of its width in landscape" "$(fitted)" "93 p=9;x=0;y=0"
+screen 300x190 1920x1200; assert_eq "...and full width again on a monitor" "$(fitted)" "100 p=9;x=0;y=0"
+echo 100.000000 > "$SCRATCH/length"
+screen 70x150 1008x2244;  assert_eq "a full width stored as a double is fitted too" "$(fitted)" "85 p=9;x=0;y=0"
+echo 85 > "$SCRATCH/length"; echo 85 > "$XDG_STATE_HOME/panel-length"
+echo PANEL_CORNERS=n > "$CONF"
+screen 70x150 1008x2244;  assert_eq "turned off, the full width comes back" "$(fitted)" "100 p=9;x=0;y=0"
+rm "$CONF"
+screen 65x145 1080x2400;  assert_eq "another listed phone is fitted too" "$(fitted)" "84 p=9;x=0;y=0"
+screen 70x150 1344x2992;  assert_eq "...and one set to full resolution" "$(fitted)" "85 p=9;x=0;y=0"
+echo "Pixel 9" > "$PHONE_MODEL"
+screen 70x150 1008x2244;  assert_eq "a known model counts only its own screen sizes" "$(fitted)" "100 p=9;x=0;y=0"
+screen 65x145 1080x2424;  assert_eq "...which are fitted" "$(fitted)" "84 p=9;x=0;y=0"
+echo "Galaxy S25" > "$PHONE_MODEL"
+assert_eq "...another make gets the full width" "$(fitted)" "100 p=9;x=0;y=0"
+echo "Pixel 10 Pro" > "$PHONE_MODEL"
+assert_eq "...and a Pixel that isn't listed goes by the screen's size" "$(fitted)" "84 p=9;x=0;y=0"
+rm "$PHONE_MODEL"
+echo 60 > "$SCRATCH/length"
+screen 70x150 1008x2244;  assert_eq "a length of one's own is left alone" "$(fitted)" "60 p=9;x=0;y=0"
+echo 84 > "$SCRATCH/length"
+screen 300x190 1920x1200; assert_eq "...also when it later equals one the fit once set" "$(fitted)" "84 p=9;x=0;y=0"
+printf '%s\n' 'Virtual-1 "a"' '  Physical size: 300x190 mm' '    1920x1200 px, 60 Hz (current)' \
+  'Virtual-2 "b"' '  Physical size: 70x150 mm' '    1008x2244 px, 60 Hz (current)' > "$SCRATCH/randr"
+echo 100 > "$SCRATCH/length"; assert_eq "only the first display counts" "$(fitted)" "100 p=9;x=0;y=0"
+echo 'p=0;x=504;y=900' > "$SCRATCH/position"
+screen 70x150 1008x2244;  assert_eq "a panel moved elsewhere is not shortened" "$(fitted)" "100 p=0;x=504;y=900"
+echo 85 > "$SCRATCH/length"; echo 'p=9;x=0;y=0' > "$SCRATCH/position"; echo 85 > "$XDG_STATE_HOME/panel-length"
+: > "$SCRATCH/randr";      assert_eq "a screen that can't be read changes nothing" "$(fitted)" "85 p=9;x=0;y=0"
+echo 100 > "$SCRATCH/length"; echo 'p=6;x=0;y=0' > "$SCRATCH/position"; : > "$SCRATCH/stuck"
+screen 70x150 1008x2244;  assert_eq "a panel that can't be centred is not shortened" "$(fitted)" "100 p=6;x=0;y=0"
+rm "$SCRATCH/stuck"
+assert_eq "...and is fitted the next time" "$(fitted)" "85 p=9;x=0;y=0"
+echo 100 > "$SCRATCH/length"
+flock "$XDG_STATE_HOME/panel-length.lock" sleep 2 & sleep 0.5
+"$SUPPORT/adapter" fit-panel & sleep 0.5
+assert_eq "a fit waits while another is running" "$(cat "$SCRATCH/length")" "100"
+wait
+assert_eq "...and then runs" "$(cat "$SCRATCH/length")" "85"
+mv "$SCRATCH/conf.kept" "$CONF"
+unset XDG_STATE_HOME
+rm "$SCRATCH/bin/xfce4-panel" "$SCRATCH/bin/kanshi" "$SCRATCH/bin/wlr-randr" "$SCRATCH/bin/xfconf-query"
 
 # --- customizing alone does not make an account "configured" (only setup's own files count) ---
 P="$SCRATCH/partial"; mkdir -p "$P/.config/labwc" "$P/.config/xfce4/panel"
@@ -157,6 +236,14 @@ else
   assert_contains "...and a run that stopped half way is finished by the next" "$(cat "$O/.config/labwc/autostart")" "watch-displays"
 
   assert_contains "...without rewriting its settings" "$(cat "$O/.config/kanshi/config")" "# edited"
+
+  two="$(cat "$H/.config/kanshi/config"; printf 'profile {\n    output * enable\n    output * enable\n    exec /usr/local/lib/desktop-customize/adapter displays-changed\n}')"
+  printf '%s\n' "$two" | "${SUDO[@]}" tee "$O/.config/kanshi/config" >/dev/null
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"
+  assert_eq "an earlier setup's profile for two displays is removed" "$(cat "$O/.config/kanshi/config")" "$(cat "$H/.config/kanshi/config")"
+  printf '%s\n# mine\n' "$two" | "${SUDO[@]}" tee "$O/.config/kanshi/config" >/dev/null
+  "${SUDO[@]}" "$ADAPTER_SRC/setup" migrate "$U" "$O"
+  assert_eq "...unless the file has been edited" "$(cat "$O/.config/kanshi/config")" "$two"$'\n# mine'
 
   K="$SCRATCH/runs-own"; mkdir -p "$K/.config/labwc"
   echo 'kanshi -c mine &' > "$K/.config/labwc/autostart"
