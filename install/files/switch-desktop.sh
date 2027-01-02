@@ -82,6 +82,11 @@ echo "=== switch-desktop start $(date) : target=${TARGET_USER} ==="
 # back lets a superseded instance recognize that and just step aside.
 echo "$$" > "$GENERATION_FILE"
 
+# Held until this script ends or rolls back, so nothing else starts weston while the desktop has
+# the display (the installer's drop-in for weston.service checks it; a login shell on the Terminal
+# image does try). Shared: a newer switch takes it before this one has gone.
+exec 9>"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/seat-desktop.lock" && flock -s 9
+
 TARGET_UID="$(id -u "$TARGET_USER")" || { echo "no such user: $TARGET_USER"; exit 1; }
 TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 
@@ -106,6 +111,7 @@ echo "clearing any stale wayland-* socket/lock files for ${TARGET_USER} so it al
 sudo -n -u "$TARGET_USER" bash -c "rm -f /run/user/${TARGET_UID}/wayland-*"
 
 echo "stopping weston.socket and weston.service (this session's own compositor)"
+systemctl --user daemon-reload   # the user manager may predate the drop-in
 systemctl --user stop weston.socket weston.service
 sleep 1
 
@@ -190,6 +196,9 @@ rollback() {
   echo "rolling back to weston: $1"
   sudo -n systemctl stop "$UNIT" 2>/dev/null
   sleep 1
+  exec 9>&-   # let weston start
+  # (a client knocking on the socket while starts were skipped can have failed it)
+  systemctl --user reset-failed weston.socket weston.service 2>/dev/null
   systemctl --user start weston.socket weston.service
   echo "=== rollback complete $(date) ==="
 }

@@ -23,9 +23,11 @@ case "\$*" in
   *is-active*) exit 1 ;;
 esac
 STUB
+# Each systemctl call is recorded with whether weston could start then, by the drop-in's own test.
+condition="$(sed -n 's/^ExecCondition=//p' "$INSTALL/files/weston-switch-lock.conf")"
 cat > "$SCRATCH/bin/systemctl" <<STUB
 #!/bin/bash
-echo "systemctl \$*" >> "$SCRATCH/calls"
+echo "systemctl \$* weston=\$(${condition//%t/$SCRATCH} && echo startable || echo locked)" >> "$SCRATCH/calls"
 case "\$*" in *is-active*) exit 1 ;; esac
 STUB
 cat > "$SCRATCH/bin/pactl" <<STUB
@@ -35,7 +37,7 @@ echo "pactl \$*" >> "$SCRATCH/calls"
 STUB
 chmod +x "$SCRATCH/bin/sudo" "$SCRATCH/bin/systemctl" "$SCRATCH/bin/pactl"
 
-switch() { : > "$SCRATCH/calls"; PATH="$SCRATCH/bin:$PATH" ADAPTER="$INSTALL/desktops/$1/adapter" SWITCH_TMP="$SCRATCH" timeout 60 bash "$INSTALL/files/switch-desktop.sh" "$ME" 2>&1; }
+switch() { : > "$SCRATCH/calls"; PATH="$SCRATCH/bin:$PATH" ADAPTER="$INSTALL/desktops/$1/adapter" SWITCH_TMP="$SCRATCH" XDG_RUNTIME_DIR="$SCRATCH" timeout 60 bash "$INSTALL/files/switch-desktop.sh" "$ME" 2>&1; }
 stopped() { grep -c ' stop ' "$SCRATCH/calls"; }
 
 for desk in labwc wayfire; do
@@ -50,6 +52,10 @@ mkdir -p "$SCRATCH/home/.config/labwc"
 switch labwc >/dev/null
 calls="$(cat "$SCRATCH/calls")"
 assert_contains "a prepared account is switched to" "$calls" "systemd-run"
+assert_contains "while it has the display weston can't be started" "$calls" \
+  "stop weston.socket weston.service weston=locked"
+assert_contains "...and it can once the switch rolls back" "$calls" \
+  "start weston.socket weston.service weston=startable"
 assert_contains "the sound server is shared" "$calls" "load-module module-native-protocol-unix socket=$SCRATCH/"
 assert_contains "...and the desktop is pointed at it" "$calls" "PULSE_SERVER=unix:$SCRATCH/"
 

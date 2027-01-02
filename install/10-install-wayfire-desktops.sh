@@ -366,6 +366,8 @@ fi
 log "deploying /usr/local/bin/switch-desktop.sh"
 backup_file /usr/local/bin/switch-desktop.sh
 install -o root -g root -m 755 files/switch-desktop.sh /usr/local/bin/switch-desktop.sh
+install -d -o root -g root -m 755 /etc/systemd/user/weston.service.d
+install -o root -g root -m 644 files/weston-switch-lock.conf /etc/systemd/user/weston.service.d/single-seat.conf
 
 # ------------------------------------------------------------- aliases ---
 

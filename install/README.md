@@ -140,7 +140,8 @@ same breath. Exiting that shell does **not** kill the compositor — it
 keeps running (that's what `loginctl enable-linger` is for). To switch to
 someone else, just run another `*-desktop` alias from the host's terminal.
 To go back to the plain shared weston desktop, restart it yourself as the
-host: `systemctl --user start weston.socket weston.service`.
+host: `systemctl --user start weston.socket weston.service`. While a desktop has the
+display, Weston doesn't start (`switch-desktop.sh` holds a lock).
 
 ### After a Terminal app upgrade or reset
 
