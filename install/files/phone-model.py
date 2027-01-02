@@ -26,13 +26,14 @@ class Page(http.server.BaseHTTPRequestHandler):
         # (a browser inside the VM isn't the phone's)
         if "Android" in (self.headers.get("User-Agent") or "") and re.fullmatch(r"[\w ()+.-]{1,40}", model):
             found.append(model)
-            done.set()
         self.send_response(200)
         for name, value in (("Content-Type", "text/html"), ("Accept-CH", "Sec-CH-UA-Model"),
                             ("Critical-CH", "Sec-CH-UA-Model"), ("Cache-Control", "no-store")):
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(b"<p>The desktop installer read this phone's model. You can close this tab.</p>")
+        if found:
+            done.set()   # after the reply: the program ends as soon as this is set
 
     def log_message(self, *args):
         pass

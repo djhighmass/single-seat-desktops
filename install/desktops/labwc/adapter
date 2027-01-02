@@ -136,7 +136,8 @@ uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
 # A phone's rounded corners hide the ends of the panel when the desktop fills its screen. The VM
 # isn't told about them, so the panel is shortened only on a hand-held screen of exactly a known
 # size: a window, another size or a monitor get it full width. The installer saves the phone's
-# model if the phone told it (files/phone-model.py): then only that model's sizes count.
+# model if the phone told it (files/phone-model.py): a listed model counts only its own sizes, an
+# unlisted Pixel all of them, and another make none.
 # Full screen in pixels (upright), then the model. Only the 9 Pro XL at 1008x2244 has been
 # checked on a phone; the rest are from published specs.
 phones() {
@@ -154,7 +155,9 @@ panel_length() {
   # shellcheck disable=SC1090
   on="$([ ! -f "$conf" ] || . "$conf"; echo "${PANEL_CORNERS:-y}")"
   model="$(cat "${PHONE_MODEL:-/usr/local/lib/desktop-customize/phone-model}" 2>/dev/null)"
-  sizes="$(phones | awk -v model="$model" 'model == "" || substr($0, index($0, " ") + 1) == model { printf "%s ", $1 }')"
+  sizes="$(phones | awk -v model="$model" '
+    { name = substr($0, index($0, " ") + 1); all = all $1 " "; if (name == model) own = own $1 " " }
+    END { print own != "" ? own : model == "" || model ~ /^Pixel / ? all : "" }')"
   wlr-randr 2>/dev/null | awk -v on="$on" -v sizes="$sizes" '
     BEGIN { n = split(sizes, s, " "); for (i = 1; i <= n; i++) { split(s[i], a, "x"); full[s[i]] = full[a[2] "x" a[1]] = 1 } }
     /^[^ ]/ { if (seen++) exit }   # the first display only; crosvm connects one at a time

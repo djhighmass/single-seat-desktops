@@ -258,7 +258,9 @@ When the desktop fills a phone's screen, rounded corners would hide the ends of 
 hand-held screen of exactly a known size (Pixel 6 to 10, not every model; see `phones()` in the
 adapter) the panel is shortened by 5 mm at each end, upright or rotated; anywhere else it is full
 width. The installer, run interactively, offers to read the phone's model by opening a page in
-the phone's browser (Chrome or similar): then only that model's sizes count. Only the Pixel 9 Pro
+the phone's browser (Chrome or similar): then a listed
+model counts only its own sizes and another make none (delete
+`/usr/local/lib/desktop-customize/phone-model` to have it asked again, say on a new phone). Only the Pixel 9 Pro
 XL has been checked; `desktop-customize.sh` turns this off. It is done by the same
 `watch-displays` line. A panel you have moved from the top is not shortened, and a length of your
 own other than 100% is left alone. `dev/phone-screen.py` shows what the glass hides.
