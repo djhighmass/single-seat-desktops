@@ -45,6 +45,7 @@ functional/               real scripts, real execution, mostly no sudo
 ../../apps/tests/         the optional apps layer's test; run.sh runs it with functional/
 disruptive/               real switch-desktop.sh calls -- never auto-run
 usability/                a real wayfire or labwc desktop in a container, driven with a pointer and keyboard
+../../dev/vm-scenarios.sh real switches in a local VM (dev/vm-test.sh test)
 .personal_pattern         gitignored -- see test_repo_hygiene.sh
 ```
 

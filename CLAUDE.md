@@ -46,6 +46,10 @@ WF_TESTS_ALLOW_SHARED_BOX=1 bash install/tests/functional/test_core_installer.sh
 
 # Lists (never runs) the disruptive tests
 bash install/tests/run.sh disruptive
+
+# Real switching (systemd, seat, accounts, the Terminal app's weston units) in a local
+# QEMU/KVM VM, with the committed tree of REF (default HEAD)
+dev/vm-test.sh test [REF]
 ```
 
 **No real hardware or Linux Terminal VM handy?** `dev/` has container-based
