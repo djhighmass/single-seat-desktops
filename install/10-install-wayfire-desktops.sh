@@ -176,7 +176,7 @@ fi
 log "installing shared prerequisites"
 # inotify-tools: wayland-share-check.sh waits for weston.socket with inotifywait.
 # shellcheck disable=SC2086
-pkg_ensure $DESKTOP_PACKAGES seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools
+pkg_ensure $DESKTOP_PACKAGES seatd jq curl yad dex lxpolkit polkitd pkexec wlr-randr inotify-tools python3
 ensure_terminal
 
 command -v curl >/dev/null || die "curl failed to install -- check apt/network and re-run"
@@ -341,6 +341,25 @@ onboard_user() {
 for u in "${SELECTED[@]}"; do
   onboard_user "$u"
 done
+
+# ------------------------------------------------------------- phone model --
+# So the panel is fitted to this phone's screen only. Asked once, for a desktop that does that,
+# and only with someone there to see the phone; without it, known screen sizes are matched.
+PHONE_MODEL_FILE=/usr/local/lib/desktop-customize/phone-model
+if [ "$NONINTERACTIVE" != y ] && [ ! -s "$PHONE_MODEL_FILE" ] && [ -S /run/url_forwarder/url_forwarder.sock ] &&
+  [ -n "$("$ADAPTER/adapter" apply --phones 2>/dev/null || true)" ]; then
+  read -rp "Open a page on the phone to read its model? [Y/n] " reply
+  if [[ "${reply:-y}" =~ ^[Yy] ]]; then
+    echo "If the phone asks about opening links, allow it in Android."
+    # (a web page needs no root; nobody can't read the repo, so the script comes on stdin)
+    if model="$(runuser -u nobody -- python3 - < files/phone-model.py)"; then
+      printf '%s\n' "$model" > "$PHONE_MODEL_FILE" && chmod 644 "$PHONE_MODEL_FILE"
+      log "this phone is a $model"
+    else
+      warn "the phone didn't say its model -- a re-run asks again"
+    fi
+  fi
+fi
 
 # ------------------------------------------------------- switch-desktop --
 

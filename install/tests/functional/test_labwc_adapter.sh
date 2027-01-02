@@ -21,6 +21,7 @@ printf '#!/bin/sh\nexit 0\n' > "$SCRATCH/bin/systemctl"; chmod +x "$SCRATCH/bin/
 # No panel is found, so the real one (if this runs in a live session) is left alone.
 printf '#!/bin/sh\nexit 1\n' > "$SCRATCH/bin/pgrep"; chmod +x "$SCRATCH/bin/pgrep"
 
+export PHONE_MODEL="$SCRATCH/phone-model"   # none, whatever this machine has
 export AUTOSTART="$HOME/.config/labwc/autostart" GENMON_DIR="$HOME/.config/xfce4/panel"
 CONF="$HOME/.config/desktop-settings.conf"
 unset WAYLAND_DISPLAY
@@ -170,6 +171,12 @@ screen 70x150 1008x2244;  assert_eq "turned off, the full width comes back" "$(f
 rm "$CONF"
 screen 65x145 1080x2400;  assert_eq "another listed phone is fitted too" "$(fitted)" "84 p=9;x=0;y=0"
 screen 70x150 1344x2992;  assert_eq "...and one set to full resolution" "$(fitted)" "85 p=9;x=0;y=0"
+echo "Pixel 9" > "$PHONE_MODEL"
+screen 70x150 1008x2244;  assert_eq "a known model counts only its own screen sizes" "$(fitted)" "100 p=9;x=0;y=0"
+screen 65x145 1080x2424;  assert_eq "...which are fitted" "$(fitted)" "84 p=9;x=0;y=0"
+echo "Galaxy S25" > "$PHONE_MODEL"
+assert_eq "...and a model that isn't listed gets the full width" "$(fitted)" "100 p=9;x=0;y=0"
+rm "$PHONE_MODEL"
 echo 60 > "$SCRATCH/length"
 screen 70x150 1008x2244;  assert_eq "a length of one's own is left alone" "$(fitted)" "60 p=9;x=0;y=0"
 printf '%s\n' 'Virtual-1 "a"' '  Physical size: 300x190 mm' '    1920x1200 px, 60 Hz (current)' \

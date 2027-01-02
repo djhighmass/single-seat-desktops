@@ -257,10 +257,11 @@ started from `autostart` and restarted by `set-background.sh` through the adapte
 When the desktop fills a phone's screen, rounded corners would hide the ends of the panel. On a
 hand-held screen of exactly a known size (Pixel 6 to 10, not every model; see `phones()` in the
 adapter) the panel is shortened by 5 mm at each end, upright or rotated; anywhere else it is full
-width. Only the Pixel 9 Pro XL has been checked; `desktop-customize.sh` turns this off. It is
-done by the same `watch-displays` line. A panel you have moved from the top is not shortened, and
-a length of your own other than 100% is left alone. `dev/phone-screen.py` shows what the glass
-hides.
+width. The installer, run interactively, offers to read the phone's model by opening a page in
+the phone's browser (Chrome or similar): then only that model's sizes count. Only the Pixel 9 Pro
+XL has been checked; `desktop-customize.sh` turns this off. It is done by the same
+`watch-displays` line. A panel you have moved from the top is not shortened, and a length of your
+own other than 100% is left alone. `dev/phone-screen.py` shows what the glass hides.
 
 ## Why some of this looks the way it does
 
@@ -393,6 +394,7 @@ install/
     switch-desktop.sh             deployed to /usr/local/bin
     49-self-auth.rules            deployed to /etc/polkit-1/rules.d
     panel-*.sh                    static panel widget scripts (core)
+    phone-model.py                run by the installer to ask the phone its model
     desktop-customize.sh          deployed to /usr/local/bin -- run by any
                                    user, for themselves, no root needed
     desktop-customize.desktop     deployed once to

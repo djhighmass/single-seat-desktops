@@ -22,8 +22,8 @@
 #   adapter fit-panel        fit the panel to the screen now (apply runs it)
 #
 # Only a tagged line in labwc's autostart and the panel's weather and extra-clock items (two
-# genmon rc files), length and position are touched. AUTOSTART, GENMON_DIR and CONF are
-# overridden only by install/tests/.
+# genmon rc files), length and position are touched. AUTOSTART, GENMON_DIR, CONF and
+# PHONE_MODEL are overridden only by install/tests/.
 
 set -uo pipefail
 
@@ -106,7 +106,7 @@ apply_main() {
     --detect)
       grep -q "${TERM_TAG}\$" "$AUTOSTART" 2>/dev/null && echo y || echo n
       ;;
-    --phones) phones | cut -d" " -f2- ;;
+    --phones) phones | cut -d" " -f2- | awk '!seen[$0]++' ;;
     --background) set_background "${2:?usage: adapter apply --background FILE}" ;;
     "")
       rc=0
@@ -134,26 +134,28 @@ session_main() {
 uptime_seconds() { local up _; read -r up _ < /proc/uptime; echo "${up%.*}"; }
 
 # A phone's rounded corners hide the ends of the panel when the desktop fills its screen. The VM
-# is told neither the model nor the corners, so the panel is shortened only on a hand-held
-# screen of exactly a known size: a window, another size or a monitor get it full width.
-# Full screen in pixels (upright), then the phones. Only the first has been checked on the
-# phone; the others are from published specs.
+# isn't told about them, so the panel is shortened only on a hand-held screen of exactly a known
+# size: a window, another size or a monitor get it full width. The installer saves the phone's
+# model if the phone told it (files/phone-model.py): then only that model's sizes count.
+# Full screen in pixels (upright), then the model. Only the 9 Pro XL at 1008x2244 has been
+# checked on a phone; the rest are from published specs.
 phones() {
-  echo "1008x2244 Pixel 9 Pro XL"
-  echo "1344x2992 Pixel 9 Pro XL at full resolution"
-  echo "960x2142 Pixel 9 Pro"
-  echo "1280x2856 Pixel 9 Pro at full resolution"
-  echo "1080x2400 Pixel 6, 6a, 7, 7a, 8, 8a"
-  echo "1080x2424 Pixel 9, 9a, 10"
+  local m
+  printf '%s\n' "1008x2244 Pixel 9 Pro XL" "1344x2992 Pixel 9 Pro XL" \
+    "960x2142 Pixel 9 Pro" "1280x2856 Pixel 9 Pro"
+  for m in 6 6a 7 7a 8 8a; do echo "1080x2400 Pixel $m"; done
+  for m in 9 9a 10; do echo "1080x2424 Pixel $m"; done
 }
 
 # The panel's length in percent of the screen's width: 5 mm clear at each end on a known
 # phone's full screen, upright or rotated, else 100. Nothing if the screen can't be read.
 panel_length() {
-  local conf="${CONF:-$HOME/.config/desktop-settings.conf}" on
+  local conf="${CONF:-$HOME/.config/desktop-settings.conf}" on model sizes
   # shellcheck disable=SC1090
   on="$([ ! -f "$conf" ] || . "$conf"; echo "${PANEL_CORNERS:-y}")"
-  wlr-randr 2>/dev/null | awk -v on="$on" -v sizes="$(phones | cut -d" " -f1 | tr "\n" " ")" '
+  model="$(cat "${PHONE_MODEL:-/usr/local/lib/desktop-customize/phone-model}" 2>/dev/null)"
+  sizes="$(phones | awk -v model="$model" 'model == "" || substr($0, index($0, " ") + 1) == model { printf "%s ", $1 }')"
+  wlr-randr 2>/dev/null | awk -v on="$on" -v sizes="$sizes" '
     BEGIN { n = split(sizes, s, " "); for (i = 1; i <= n; i++) { split(s[i], a, "x"); full[s[i]] = full[a[2] "x" a[1]] = 1 } }
     /^[^ ]/ { if (seen++) exit }   # the first display only; crosvm connects one at a time
     /Physical size:/ { split($3, mm, "x") }

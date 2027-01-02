@@ -158,8 +158,8 @@ prompt_answers() {
   if [ -n "$phones" ]; then
     now=on; [ "$PANEL_CORNERS" != n ] || now=off
     if wants_change "Panel kept clear of a phone's rounded corners: $now"; then
-      echo "Done on the full screen of these phones, recognised by screen size:"
-      sed 's/^/  /' <<< "$phones"
+      echo "Done on the full screen of these phones:"
+      echo "  $(paste -sd, <<< "$phones" | sed 's/,/, /g')"
       confirm "Keep the panel clear there?" "$PANEL_CORNERS" && PANEL_CORNERS=y || PANEL_CORNERS=n
     fi
   fi
